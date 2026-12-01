@@ -416,6 +416,12 @@ export default function BrandCustomization() {
         setConfig(cloneBrandConfig(DEFAULT_BRAND_CONFIG));
     };
 
+    /** 放弃改动：回到上次保存的值（同配置卡的"取消"） */
+    const handleCancel = () => {
+        if (!savedSnapshot) return;
+        setConfig(JSON.parse(savedSnapshot) as BrandConfig);
+    };
+
     const handleSave = async () => {
         if (config.brandName.zh.length > 20 || config.brandName.en.length > 20) return;
         if (hasInvalidBrandText(config.brandName)) {
@@ -543,11 +549,16 @@ export default function BrandCustomization() {
                             </Button>
                         </div>
                     </section>
-                    {/* 保存在表单末尾左下，同配置卡；恢复默认只改表单，仍要点保存才生效 */}
+                    {/* 保存在表单末尾左下，同配置卡；有改动才出现"取消"；恢复默认只改表单，仍要点保存才生效 */}
                     <div className="flex items-center gap-2">
                         <Button type="button" loading={saving} onClick={handleSave} disabled={loadFailed || !dirty || Boolean(saving)}>
                             {t("theme.brandSave")}
                         </Button>
+                        {dirty && (
+                            <Button type="button" variant="outlined" onClick={handleCancel} disabled={saving} color="default">
+                                {t("cancel")}
+                            </Button>
+                        )}
                         <Button type="button" variant="outlined" onClick={handleReset} disabled={saving} color="default">
                             <Outlined.Refresh className="mr-1 size-4" />
                             {t("theme.brandResetDefault")}
