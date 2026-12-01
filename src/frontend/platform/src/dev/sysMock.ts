@@ -3,12 +3,10 @@
  *
  * 背景：组织同步日志由网关 HMAC 推送写入，部署配置的
  * `BISHENG_GATEWAY_HMAC_SECRET` 为空时后端按 fail-closed 拒绝（19301），
- * 所以本地实例无法通过任何接口产生这些行。其它页面的演示数据都由
- * `scripts/seed_demo_data.py` 走实例自己的 REST 接口写入。
+ * 所以本地实例无法通过任何接口产生这些行。其它页面的演示数据都由研究子项目的
+ * `bisheng-permission-research/scripts/seed_demo_data.py` 走实例自己的 REST 接口写入。
  *
- * 开启方式：启动开发服务器前设 SYS_IA_MOCK=1
- *   SYS_IA_MOCK=1 npx vite --port 3010 --host 127.0.0.1 --strictPort
- * 关掉后该请求照常代理到后端。
+ * 默认启用；设 SYS_IA_MOCK=0 关掉后该请求照常代理到后端。
  */
 import type { Plugin } from "vite";
 
