@@ -8,30 +8,12 @@ import { useTranslation } from "react-i18next"
 import { InviteCodeTab } from "../components/InviteCodeTab"
 import { ConfigCard, groupPaths } from "./ConfigCard"
 import { CONFIG_PAGES, type GroupDef } from "./fields"
+import { PAGE_GROUPS } from "./pageGroups"
 import { useSysConfigStore } from "./sysConfigStore"
 
 interface PageProps {
   pageKey: string
   highlightField?: string | null
-}
-
-/** IA 页键 → 该页承载的配置段（字段清单按配置段命名，页面按 IA 命名）。 */
-export const PAGE_GROUPS: Record<string, GroupDef[]> = {
-  login: CONFIG_PAGES.password.groups,
-  guest: CONFIG_PAGES.guest.groups,
-  execution: CONFIG_PAGES.execution.groups,
-  parser: CONFIG_PAGES.parser.groups,
-  workflow: CONFIG_PAGES.workflow.groups,
-  assistant: CONFIG_PAGES.assistant.groups,
-  platform: [...CONFIG_PAGES.env.groups, ...CONFIG_PAGES.external.groups],
-  copy: CONFIG_PAGES.copy.groups,
-}
-
-/** 专用页面接管的路径，也计入页面脏状态 */
-export const PAGE_EXTRA_PATHS: Record<string, string[]> = {
-  guest: ["default_operator.user"],
-  execution: ["workflow.code_node_enabled"],
-  parser: ["knowledges.loader_provider"],
 }
 
 /** 页面骨架：读取态 / 失败态，内容区纵向滚动（同 PersonalToken 页）。 */

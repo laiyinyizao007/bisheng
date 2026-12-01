@@ -47,10 +47,13 @@ export function ConfigSearch({ visiblePages, onPick }: Props) {
     for (const f of index) {
       const helpKey = `${f.field.labelKey}Help`
       const help = typeof i18n.exists === "function" && i18n.exists(helpKey) ? t(helpKey) : ""
-      m.set(`${f.domain}|${f.page}|${f.field.path}`, `${t(f.field.labelKey)} ${f.field.path} ${t(f.group.titleKey)} ${help}`.toLowerCase())
+      m.set(
+        `${f.domain}|${f.page}|${f.field.path}`,
+        `${t(f.field.labelKey)} ${f.field.path} ${t(f.group.titleKey)} ${help}`.toLowerCase(),
+      )
     }
     return m
-  }, [index, t, i18n])
+  }, [index, t])
 
   return (
     <div className="w-64">

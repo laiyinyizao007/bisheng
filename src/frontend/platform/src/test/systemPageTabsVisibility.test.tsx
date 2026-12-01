@@ -5,10 +5,11 @@ import { render, screen } from "@/test/test-utils";
 import { locationContext } from "@/contexts/locationContext";
 import { userContext } from "@/contexts/userContext";
 import SystemPage from "@/pages/SystemPage";
+import { HeaderMenu } from "@/layout/HeaderMenu";
 
 beforeEach(() => vi.clearAllMocks());
 
-// Stub the heavy children — we only assert which domain tabs / section segments render.
+// Stub the heavy children — we only assert which tabs / segments render.
 vi.mock("@/pages/SystemPage/components/Config", () => ({
   default: () => <div data-testid="config" />,
 }));
@@ -40,8 +41,6 @@ vi.mock("@/pages/SystemPage/components/InviteCodeTab", () => ({
   InviteCodeTab: () => <div data-testid="invite-code" />,
 }));
 vi.mock("@/pages/SystemPage/config/ConfigPages", () => ({
-  PAGE_GROUPS: {},
-  PAGE_EXTRA_PATHS: {},
   GenericConfigPage: () => <div data-testid="config-page" />,
   LoginPage: () => <div data-testid="login-page" />,
   GuestIdentityPage: () => <div data-testid="guest-page" />,
@@ -85,6 +84,32 @@ const renderWithUser = (
   );
 };
 
+/** 顶栏的胶囊切换器单独渲染：它挂在布局头部，不在 SystemPage 里。 */
+const renderHeader = (
+  user: UserShape,
+  openApiManagementEnabled = true,
+  appRuntimeEnabled = true,
+  search = "",
+) => {
+  const value = {
+    user,
+    setUser: () => {},
+    contextOpen: false,
+    setContextOpen: () => {},
+  } as unknown as React.ContextType<typeof userContext>;
+  const location = {
+    appConfig: { openApiManagementEnabled, appRuntimeEnabled },
+  } as unknown as React.ContextType<typeof locationContext>;
+  window.history.pushState({}, "", `/sys${search}`);
+  return render(
+    <locationContext.Provider value={location}>
+      <userContext.Provider value={value}>
+        <HeaderMenu />
+      </userContext.Provider>
+    </locationContext.Provider>,
+  );
+};
+
 const tab = (name: string) => screen.queryByRole("tab", { name });
 const segment = (name: string) => screen.queryByRole("radio", { name });
 
@@ -101,58 +126,65 @@ const PAGE_LOGIN = "sysIa.page.login";
 const PAGE_RESOURCE_TIER = "sysIa.page.resourceTier";
 const LEGACY = "system.userManagement";
 
-describe("SystemPage domain tabs + section segments (PRD §3.3, IA 重构)", () => {
+describe("系统设置：顶栏职责域胶囊切换器 + 页内二级页签", () => {
   it("keeps DSH management out of system settings", () => {
     renderWithUser({ role: "admin", user_id: 1 });
     expect(tab("dsh.title")).toBeNull();
   });
 
-  it("global super admin sees all five domain tabs; legacy user table is gone", () => {
-    renderWithUser({ role: "admin", user_id: 1 });
+  it("顶栏胶囊切换器给出 5 个职责域，旧用户表已下线", () => {
+    renderHeader({ role: "admin", user_id: 1 });
     for (const d of [DOMAIN_ORG, DOMAIN_ROLES, DOMAIN_SECURITY, DOMAIN_ENGINE, DOMAIN_BRAND]) {
-      expect(tab(d)).toBeInTheDocument();
-    }
-    // 第一个域的三页以 Segmented 呈现
-    for (const p of [PAGE_ORG, PAGE_USER_GROUP, PAGE_ORG_SYNC]) {
-      expect(segment(p)).toBeInTheDocument();
+      expect(segment(d)).toBeInTheDocument();
     }
     expect(screen.queryByText(LEGACY)).toBeNull();
-    // 全局搜索与导入导出只给超管（放在 Tabs 的 extra 插槽）
+  });
+
+  it("页内页签给出当前域下的二级页", () => {
+    renderWithUser({ role: "admin", user_id: 1 });
+    for (const p of [PAGE_ORG, PAGE_USER_GROUP, PAGE_ORG_SYNC]) {
+      expect(tab(p)).toBeInTheDocument();
+    }
+    // 全局搜索与导入导出只给超管（放在页签行的 extra 插槽）
     expect(screen.getByText("sysIa.escape.button")).toBeInTheDocument();
   });
 
   it("engine domain hides the resource-tier section when the app-factory runtime layer is not deployed", () => {
     renderWithUser({ role: "admin", user_id: 1 }, true, false, "?tab=engine");
-    expect(segment("sysIa.page.parser")).toBeInTheDocument();
-    expect(segment(PAGE_RESOURCE_TIER)).toBeNull();
+    expect(tab("sysIa.page.parser")).toBeInTheDocument();
+    expect(tab(PAGE_RESOURCE_TIER)).toBeNull();
   });
 
-  it("Child Admin sees org/roles/security(open API only); engine and brand tabs are hidden entirely", () => {
+  it("Child Admin sees org/roles/security(open API only); engine and brand domains are hidden entirely", () => {
+    renderHeader({ role: "user", is_child_admin: true, user_id: 2 }, true, true, "?tab=security");
+    expect(segment(DOMAIN_ORG)).toBeInTheDocument();
+    expect(segment(DOMAIN_ROLES)).toBeInTheDocument();
+    expect(segment(DOMAIN_SECURITY)).toBeInTheDocument();
+    expect(segment(DOMAIN_ENGINE)).toBeNull();
+    expect(segment(DOMAIN_BRAND)).toBeNull();
+
     renderWithUser({ role: "user", is_child_admin: true, user_id: 2 }, true, true, "?tab=security");
-    expect(tab(DOMAIN_ORG)).toBeInTheDocument();
-    expect(tab(DOMAIN_ROLES)).toBeInTheDocument();
-    expect(tab(DOMAIN_SECURITY)).toBeInTheDocument();
-    expect(tab(DOMAIN_ENGINE)).toBeNull();
-    expect(tab(DOMAIN_BRAND)).toBeNull();
-    expect(segment(PAGE_SERVICE_ACCOUNT)).toBeInTheDocument();
-    expect(segment(PAGE_LOGIN)).toBeNull();
+    expect(tab(PAGE_SERVICE_ACCOUNT)).toBeInTheDocument();
+    expect(tab(PAGE_LOGIN)).toBeNull();
     expect(screen.queryByText("sysIa.escape.button")).toBeNull();
   });
 
-  it("hides the whole security tab from a Child Admin when the deployment has not opted in to Open API", () => {
-    renderWithUser({ role: "user", is_child_admin: true, user_id: 2 }, false);
-    expect(tab(DOMAIN_SECURITY)).toBeNull();
+  it("hides the whole security domain from a Child Admin when the deployment has not opted in to Open API", () => {
+    renderHeader({ role: "user", is_child_admin: true, user_id: 2 }, false);
+    expect(segment(DOMAIN_SECURITY)).toBeNull();
   });
 
-  it("Department Admin sees only org and roles tabs", () => {
+  it("Department Admin sees only org and roles domains", () => {
+    renderHeader({ role: "user", is_department_admin: true, user_id: 3 });
+    expect(segment(DOMAIN_ORG)).toBeInTheDocument();
+    expect(segment(DOMAIN_ROLES)).toBeInTheDocument();
+    expect(segment(DOMAIN_SECURITY)).toBeNull();
+    expect(segment(DOMAIN_ENGINE)).toBeNull();
+    expect(segment(DOMAIN_BRAND)).toBeNull();
+
     renderWithUser({ role: "user", is_department_admin: true, user_id: 3 });
-    expect(tab(DOMAIN_ORG)).toBeInTheDocument();
-    expect(tab(DOMAIN_ROLES)).toBeInTheDocument();
-    expect(tab(DOMAIN_SECURITY)).toBeNull();
-    expect(tab(DOMAIN_ENGINE)).toBeNull();
-    expect(tab(DOMAIN_BRAND)).toBeNull();
-    // 域里只剩一页时不显示 Segmented
-    expect(segment(PAGE_ORG)).toBeNull();
+    // 域里只剩一页时不显示页签行
+    expect(tab(PAGE_ORG)).toBeNull();
     expect(screen.getByTestId("org")).toBeInTheDocument();
   });
 
