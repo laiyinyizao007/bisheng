@@ -212,8 +212,8 @@ export default function EditUserGroup({ data, onBeforeChange, onChange }: EditPr
                 </Label>
             </RadioGroup>
         </div>
-        <div className="font-bold mt-12">
-            <p className="text-xl mb-4">{t('system.groupCreator')}</p>
+        <div className="mt-12">
+            <h2 className="mb-2 font-semibold">{t('system.groupCreator')}</h2>
             <p className="text-sm text-muted-foreground font-normal mb-2">{t('system.groupCreatorReadonlyHint')}</p>
             <div className="rounded-md border bg-muted/50 px-4 py-3 text-sm text-muted-foreground cursor-not-allowed select-none">
                 {(data as UserGroupV2).id
@@ -224,8 +224,8 @@ export default function EditUserGroup({ data, onBeforeChange, onChange }: EditPr
             </div>
         </div>
 
-        <div className="font-bold mt-12">
-            <p className="text-xl mb-4">{t('system.groupMembers')}</p>
+        <div className="mt-12">
+            <h2 className="mb-2 font-semibold">{t('system.groupMembers')}</h2>
             <p className="text-sm text-muted-foreground font-normal mb-1">{t('system.addGroupMembersHint')}</p>
             <p className="text-sm text-muted-foreground font-normal mb-3">{t('system.groupMembersRemoveHint')}</p>
             <UsersSelect

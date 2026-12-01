@@ -1,5 +1,5 @@
 import { Button } from "@bisheng/ui"
-import { notification } from "@bisheng/ui"
+import { toast } from "@bisheng/ui"
 import { locationContext } from "@/contexts/locationContext"
 import { getDevToolkitVersionsApi } from "@/controllers/API/devToolkit"
 import type { DevToolkitVersions } from "@/types/api/devToolkit"
@@ -119,11 +119,7 @@ export function AccessInfoPanel() {
         t("openApiManagement.accessInfo.copyFooter"),
       ].join("\n"),
     )
-    notification.open({
-      title: t("openApiManagement.accessInfo.title"),
-      description: t("openApiManagement.feedback.copied"),
-      type: "success",
-    })
+    toast.show({ type: "success", message: String(t("openApiManagement.feedback.copied") ?? "") })
   }
 
   return (

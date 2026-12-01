@@ -1,5 +1,5 @@
 import { useServiceAccountRequestScope } from "./useServiceAccountManagementScope";
-import { Button, Input, notification, Tooltip as QuestionTooltip } from '@bisheng/ui';
+import { Button, Input, toast, Tooltip as QuestionTooltip } from '@bisheng/ui';
 import { TreeDepartmentSelect } from "@/components/bs-comp/department/TreeDepartmentSelect";
 import DepartmentUsersSelect,{
 type DepartmentUserOption,
@@ -234,13 +234,13 @@ export function KeyIssueDialog({
             editingKey.id,
             updatePayload, requestScope)
         if (!updated) return
-        notification.open({ type: "success", title: String(t("openApiManagement.keys.edit") ?? ''), description: String(t("openApiManagement.feedback.keyUpdated") ?? '') })
+        toast.show({ type: "success", message: String(t("openApiManagement.feedback.keyUpdated") ?? "") })
         onUpdated()
         return
       }
       const issued = await issueServiceAccountKeyApi(serviceAccountId, payload, requestScope)
       if (!issued) return
-      notification.open({ type: "success", title: String(t("openApiManagement.keys.issue") ?? ''), description: String(t("openApiManagement.feedback.keyIssued") ?? '') })
+      toast.show({ type: "success", message: String(t("openApiManagement.feedback.keyIssued") ?? "") })
       onIssued(issued)
     } catch (error) {
       showApiError(error)

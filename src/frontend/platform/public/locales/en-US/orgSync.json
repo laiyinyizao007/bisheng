@@ -107,5 +107,7 @@
     "pageOf": "Page {{page}} / {{maxPage}}",
     "prev": "Previous",
     "next": "Next"
-  }
+  },
+  "loadFailed": "Failed to load gateway sync logs. Please retry.",
+  "retry": "Retry"
 }

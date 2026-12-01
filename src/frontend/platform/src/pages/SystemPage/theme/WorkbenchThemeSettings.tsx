@@ -1,4 +1,4 @@
-import { toast } from '@bisheng/ui';
+import { Alert, toast } from '@bisheng/ui';
 import { Outlined } from "bisheng-icons";
 
 import { LoadingState } from "@/components/bs-icons/loading/LoadingState";
@@ -12,7 +12,7 @@ getBrandConfigApi,
 saveBrandConfigApi,
 } from "@/controllers/API";
 import { showApiError } from "@/controllers/request";
-import { useEffect,useState } from "react";
+import { useCallback,useEffect,useState } from "react";
 import { useTranslation } from "react-i18next";
 
 // Preset accent colors must mirror `.theme-green` / default `--primary` in the
@@ -39,15 +39,28 @@ export default function WorkbenchThemeSettings() {
     const [config, setConfig] = useState<BrandConfig | null>(null);
     const [selected, setSelected] = useState<WorkbenchTheme>("blue");
     const [saving, setSaving] = useState(false);
+    /** 读取失败：页内警示 + 重试，不用会消失的提示 */
+    const [loadFailed, setLoadFailed] = useState(false);
 
-    useEffect(() => {
-        (async () => {
+    const load = useCallback(async () => {
+        try {
             const data = await getBrandConfigApi();
-            if (!data) return;
+            if (!data) {
+                setLoadFailed(true);
+                return;
+            }
             setConfig(data);
             setSelected(data.workbenchTheme === "green" ? "green" : "blue");
-        })().catch(showApiError);
+            setLoadFailed(false);
+        } catch (error) {
+            showApiError(error);
+            setLoadFailed(true);
+        }
     }, []);
+
+    useEffect(() => {
+        void load();
+    }, [load]);
 
     const handleSelect = async (value: WorkbenchTheme) => {
         if (saving || !config || value === selected) return;
@@ -65,6 +78,17 @@ export default function WorkbenchThemeSettings() {
             setSaving(false);
         }
     };
+
+    if (loadFailed) {
+        return (
+            <Alert
+                type="error"
+                live
+                description={t("sysIa.loadFailed", { ns: "bs" })}
+                actions={[{ label: t("sysIa.retry", { ns: "bs" }), onClick: () => void load() }]}
+            />
+        );
+    }
 
     if (!config) {
         return (

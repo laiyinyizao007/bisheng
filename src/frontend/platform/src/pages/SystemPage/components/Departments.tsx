@@ -232,7 +232,7 @@ function DepartmentDirectory({ onTenantMounted }: DepartmentDirectoryProps) {
         style={{ width: leftPaneWidth }}
       >
         <div className="mb-4 flex items-center justify-between gap-2">
-          <h2 className="shrink-0 text-base font-semibold">
+          <h2 className="shrink-0 font-semibold">
             {t("bs:department.tree")}
           </h2>
           <Checkbox

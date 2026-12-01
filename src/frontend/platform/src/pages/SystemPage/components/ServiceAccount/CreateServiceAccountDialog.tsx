@@ -1,6 +1,6 @@
 import { useServiceAccountOwnerCandidates } from "./useServiceAccountOwnerCandidates";
 import { useServiceAccountRequestScope } from "./useServiceAccountManagementScope";
-import { Button, Input, Textarea, notification } from '@bisheng/ui';
+import { Button, Input, Textarea, toast } from '@bisheng/ui';
 import DepartmentUsersSelect,{
 type DepartmentUserOption,
 } from "@/components/bs-comp/selectComponent/DepartmentUsersSelect";
@@ -64,7 +64,7 @@ export function CreateServiceAccountDialog({
       setDescription("")
       setOwners([])
       onOpenChange(false)
-      notification.open({ type: "success", title: String(t("openApiManagement.serviceAccount.create") ?? ''), description: String(t("openApiManagement.feedback.created") ?? '') })
+      toast.show({ type: "success", message: String(t("openApiManagement.feedback.created") ?? "") })
       onCreated(account.id)
     } catch (error) {
       showApiError(error)

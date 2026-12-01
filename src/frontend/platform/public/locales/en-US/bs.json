@@ -4885,7 +4885,6 @@
       "passwordPolicy": "密码策略",
       "passwordPolicyDesc": "有效期与错误窗口都大于 0 时封禁策略才生效。",
       "login": "登录方式",
-      "guest": "访客与免登录身份",
       "guestDesc": "免登录链接的访客没有账号，平台以这里指定的账号身份执行他们的请求。",
       "codeNode": "工作流代码节点",
       "versionManagement": "文档版本管理",
@@ -4897,10 +4896,6 @@
       "linsightRetry": "灵思 · 重试与产出",
       "linsightSkill": "灵思 · 技能包",
       "env": "平台环境",
-      "information": "情报订阅服务",
-      "informationDesc": "外部情报订阅服务的接入地址与密钥。",
-      "mcp": "MCP",
-      "copy": "界面文案",
       "registration": "注册与邀请",
       "registrationDesc": "谁能自助进入平台。",
       "memory": "长期记忆",
@@ -5062,6 +5057,7 @@
       "empty": "No data",
       "leave": "Leave",
       "unsavedLeave": "This page has unsaved changes. Leave and discard them?"
-    }
+    },
+    "dataLoadFailed": "Failed to load the data. Please retry."
   }
 }

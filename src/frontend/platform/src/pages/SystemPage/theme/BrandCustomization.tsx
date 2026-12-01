@@ -1,5 +1,5 @@
 // @ts-strict-ignore
-import { Button, Input, Select, Tag, toast } from '@bisheng/ui';
+import { Alert, Button, Input, Select, Tag, toast } from '@bisheng/ui';
 import { LoadingState } from "@/components/bs-icons/loading/LoadingState";
 import BuiltinLoadingIcon from "@/components/bs-icons/loading/Loading.svg?react";
 
@@ -14,7 +14,7 @@ import { showApiError } from "@/controllers/request";
 import { withBrandBaseUrl } from "@/utils/brand";
 import { Outlined } from "bisheng-icons";
 
-import { ChangeEvent,useContext,useEffect,useMemo,useState } from "react";
+import { ChangeEvent,useCallback,useContext,useEffect,useMemo,useRef,useState } from "react";
 import { useTranslation } from "react-i18next";
 import BrandAssetUpload from "./BrandAssetUpload";
 import BrandPreviewPanel from "./BrandPreviewPanel";
@@ -199,14 +199,13 @@ export default function BrandCustomization() {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [loadFailed, setLoadFailed] = useState(false);
+    const mountedRef = useRef(true);
     // 以最近一次读取 / 保存的结果为基线，判断有没有未保存改动（同配置卡的脏态）
     const [savedSnapshot, setSavedSnapshot] = useState<string>("");
     const dirty = savedSnapshot !== "" && JSON.stringify(config) !== savedSnapshot;
 
-    useEffect(() => {
-        let mounted = true;
-
-        const loadBrandData = async () => {
+    const loadBrandData = useCallback(async () => {
+        try {
             const [configData, optionEntries, loadingIconOptions] = await Promise.all([
                 getBrandConfigApi(),
                 Promise.all(ASSET_ROWS.map(async ({ key }) => ({
@@ -216,8 +215,9 @@ export default function BrandCustomization() {
                 getBrandAssetOptionsApi("loadingIcon"),
             ]);
 
-            if (!mounted) return;
+            if (!mountedRef.current) return;
 
+            setLoadFailed(false);
             if (configData) {
                 setConfig(configData);
             }
@@ -235,18 +235,21 @@ export default function BrandCustomization() {
             if (loadingIconOptions) {
                 setLoadingIconUploadOptions(loadingIconOptions.filter((option) => !option.is_default));
             }
-            setLoading(false);
-        };
-
-        void loadBrandData().catch(error => {
-            if (mounted) setLoadFailed(true);
+        } catch (error) {
             showApiError(error);
-        }).finally(() => { if (mounted) setLoading(false) });
-
-        return () => {
-            mounted = false;
-        };
+            if (mountedRef.current) setLoadFailed(true);
+        } finally {
+            if (mountedRef.current) setLoading(false);
+        }
     }, []);
+
+    useEffect(() => {
+        mountedRef.current = true;
+        void loadBrandData();
+        return () => {
+            mountedRef.current = false;
+        };
+    }, [loadBrandData]);
 
     const handleAssetUploaded = (key: BrandAssetKey, asset: BrandAsset) => {
         setAssetOptions((current) => {
@@ -436,7 +439,14 @@ export default function BrandCustomization() {
 
     return (
         <div className="min-h-0">
-            {loading ? (
+            {loadFailed ? (
+                <Alert
+                    type="error"
+                    live
+                    description={t("sysIa.loadFailed", { ns: "bs" })}
+                    actions={[{ label: t("sysIa.retry", { ns: "bs" }), onClick: () => void loadBrandData() }]}
+                />
+            ) : loading ? (
                 // Wait for the API before rendering, so the BISHENG defaults
                 // don't flash in before the saved config arrives.
                 <p role="status" className="py-4 text-sm text-muted-foreground">

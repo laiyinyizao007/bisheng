@@ -78,11 +78,13 @@ describe("personal-token tenant settings interaction", () => {
     const tenantSwitch = screen.getByRole("switch")
     const ttlInput = screen.getByRole("spinbutton")
     expect(ttlInput).toHaveValue(365)
+    // 保存按钮只在有改动时可点：先打开开关让表单变脏
+    await user.click(tenantSwitch)
     await user.click(saveButton)
 
     expect(updatePersonalTokenSettingApi).toHaveBeenCalledTimes(1)
     expect(updatePersonalTokenSettingApi).toHaveBeenCalledWith({
-      pat_enabled: false,
+      pat_enabled: true,
       pat_ttl_days: 365,
       data_scope: "all_visible",
     })
@@ -95,10 +97,13 @@ describe("personal-token tenant settings interaction", () => {
 
     pending.resolve({ ...initialSetting, pat_enabled: true, effective_enabled: true })
 
-    await waitFor(() => expect(saveButton).toBeEnabled())
+    // 保存成功后表单恢复干净：保存按钮不再忙，各控件恢复可编辑
+    await waitFor(() => expect(saveButton).toHaveAttribute("aria-busy", "false"))
+    expect(tenantSwitch).toBeEnabled()
+    expect(ttlInput).toBeEnabled()
     expect(toast.show).toHaveBeenCalledWith({
       type: "success",
-      message: "prompt\nopenApiManagement.personalToken.settingsSavedSingle",
+      message: "openApiManagement.personalToken.settingsSavedSingle",
     })
   })
 
@@ -109,6 +114,8 @@ describe("personal-token tenant settings interaction", () => {
 
     render(<PersonalToken />)
     const saveButton = await screen.findByRole("button", { name: "save" })
+    // 同样先让表单变脏，保存按钮才可点
+    await user.click(screen.getByRole("switch"))
     await user.click(saveButton)
 
     await waitFor(() => expect(showApiError).toHaveBeenCalledWith(error))

@@ -1,6 +1,6 @@
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { notification } from '@bisheng/ui';
+import { toast } from '@bisheng/ui';
 import {
   listServiceAccountGrantableResourcesApi,
   listServiceAccountKeysApi,
@@ -147,7 +147,7 @@ describe("service-account grant mutations over HTTP", () => {
     )
     expect(onGranted).toHaveBeenCalledOnce()
     expect(onGranted.mock.invocationCallOrder[0]).toBeLessThan(onOpenChange.mock.invocationCallOrder[0])
-    expect(notification.open).toHaveBeenCalledWith(expect.objectContaining({ type: "success" }))
+    expect(toast.show).toHaveBeenCalledWith(expect.objectContaining({ type: "success" }))
   })
 
   it("updates a grant from the dialog without randomUUID", async () => {
@@ -172,7 +172,7 @@ describe("service-account grant mutations over HTTP", () => {
     expect(onOpenChange).not.toHaveBeenCalled()
     expect(screen.getByRole("checkbox")).toBeChecked()
     expect(submit).toBeEnabled()
-    expect(notification.open).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }))
+    expect(toast.show).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'success' }))
   })
 
   it("updates the permission tier from the resource list without randomUUID", async () => {

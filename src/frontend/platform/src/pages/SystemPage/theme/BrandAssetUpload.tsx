@@ -1,5 +1,5 @@
 import { LoadingState } from "@/components/bs-icons/loading/LoadingState";
-import { Button, Input, notification } from '@bisheng/ui';
+import { Button, Input, toast } from '@bisheng/ui';
 
 import {
 Dialog,
@@ -225,7 +225,7 @@ export default function BrandAssetUpload({
         const uploaded = await uploadBrandAssetApi(formData);
         onChange(uploaded);
         onUploaded?.(uploaded);
-        notification.open({ type: "success", title: String(t("prompt") ?? ''), description: String(t("theme.brandAssetUploadSuccess") ?? '') });
+        toast.show({ type: "success", message: String(t("theme.brandAssetUploadSuccess") ?? "") });
         } catch (error) {
             showApiError(error);
         } finally {
@@ -271,7 +271,7 @@ export default function BrandAssetUpload({
                 onChange(fallbackAsset);
             }
             onDeleted?.(option, fallbackAsset, deletedWasSelected);
-            notification.open({ type: "success", title: String(t("prompt") ?? ''), description: String(t("theme.brandAssetDeleteSuccess") ?? '') });
+            toast.show({ type: "success", message: String(t("theme.brandAssetDeleteSuccess") ?? "") });
             return;
         }
 
@@ -289,7 +289,7 @@ export default function BrandAssetUpload({
             onChange(fallbackAsset);
         }
         onDeleted?.(option, fallbackAsset, deletedWasSelected);
-        notification.open({ type: "success", title: String(t("prompt") ?? ''), description: String(t("theme.brandAssetDeleteSuccess") ?? '') });
+        toast.show({ type: "success", message: String(t("theme.brandAssetDeleteSuccess") ?? "") });
         } catch (error) {
             showApiError(error);
         } finally {
@@ -305,7 +305,7 @@ export default function BrandAssetUpload({
     const handleUrlConfirm = () => {
         const nextUrl = urlValue.trim();
         if (!isValidAssetUrl(nextUrl)) {
-            notification.open({ type: "warning", title: String(t("prompt") ?? ''), description: String(t("theme.brandAssetUrlInvalid") ?? '') });
+            toast.show({ type: "warning", message: String(t("theme.brandAssetUrlInvalid") ?? "") });
             return;
         }
 
@@ -317,7 +317,7 @@ export default function BrandAssetUpload({
         onChange(urlAsset);
         onUrlAdded?.(urlAsset);
         setUrlDialogOpen(false);
-        notification.open({ type: "success", title: String(t("prompt") ?? ''), description: String(t("theme.brandAssetUrlAddSuccess") ?? '') });
+        toast.show({ type: "success", message: String(t("theme.brandAssetUrlAddSuccess") ?? "") });
     };
 
     const handleUrlChange = (event: ChangeEvent<HTMLInputElement>) => {

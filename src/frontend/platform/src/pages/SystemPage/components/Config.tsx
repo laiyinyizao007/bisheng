@@ -1,5 +1,5 @@
 // @ts-strict-ignore
-import { Button, notification, toast } from '@bisheng/ui';
+import { Button, toast } from '@bisheng/ui';
 import { useContext, useEffect, useRef, useState } from "react";
 import AceEditor from "react-ace";
 import { useTranslation } from "react-i18next";
@@ -15,6 +15,10 @@ export default function Config() {
 
     const [config, setConfig] = useState('')
     const [loaded, setLoaded] = useState(false)
+    /** YAML 校验错误：留在页面上给用户照着改，不用会消失的提示 */
+    const [yamlErrors, setYamlErrors] = useState<string[]>([])
+    /** 是否已经点过保存：没点过就不显示错误，免得刚打开就报一屏 */
+    const [saveAttempted, setSaveAttempted] = useState(false)
 
     const { t } = useTranslation()
 
@@ -28,11 +32,15 @@ export default function Config() {
 
     const handleSave = () => {
         if (!loaded) return
+        setSaveAttempted(true)
         if (validataRef.current.length) {
-            return notification.open({ type: 'error', title: String(`yaml${t('formatError')}`), description: (validataRef.current.map(el => el.text)).filter(Boolean).join('\n') })
+            setYamlErrors(validataRef.current.map(el => el.text).filter(Boolean))
+            return
         }
+        setYamlErrors([])
 
         setSysConfigApi({ data: codeRef.current }).then(res => {
+            setSaveAttempted(false)
             toast.show({ type: 'success', message: [String(t('prompt') ?? ''), String(t('saved') ?? '')].filter(Boolean).join('\n') })
             setConfig(codeRef.current)
 
@@ -57,9 +65,21 @@ export default function Config() {
             enableLiveAutocompletion
             name="CodeEditor"
             onChange={(value) => codeRef.current = value}
-            onValidate={(e) => validataRef.current = e}
+            onValidate={(e) => {
+                validataRef.current = e
+                // 保存失败之后，错误清单跟着编辑器实时更新：改对了就自己消失
+                if (saveAttempted) setYamlErrors(e.map(el => el.text).filter(Boolean))
+            }}
             className="min-h-0 w-full flex-1 rounded-lg border-[1px] border-border custom-scroll"
         />
+        {saveAttempted && yamlErrors.length > 0 && (
+            <div role="alert" className="mt-3 shrink-0 rounded-md border border-destructive bg-destructive/10 p-3 text-sm text-foreground">
+                <p className="font-medium">{String(`yaml${t('formatError')}`)}</p>
+                <ul className="mt-1 list-disc pl-5">
+                    {yamlErrors.map((message, i) => <li key={i}>{message}</li>)}
+                </ul>
+            </div>
+        )}
         <div className="flex justify-center mt-4 shrink-0">
             <Button disabled={!loaded} onClick={handleSave}>{t('save')}</Button>
         </div>

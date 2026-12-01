@@ -1,7 +1,7 @@
 import { LoadingState } from "@/components/bs-icons/loading/LoadingState";
 import { useServiceAccountRequestScope } from "./useServiceAccountManagementScope";
 import { TooltipProvider as SharedTooltipProvider } from '@bisheng/ui';
-import { Button, SearchInput, Select, notification, toast } from '@bisheng/ui';
+import { Button, SearchInput, Select, toast } from '@bisheng/ui';
 import { Tooltip as SharedTooltip } from "@bisheng/ui";
 import { Outlined } from "bisheng-icons";
 
@@ -157,7 +157,7 @@ export function ResourceGrantsTab({
         }
       }
       if (completed) {
-        notification.open({ type: "success", title: String(t("openApiManagement.serviceAccount.grants") ?? ''), description: String(t("openApiManagement.feedback.grantRevoked") ?? '') })
+        toast.show({ type: "success", message: String(t("openApiManagement.feedback.grantRevoked") ?? "") })
       }
       await load()
       return completed
@@ -199,7 +199,7 @@ export function ResourceGrantsTab({
             ],
           }, requestScope)
       if (!result) return
-      notification.open({ type: "success", title: String(t("openApiManagement.grants.change") ?? ''), description: String(t("openApiManagement.feedback.grantUpdated") ?? '') })
+      toast.show({ type: "success", message: String(t("openApiManagement.feedback.grantUpdated") ?? "") })
       await load()
     } finally {
       setUpdatingGrantId(null)

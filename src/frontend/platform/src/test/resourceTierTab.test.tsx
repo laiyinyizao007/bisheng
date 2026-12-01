@@ -40,7 +40,7 @@ vi.mock("@/components/bs-ui/alertDialog/useConfirm", () => ({
 const toastMock = vi.hoisted(() => vi.fn())
 vi.mock("@bisheng/ui", async () => {
   const actual = await vi.importActual<typeof import("@bisheng/ui")>("@bisheng/ui")
-  return { ...actual, notification: { ...actual.notification, open: toastMock } }
+  return { ...actual, notification: { ...actual.notification, open: toastMock }, toast: { ...actual.toast, show: toastMock } }
 })
 
 function tier(overrides: Partial<ResourceTierAdminItem>): ResourceTierAdminItem {
@@ -133,7 +133,7 @@ describe("ResourceTierTab (F055 AC-45 / AC-47)", () => {
     // The row re-renders from the answer and leaves edit mode.
     await waitFor(() => expect(within(screen.getByTestId("tier-row-standard")).getByText("1500")).toBeInTheDocument())
     expect(within(screen.getByTestId("tier-row-standard")).queryByText(SAVE)).toBeNull()
-    expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({ description: "hostedApp.tierAdmin.feedback.saved" }))
+    expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({ type: "success", message: "hostedApp.tierAdmin.feedback.saved" }))
   })
 
   it("inline edit: rejects a non-positive CPU locally without confirming or writing", async () => {
@@ -148,7 +148,7 @@ describe("ResourceTierTab (F055 AC-45 / AC-47)", () => {
 
     expect(confirmMocks.calls).toHaveLength(0)
     expect(apiMocks.updateResourceTierApi).not.toHaveBeenCalled()
-    expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({ description: "hostedApp.tierAdmin.validation.cpu" }))
+    expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({ type: "error", message: "hostedApp.tierAdmin.validation.cpu" }))
   })
 
   it("disable: confirms with the in-use count, then PATCHes enabled=false — never a delete", async () => {
@@ -168,7 +168,7 @@ describe("ResourceTierTab (F055 AC-45 / AC-47)", () => {
     )
     // The row is still there — retired, not gone.
     expect(within(screen.getByTestId("tier-row-standard")).getByText(ENABLE)).toBeInTheDocument()
-    expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({ description: "hostedApp.tierAdmin.feedback.disabled" }))
+    expect(toastMock).toHaveBeenCalledWith(expect.objectContaining({ type: "success", message: "hostedApp.tierAdmin.feedback.disabled" }))
   })
 
   it("re-enable: the same endpoint the other way round", async () => {

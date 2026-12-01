@@ -1,5 +1,5 @@
 import { LoadingState } from "@/components/bs-icons/loading/LoadingState";
-import { Button, Pagination } from '@bisheng/ui';
+import { Alert, Button, Pagination } from '@bisheng/ui';
 import { Tag } from "@bisheng/ui";
 
 
@@ -47,6 +47,8 @@ export default function OrgSync() {
   const [gatewayLogs, setGatewayLogs] = useState<OrgSyncLog[]>([])
   const [gatewayTotal, setGatewayTotal] = useState(0)
   const [loading, setLoading] = useState(false)
+  /** 读取失败：页内警示 + 重试，不用会消失的提示 */
+  const [loadFailed, setLoadFailed] = useState(false)
   const [page, setPage] = useState(1)
 
   const [detailLog, setDetailLog] = useState<OrgSyncLog | null>(null)
@@ -57,7 +59,11 @@ export default function OrgSync() {
     await listGatewayOrgSyncLogsApi({ page: nextPage, limit: PAGE_SIZE }).then(({ data, total }) => {
         setGatewayLogs(data)
         setGatewayTotal(total)
-      }).catch(showApiError).finally(() => setLoading(false))
+        setLoadFailed(false)
+      }).catch((error) => {
+        showApiError(error)
+        setLoadFailed(true)
+      }).finally(() => setLoading(false))
   }, [])
 
   useEffect(() => {
@@ -66,6 +72,15 @@ export default function OrgSync() {
 
   return (
     <div>
+      {loadFailed && (
+        <Alert
+          type="error"
+          className="mb-4"
+          live
+          description={t("loadFailed")}
+          actions={[{ label: t("retry"), onClick: () => void fetchGatewayLogs(page) }]}
+        />
+      )}
       <div>
         <Table>
           <TableHeader>

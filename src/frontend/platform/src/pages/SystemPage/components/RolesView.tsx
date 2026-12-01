@@ -236,7 +236,7 @@ export function RolesView({ controller }: RolesViewProps) {
           </TableBody>
         </Table>
         <Pagination locale={paginationLocale}
-          className="mt-4 w-auto justify-end"
+          className="mt-4 justify-end"
           current={page}
           pageSize={20}
           total={total}

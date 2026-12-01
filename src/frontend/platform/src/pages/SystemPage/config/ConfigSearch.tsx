@@ -54,7 +54,7 @@ export function ConfigSearch({ visiblePages, onPick }: Props) {
       )
     }
     return m
-  }, [index, t])
+  }, [index, t, i18n])
 
   return (
     <div className="w-64">

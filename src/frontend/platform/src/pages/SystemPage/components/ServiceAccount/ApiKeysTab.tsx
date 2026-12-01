@@ -1,6 +1,6 @@
 import { useServiceAccountRequestScope } from "./useServiceAccountManagementScope";
 import { Tooltip as SharedTooltip, TooltipProvider as SharedTooltipProvider } from '@bisheng/ui';
-import { Button, notification } from '@bisheng/ui';
+import { Button, toast } from '@bisheng/ui';
 import { Tag } from "@bisheng/ui";
 
 import { bsConfirm } from "@/components/bs-ui/alertDialog/useConfirm";
@@ -86,7 +86,7 @@ export function ApiKeysTab({
         return revokeServiceAccountKeyApi(serviceAccountId, keyId, requestScope)
           .then(async (result) => {
             if (!result) return
-            notification.open({ type: "success", title: String(t("openApiManagement.keys.revokeConfirmTitle") ?? ''), description: String(t("openApiManagement.feedback.keyRevoked") ?? '') })
+            toast.show({ type: "success", message: String(t("openApiManagement.feedback.keyRevoked") ?? "") })
             await loadKeys()
             onKeysChanged?.()
             close()
@@ -108,9 +108,7 @@ export function ApiKeysTab({
           .then(async (result) => {
             if (!result) return
             const { revoked } = result
-            notification.open({ type: "success", title: String(t("openApiManagement.keys.revokeAllConfirmTitle") ?? ''), description: String(t("openApiManagement.feedback.keysRevoked", {
-                count: revoked,
-              }) ?? '') })
+            toast.show({ type: "success", message: String(t("openApiManagement.feedback.keysRevoked", { count: revoked }) ?? "") })
             await loadKeys()
             onKeysChanged?.()
             close()

@@ -1,6 +1,6 @@
 import { LoadingState } from "@/components/bs-icons/loading/LoadingState";
 import { useServiceAccountRequestScope } from "./useServiceAccountManagementScope";
-import { Button, SearchInput, Select, notification } from '@bisheng/ui';
+import { Button, SearchInput, Select, toast } from '@bisheng/ui';
 
 import { Checkbox } from "@bisheng/ui";
 
@@ -234,15 +234,11 @@ export function ResourceGrantDialog({
         setSelectedResources((current) => current.slice(completedCount))
         return
       }
-      notification.open({ type: "success", title: String(t(
-          editingGrant
-            ? "openApiManagement.grants.change"
-            : "openApiManagement.grants.add",
-        ) ?? ''), description: String(t(
+      toast.show({ type: "success", message: String(t(
           editingGrant
             ? "openApiManagement.feedback.grantUpdated"
             : "openApiManagement.feedback.grantAdded",
-        ) ?? '') })
+        ) ?? "") })
       onOpenChange(false)
       setSelectedResources([])
       setModelKey("")

@@ -1,4 +1,4 @@
-import { Button, notification } from '@bisheng/ui';
+import { Button, toast } from '@bisheng/ui';
 
 import { Checkbox } from "@bisheng/ui";
 import { Outlined } from "bisheng-icons";
@@ -60,7 +60,7 @@ export function KeyRevealDialog({ issuedKey, onClose }: KeyRevealDialogProps) {
 
   const handleCopy = (value: string) => {
     copyText(value)
-    notification.open({ type: "success", title: String(t("openApiManagement.keys.revealTitle") ?? ''), description: String(t("openApiManagement.feedback.copied") ?? '') })
+    toast.show({ type: "success", message: String(t("openApiManagement.feedback.copied") ?? "") })
   }
 
   const handleClose = () => {

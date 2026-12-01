@@ -23,7 +23,7 @@ import {
   type InviteCodeItem,
 } from "@/controllers/API/inviteCode"
 import { showApiError } from "@/controllers/request"
-import { Button, Input, InputNumber, Pagination, SearchInput, Textarea, toast } from "@bisheng/ui"
+import { Alert, Button, Input, InputNumber, Pagination, SearchInput, Textarea, toast } from "@bisheng/ui"
 import { usePaginationLocale } from "@/hooks/usePaginationLocale"
 import { Outlined } from "bisheng-icons"
 import { useCallback, useEffect, useState } from "react"
@@ -49,6 +49,8 @@ export function InviteCodeTab() {
   const [keyword, setKeyword] = useState("")
   const [applied, setApplied] = useState("")
   const [loading, setLoading] = useState(true)
+  /** 读取失败：页内警示 + 重试，不用会消失的提示 */
+  const [loadFailed, setLoadFailed] = useState(false)
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<InviteCodeItem | null>(null)
   const [draft, setDraft] = useState<Draft>(emptyDraft())
@@ -63,13 +65,17 @@ export function InviteCodeTab() {
         setRows(data.items ?? [])
         setTotal(data.total ?? 0)
       }
+      setLoadFailed(false)
+    } catch (error) {
+      showApiError(error)
+      setLoadFailed(true)
     } finally {
       setLoading(false)
     }
   }, [applied, page, pageSize])
 
   useEffect(() => {
-    void load().catch(showApiError)
+    void load()
   }, [load])
 
   const applySearch = (value: string) => {
@@ -175,6 +181,15 @@ export function InviteCodeTab() {
         </Button>
       </div>
       <p className="mb-4 text-sm text-muted-foreground">{t("system.inviteCode.hint")}</p>
+      {loadFailed && (
+        <Alert
+          type="error"
+          className="mb-4"
+          live
+          description={t("sysIa.dataLoadFailed")}
+          actions={[{ label: t("sysIa.retry"), onClick: () => void load() }]}
+        />
+      )}
       <div className="min-h-0 flex-1 overflow-auto">
         {loading && rows.length === 0 ? (
           <LoadingState size="panel" label={t("system.inviteCode.loading")} className="py-8 text-center text-sm text-muted-foreground" />

@@ -1,6 +1,6 @@
 // @ts-strict-ignore
 import { LoadingState } from "@/components/bs-icons/loading/LoadingState";
-import { Pagination, Button, SearchInput, toast } from '@bisheng/ui';
+import { Alert, Pagination, Button, SearchInput, toast } from '@bisheng/ui';
 import { Tag } from "@bisheng/ui";
 import { Outlined } from "bisheng-icons";
 import { useTranslation } from "react-i18next";
@@ -19,6 +19,7 @@ type ResizableColumnDef,
 import { cname } from "@/components/bs-ui/utils";
 import { userContext } from "@/contexts/userContext";
 import { deleteUserGroupV2,listUserGroupsV2,UserGroupV2 } from "@/controllers/API/userGroups";
+import { showApiError } from "@/controllers/request";
 import { useContext,useEffect,useMemo,useRef,useState } from "react";
 import {
 Table,
@@ -64,6 +65,8 @@ export default function UserGroups() {
     const [page, setPage] = useState(1)
     const [keyword, setKeyword] = useState("")
     const [loading, setLoading] = useState(false)
+    /** 读取失败：页内警示 + 重试，不用会消失的提示 */
+    const [loadFailed, setLoadFailed] = useState(false)
     const [userGroup, setUserGroup] = useState<UserGroupV2 | Record<string, never> | null>(null)
     const tempRef = useRef<UserGroupV2[]>([])
 
@@ -82,6 +85,10 @@ export default function UserGroups() {
             tempRef.current = records
             setTotal(res?.total ?? records.length)
             setPage(nextPage)
+            setLoadFailed(false)
+        } catch (error) {
+            showApiError(error)
+            setLoadFailed(true)
         } finally {
             setLoading(false)
         }
@@ -90,11 +97,7 @@ export default function UserGroups() {
     const handleSearch = (e) => {
         const word = e.target.value
         setKeyword(word)
-        loadData(1, word).catch(() => {
-            setUserGroups([])
-            tempRef.current = []
-            setTotal(0)
-        })
+        void loadData(1, word)
     }
     const handleDelete = (ug: UserGroupV2) => {
         bsConfirm({
@@ -115,23 +118,13 @@ export default function UserGroups() {
     }
     const handleChange = async (flag: boolean) => {
         if (flag) {
-            try {
-                await loadData()
-            } catch {
-                setUserGroups([])
-                tempRef.current = []
-                setTotal(0)
-            }
+            await loadData()
         }
         setUserGroup(null)
     }
 
     useEffect(() => {
-        loadData().catch(() => {
-            setUserGroups([])
-            tempRef.current = []
-            setTotal(0)
-        })
+        void loadData()
     }, [])
 
     const groupTableCols = useMemo((): ResizableColumnDef[] => {
@@ -172,6 +165,15 @@ export default function UserGroups() {
                     {t('create')}
                 </Button>
             </div>
+            {loadFailed && (
+                <Alert
+                    type="error"
+                    className="mb-4"
+                    live
+                    description={t("sysIa.dataLoadFailed")}
+                    actions={[{ label: t("sysIa.retry"), onClick: () => void loadData() }]}
+                />
+            )}
             <div className="relative min-h-[240px]">
                 <Table
                     noScroll
@@ -250,24 +252,17 @@ export default function UserGroups() {
                 )}
             </div>
         </div>
-        <div className="mt-4 flex items-center justify-between gap-2">
-            <p className="text-sm text-muted-foreground">{t('system.userGroupList')}</p>
-            <Pagination locale={paginationLocale}
-                className="m-0 w-auto justify-end"
-                disabled={loading}
-                showTotal
-                current={page}
-                pageSize={PAGE_SIZE}
-                total={total}
-                onChange={(nextPage) => {
-                    if (loading) return
-                    loadData(nextPage).catch(() => {
-                        setUserGroups([])
-                        tempRef.current = []
-                        setTotal(0)
-                    })
-                }}
-            />
-        </div>
+        <Pagination locale={paginationLocale}
+            className="mt-4 justify-end"
+            disabled={loading}
+            showTotal
+            current={page}
+            pageSize={PAGE_SIZE}
+            total={total}
+            onChange={(nextPage) => {
+                if (loading) return
+                void loadData(nextPage)
+            }}
+        />
     </div>
 }

@@ -1,6 +1,6 @@
 import { LoadingState } from "@/components/bs-icons/loading/LoadingState";
 import { bsConfirm } from "@/components/bs-ui/alertDialog/useConfirm"
-import { Tag, toast } from "@bisheng/ui"
+import { Alert, Tag, toast } from "@bisheng/ui"
 import { Button } from "@bisheng/ui"
 import { Input, Textarea } from "@bisheng/ui"
 import {
@@ -66,6 +66,8 @@ export function ResourceTierTab() {
   const { t } = useTranslation()
   const [rows, setRows] = useState<ResourceTierAdminItem[]>([])
   const [loading, setLoading] = useState(true)
+  /** 读取失败：页内警示 + 重试，不用会消失的提示 */
+  const [loadFailed, setLoadFailed] = useState(false)
   /** Code of the row being edited inline; one at a time. */
   const [editingCode, setEditingCode] = useState<string | null>(null)
   const [draft, setDraft] = useState<TierDraft>({ name: "", cpu: "", memory: "", description: "" })
@@ -77,13 +79,17 @@ export function ResourceTierTab() {
     try {
       const list = await listResourceTiersApi()
       if (list) setRows(list)
+      setLoadFailed(false)
+    } catch (error) {
+      showApiError(error)
+      setLoadFailed(true)
     } finally {
       setLoading(false)
     }
   }, [])
 
   useEffect(() => {
-    void load().catch(showApiError)
+    void load()
   }, [load])
 
   const applyPatch = (row: ResourceTierAdminItem, patch: ResourceTierPatch, feedbackKey: string) => {
@@ -278,6 +284,15 @@ export function ResourceTierTab() {
   return (
     <div>
       <p className="mb-4 text-sm text-muted-foreground">{t("hostedApp.tierAdmin.hint")}</p>
+      {loadFailed && (
+        <Alert
+          type="error"
+          className="mb-4"
+          live
+          description={t("sysIa.dataLoadFailed")}
+          actions={[{ label: t("sysIa.retry"), onClick: () => void load() }]}
+        />
+      )}
       {loading && rows.length === 0 ? (
         <LoadingState label={t("hostedApp.tierAdmin.loading")} className="flex items-center gap-2 py-8 text-sm text-muted-foreground" />
       ) : rows.length === 0 ? (

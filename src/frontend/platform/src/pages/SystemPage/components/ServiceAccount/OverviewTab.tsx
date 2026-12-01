@@ -1,7 +1,7 @@
 import { LoadingState } from "@/components/bs-icons/loading/LoadingState";
 import { useServiceAccountOwnerCandidates } from "./useServiceAccountOwnerCandidates";
 import { useServiceAccountRequestScope } from "./useServiceAccountManagementScope";
-import { Button, Input, Textarea, notification } from '@bisheng/ui';
+import { Button, Input, Textarea, toast } from '@bisheng/ui';
 import DepartmentUsersSelect,{
 type DepartmentUserOption,
 } from "@/components/bs-comp/selectComponent/DepartmentUsersSelect";
@@ -121,7 +121,7 @@ export function OverviewTab({
     try {
       const updated = await updateServiceAccountApi(detail.id, payload, requestScope)
       if (!updated) return
-      notification.open({ type: "success", title: String(t("openApiManagement.serviceAccount.title") ?? ''), description: String(t("openApiManagement.feedback.updated") ?? '') })
+      toast.show({ type: "success", message: String(t("openApiManagement.feedback.updated") ?? "") })
       setEditing(false)
       onChanged(updated)
     } catch (error) {
@@ -137,11 +137,11 @@ export function OverviewTab({
     void setServiceAccountEnabledApi(detail.id, enabled, requestScope)
       .then((updated) => {
         if (!updated) return
-        notification.open({ type: "success", title: String(t("openApiManagement.serviceAccount.title") ?? ''), description: String(t(
+        toast.show({ type: "success", message: String(t(
             enabled
               ? "openApiManagement.feedback.enabled"
               : "openApiManagement.feedback.disabled",
-          ) ?? '') })
+          ) ?? "") })
         onChanged(updated)
       })
       .catch(showApiError).finally(() => setLoading(null))
@@ -186,7 +186,7 @@ export function OverviewTab({
         return deleteServiceAccountApi(detail.id, requestScope)
           .then((result) => {
             if (!result) return
-            notification.open({ type: "success", title: String(t("openApiManagement.serviceAccount.title") ?? ''), description: String(t("openApiManagement.feedback.deleted") ?? '') })
+            toast.show({ type: "success", message: String(t("openApiManagement.feedback.deleted") ?? "") })
             onDeleted()
             close()
           })
