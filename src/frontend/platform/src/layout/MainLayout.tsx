@@ -27,7 +27,7 @@ import { HeaderMenu } from "./HeaderMenu";
 import { LicenseBanner } from "./LicenseBanner";
 
 const SIDEBAR_LINK_CLASS =
-    "navlink mb-[3.5px] flex h-12 w-full items-center justify-center gap-3 rounded-lg px-3 text-sm hover:bg-nav-hover [&>span]:truncate [&>svg]:size-4 [&>svg]:shrink-0";
+    "navlink mb-[3.5px] flex h-12 w-full items-center justify-start gap-3 rounded-lg px-3 text-sm hover:bg-nav-hover [&>span]:truncate [&>svg]:size-4 [&>svg]:shrink-0";
 
 const INSET_PAGE_PATHS = new Set([
     "/dashboard",
@@ -235,7 +235,7 @@ export default function MainLayout() {
                     </div>
                 </div>
                 <div className="flex flex-1 min-h-0">
-                    <div className="relative z-10 bg-[#f8f8f8] dark:bg-background-main h-full w-[184px] min-w-[184px] px-3  shadow-x1 flex justify-between text-center ">
+                    <div className="relative z-10 bg-[#f8f8f8] dark:bg-background-main h-full w-[184px] min-w-[184px] px-3  shadow-x1 flex justify-between text-left ">
                         <nav
                             className="w-full overflow-y-auto overflow-x-hidden [&_.navlink>svg]:text-text-2 [&_.navlink.active>svg]:text-inherit"
                             style={{ maxHeight: "calc(100vh - 64px - 90px - var(--license-banner-h, 0px))" }}
