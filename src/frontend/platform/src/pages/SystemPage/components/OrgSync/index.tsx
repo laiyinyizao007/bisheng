@@ -47,7 +47,7 @@ export default function OrgSync() {
   const [gatewayLogs, setGatewayLogs] = useState<OrgSyncLog[]>([])
   const [gatewayTotal, setGatewayTotal] = useState(0)
   const [loading, setLoading] = useState(false)
-  /** 读取失败：页内警示 + 重试，不用会消失的提示 */
+  /** Load failure: an in-page alert with a retry action, not a toast that disappears */
   const [loadFailed, setLoadFailed] = useState(false)
   const [page, setPage] = useState(1)
 

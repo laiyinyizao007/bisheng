@@ -39,7 +39,7 @@ export default function WorkbenchThemeSettings() {
     const [config, setConfig] = useState<BrandConfig | null>(null);
     const [selected, setSelected] = useState<WorkbenchTheme>("blue");
     const [saving, setSaving] = useState(false);
-    /** 读取失败：页内警示 + 重试，不用会消失的提示 */
+    /** Load failure: an in-page alert with a retry action, not a toast that disappears */
     const [loadFailed, setLoadFailed] = useState(false);
 
     const load = useCallback(async () => {

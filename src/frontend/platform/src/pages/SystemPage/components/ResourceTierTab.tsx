@@ -66,7 +66,7 @@ export function ResourceTierTab() {
   const { t } = useTranslation()
   const [rows, setRows] = useState<ResourceTierAdminItem[]>([])
   const [loading, setLoading] = useState(true)
-  /** 读取失败：页内警示 + 重试，不用会消失的提示 */
+  /** Load failure: an in-page alert with a retry action, not a toast that disappears */
   const [loadFailed, setLoadFailed] = useState(false)
   /** Code of the row being edited inline; one at a time. */
   const [editingCode, setEditingCode] = useState<string | null>(null)

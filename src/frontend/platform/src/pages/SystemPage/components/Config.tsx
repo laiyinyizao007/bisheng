@@ -15,9 +15,9 @@ export default function Config() {
 
     const [config, setConfig] = useState('')
     const [loaded, setLoaded] = useState(false)
-    /** YAML 校验错误：留在页面上给用户照着改，不用会消失的提示 */
+    /** YAML validation errors stay on the page so the admin can fix them, instead of a toast that disappears */
     const [yamlErrors, setYamlErrors] = useState<string[]>([])
-    /** 是否已经点过保存：没点过就不显示错误，免得刚打开就报一屏 */
+    /** Whether a save was attempted: errors stay hidden until the admin saves, so the page does not greet them with a wall of failures */
     const [saveAttempted, setSaveAttempted] = useState(false)
 
     const { t } = useTranslation()
@@ -67,7 +67,7 @@ export default function Config() {
             onChange={(value) => codeRef.current = value}
             onValidate={(e) => {
                 validataRef.current = e
-                // 保存失败之后，错误清单跟着编辑器实时更新：改对了就自己消失
+                // After a failed save the error list follows the editor live: fixing the YAML makes the entries disappear
                 if (saveAttempted) setYamlErrors(e.map(el => el.text).filter(Boolean))
             }}
             className="min-h-0 w-full flex-1 rounded-lg border-[1px] border-border custom-scroll"

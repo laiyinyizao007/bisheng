@@ -78,7 +78,7 @@ describe("personal-token tenant settings interaction", () => {
     const tenantSwitch = screen.getByRole("switch")
     const ttlInput = screen.getByRole("spinbutton")
     expect(ttlInput).toHaveValue(365)
-    // 保存按钮只在有改动时可点：先打开开关让表单变脏
+    // The save button is enabled only when there are changes: flip the switch first to make the form dirty
     await user.click(tenantSwitch)
     await user.click(saveButton)
 
@@ -97,7 +97,7 @@ describe("personal-token tenant settings interaction", () => {
 
     pending.resolve({ ...initialSetting, pat_enabled: true, effective_enabled: true })
 
-    // 保存成功后表单恢复干净：保存按钮不再忙，各控件恢复可编辑
+    // After a successful save the form is clean again: the save button is no longer busy and the controls are editable
     await waitFor(() => expect(saveButton).toHaveAttribute("aria-busy", "false"))
     expect(tenantSwitch).toBeEnabled()
     expect(ttlInput).toBeEnabled()
@@ -114,7 +114,7 @@ describe("personal-token tenant settings interaction", () => {
 
     render(<PersonalToken />)
     const saveButton = await screen.findByRole("button", { name: "save" })
-    // 同样先让表单变脏，保存按钮才可点
+    // Same here: make the form dirty first so the save button becomes clickable
     await user.click(screen.getByRole("switch"))
     await user.click(saveButton)
 

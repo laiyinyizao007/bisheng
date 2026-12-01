@@ -49,7 +49,7 @@ export function InviteCodeTab() {
   const [keyword, setKeyword] = useState("")
   const [applied, setApplied] = useState("")
   const [loading, setLoading] = useState(true)
-  /** 读取失败：页内警示 + 重试，不用会消失的提示 */
+  /** Load failure: an in-page alert with a retry action, not a toast that disappears */
   const [loadFailed, setLoadFailed] = useState(false)
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState<InviteCodeItem | null>(null)
