@@ -118,7 +118,7 @@ function mockLogs(): MockOrgSyncLog[] {
   ];
 }
 
-/** 只在 SYS_IA_MOCK=1 时接管那一个只读接口；其余请求照常代理。 */
+/** 只接管那一个只读接口；其余请求照常代理。 */
 export function sysIaMockPlugin(enabled: boolean): Plugin {
   return {
     name: "bisheng:sys-ia-mock",
