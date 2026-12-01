@@ -13,7 +13,7 @@ import {
   type PermissionCatalogRelease,
   type PublishPermissionCatalogDraftRequest,
 } from "@/controllers/API/permission";
-import { Tabs } from "@bisheng/ui";
+import { Segmented } from "@bisheng/ui";
 import { Outlined } from "bisheng-icons";
 
 import { useCallback, useContext, useEffect, useState } from "react";
@@ -167,6 +167,7 @@ export function RolesAndPermissions() {
   const [impactOpen, setImpactOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [view, setView] = useState<"menuRoles" | "actions" | "models">("menuRoles");
 
   const loadCatalog = useCallback(async () => {
     if (!isPlatformSuperAdmin) return;
@@ -244,84 +245,63 @@ export function RolesAndPermissions() {
     toast.show({ type: "success", message: String(t("catalog.publishSucceeded") ?? '') });
   };
 
+  const views = [
+    { value: "menuRoles", label: t("catalog.menuRoles"), superOnly: false },
+    { value: "actions", label: t("catalog.actions"), superOnly: true },
+    { value: "models", label: t("catalog.models"), superOnly: true },
+  ].filter((v) => !v.superOnly || isPlatformSuperAdmin);
+
   return (
     <div className="flex h-full min-h-0 flex-col py-2">
-      <Tabs
-        defaultActiveKey="menuRoles"
-        className="flex min-h-0 flex-1 flex-col [&>div:first-child]:shrink-0 [&>[role=tabpanel][data-state=active]]:flex [&>[role=tabpanel]]:min-h-0 [&>[role=tabpanel]]:flex-1 [&>[role=tabpanel]]:flex-col [&>[role=tabpanel]]:overflow-hidden [&>[role=tabpanel]>div]:mt-2"
-        items={[
-          {
-            key: "menuRoles",
-            label: <> {t("catalog.menuRoles")} </>,
-            children: (
-              <>
-                {" "}
-                {isPlatformSuperAdmin && (
-                  <p className="mt-2 shrink-0 text-xs leading-5 text-muted-foreground">{t("catalog.hint")}</p>
-                )}{" "}
-                <div className="min-h-0 flex-1 overflow-auto">
-                  <Roles />
-                </div>
-              </>
-            ),
-          },
-          ...(isPlatformSuperAdmin
-            ? [
-                {
-                  key: "actions",
-                  label: <> {t("catalog.actions")} </>,
-                  children: (
-                    <>
-                      {" "}
-                      {isPlatformSuperAdmin && (
-                        <p className="mt-2 shrink-0 text-xs leading-5 text-muted-foreground">{t("catalog.hint")}</p>
-                      )}{" "}
-                      <div className="flex min-h-0 flex-1 flex-col overflow-hidden py-2">
-                        <CatalogState loading={loading} error={loadFailed} onRetry={() => void loadCatalog()} />
-                        {!loading && !loadFailed && catalog && (
-                          <ActionLevelBoard
-                            actions={catalog.actions}
-                            onCreateDraft={handleCreateDraft}
-                            onReviewImpact={handleReviewImpact}
-                          />
-                        )}
-                      </div>
-                    </>
-                  ),
-                },
-              ]
-            : []),
-          ...(isPlatformSuperAdmin
-            ? [
-                {
-                  key: "models",
-                  label: <> {t("catalog.models")} </>,
-                  children: (
-                    <>
-                      {" "}
-                      {isPlatformSuperAdmin && (
-                        <p className="mt-2 shrink-0 text-xs leading-5 text-muted-foreground">{t("catalog.hint")}</p>
-                      )}{" "}
-                      <div className="flex min-h-0 flex-1 flex-col overflow-hidden py-2">
-                        <CatalogState loading={loading} error={loadFailed} onRetry={() => void loadCatalog()} />
-                        {!loading && !loadFailed && catalog && (
-                          <ModelCatalogPanel
-                            catalog={catalog}
-                            selectedModelKey={selectedModelKey}
-                            onSelectModel={setSelectedModelKey}
-                            onCreateDraft={handleCreateDraft}
-                            onDeleteModel={handleDeleteModel}
-                            onReviewImpact={handleReviewImpact}
-                          />
-                        )}
-                      </div>
-                    </>
-                  ),
-                },
-              ]
-            : []),
-        ]}
-      />
+      <div className="mb-2 flex shrink-0 flex-wrap items-center gap-3">
+        <Segmented
+          aria-label={t("bs:sysIa.catalog.view")}
+          value={view}
+          options={views.map(({ value, label }) => ({ value, label }))}
+          onChange={(v) => setView(v as "menuRoles" | "actions" | "models")}
+        />
+        {/* Three views that look interchangeable but are not: menu roles
+            gate pages, the other two gate what a user may do to a resource.
+            已发布目录的概况用提示行表示（同 InviteCodeTab 的 hint），不画状态条。 */}
+        {isPlatformSuperAdmin && (
+          <p className="text-xs leading-5 text-muted-foreground">
+            {catalog
+              ? `${t("bs:sysIa.catalog.status")} · ${t("bs:sysIa.catalog.release", { id: catalog.id })} · ${t("bs:sysIa.catalog.actions", { count: catalog.actions.length })} · ${t("bs:sysIa.catalog.models", { count: catalog.models.length })} · ${t("bs:sysIa.catalog.noDraft")}`
+              : t("catalog.hint")}
+          </p>
+        )}
+      </div>
+
+      {view === "menuRoles" && (
+        <div className="min-h-0 flex-1 overflow-auto">
+          <Roles />
+        </div>
+      )}
+
+      {isPlatformSuperAdmin && view === "actions" && (
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden py-2">
+          <CatalogState loading={loading} error={loadFailed} onRetry={() => void loadCatalog()} />
+          {!loading && !loadFailed && catalog && (
+            <ActionLevelBoard actions={catalog.actions} onCreateDraft={handleCreateDraft} onReviewImpact={handleReviewImpact} />
+          )}
+        </div>
+      )}
+
+      {isPlatformSuperAdmin && view === "models" && (
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden py-2">
+          <CatalogState loading={loading} error={loadFailed} onRetry={() => void loadCatalog()} />
+          {!loading && !loadFailed && catalog && (
+            <ModelCatalogPanel
+              catalog={catalog}
+              selectedModelKey={selectedModelKey}
+              onSelectModel={setSelectedModelKey}
+              onCreateDraft={handleCreateDraft}
+              onDeleteModel={handleDeleteModel}
+              onReviewImpact={handleReviewImpact}
+            />
+          )}
+        </div>
+      )}
 
       <ImpactDialog
         open={impactOpen}

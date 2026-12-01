@@ -1,243 +1,185 @@
-import { locationContext } from "@/contexts/locationContext";
-import { userContext } from "@/contexts/userContext";
-import { Tabs } from "@bisheng/ui";
-import { Outlined } from "bisheng-icons";
-// TODO(bisheng-icons): Replace these fallbacks when AI assistant and appearance icons are available.
-import { Bot, Palette } from "lucide-react";
-import { useContext } from "react";
-import { useTranslation } from "react-i18next";
-import Config from "./components/Config";
-import { InviteCodeTab } from "./components/InviteCodeTab";
-import OrganizationAndMembers from "./components/OrganizationAndMembers";
-import OrgSync from "./components/OrgSync";
-import { PersonalToken } from "./components/PersonalToken";
-import { RolesAndPermissions } from "./components/RolesAndPermissions";
-import { ServiceAccount } from "./components/ServiceAccount";
-import UserGroups from "./components/UserGroup";
-import Users from "./components/Users";
-import Theme from "./theme";
-import { ResourceTierTab } from "./components/ResourceTierTab";
+import { bsConfirm } from "@/components/bs-ui/alertDialog/useConfirm"
+import { locationContext } from "@/contexts/locationContext"
+import { userContext } from "@/contexts/userContext"
+import { Segmented, Tabs } from "@bisheng/ui"
+import { Outlined } from "bisheng-icons"
+// TODO(bisheng-icons): Replace these fallbacks when security / appearance icons are available.
+import { Palette, ShieldCheck } from "lucide-react"
+import { useCallback, useContext, useEffect, useMemo, type ReactNode } from "react"
+import { useTranslation } from "react-i18next"
+import { useLocation, useNavigate } from "react-router-dom"
+import OrganizationAndMembers from "./components/OrganizationAndMembers"
+import OrgSync from "./components/OrgSync"
+import { PersonalToken } from "./components/PersonalToken"
+import { ResourceTierTab } from "./components/ResourceTierTab"
+import { RolesAndPermissions } from "./components/RolesAndPermissions"
+import { ServiceAccount } from "./components/ServiceAccount"
+import UserGroups from "./components/UserGroup"
+import {
+  ExecutionSafetyPage,
+  GenericConfigPage,
+  GuestIdentityPage,
+  LoginPage,
+  PAGE_EXTRA_PATHS,
+  PAGE_GROUPS,
+  ParserEnginePage,
+} from "./config/ConfigPages"
+import { ConfigSearch } from "./config/ConfigSearch"
+import { useSysConfigStore } from "./config/sysConfigStore"
+import { YamlEscapeHatch } from "./config/YamlEscapeHatch"
+import { resolveSysTarget, resolveVisibleDomains, type SysDomainKey, type SysVisibility } from "./ia/registry"
+import Theme from "./theme"
 
+const DOMAIN_ICONS: Record<SysDomainKey, ReactNode> = {
+  org: <Outlined.City aria-hidden="true" />,
+  roles: <Outlined.PeopleSafe aria-hidden="true" />,
+  security: <ShieldCheck aria-hidden="true" />,
+  engine: <Outlined.Layer aria-hidden="true" />,
+  brand: <Palette aria-hidden="true" />,
+}
+
+/**
+ * 系统设置：顶部 Tabs = 5 个职责域，域内 Segmented 分页（同 LogPage 的二级切换）。
+ * 地址栏 `?tab=&section=&field=` 可直接分享；非法目标回落到第一个可见页（同 DshPage）。
+ */
 export default function SystemPage() {
-  const { user } = useContext(userContext);
-  const { appConfig } = useContext(locationContext);
+  const { user } = useContext(userContext)
+  const { appConfig } = useContext(locationContext)
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const location = useLocation()
 
-  const { t } = useTranslation();
-  const isSuperAdmin = user?.role === "admin";
-  const isDeptAdmin = !!user?.is_department_admin;
-  const isChildAdmin = !!user?.is_child_admin;
-  /** PRD §3.3: org tab is per-Tenant. Super admin sees full tree;
-   *  Child Admin manages own Child; dept admin manages own subtree. */
-  const showOrgTab = isSuperAdmin || isDeptAdmin || isChildAdmin;
-  /** PRD §3.3 / §5.5: role mgmt scoped to admins (super / Child / dept). */
-  const showRoleTab = isSuperAdmin || isDeptAdmin || isChildAdmin;
-  /** System config edits instance-level config.yaml; theme writes
-   *  instance-level CSS vars/logo. Neither has per-Tenant semantics,
-   *  so restrict to global super admin only. */
-  const canAccessSystemConfig = isSuperAdmin;
-  /** Organization sync is read-only here and visible only to global administrators. */
-  const showOrgSyncTab = isSuperAdmin;
-  /** PRD §4.5: Child Admin manages own tenant's user groups. Backend now
-   *  flips can_manage_user_groups true for Child Admin too; the explicit
-   *  is_child_admin term keeps the tab visible if the backend regresses. */
-  const showUserGroupTab = user?.role === "admin" || !!user?.can_manage_user_groups || !!user?.is_child_admin;
-  /** Legacy flat user table is for accounts without org-tab access. */
-  const showLegacyUserTab = !showOrgTab;
-  /** F053 service accounts + personal tokens. Admin rights are necessary but not
-   *  sufficient: the console stays hidden until the deployment opts in, so a
-   *  release can ship the backend while the surface is still being built. */
-  const showOpenApiManagement =
-    (isSuperAdmin || isChildAdmin) && !!appConfig?.openApiManagementEnabled
-  /** F055 AC-45: resource tiers are platform-level (shared across tenants), so
-   *  super admin only — and only where the app-factory runtime layer is
-   *  deployed; without it there is nothing the tiers would apply to. */
-  const showResourceTierTab = isSuperAdmin && !!appConfig?.appRuntimeEnabled
+  const visibility: SysVisibility = {
+    isSuperAdmin: user?.role === "admin",
+    isDeptAdmin: !!user?.is_department_admin,
+    isChildAdmin: !!user?.is_child_admin,
+    canManageUserGroups: !!user?.can_manage_user_groups,
+    openApiManagementEnabled: !!appConfig?.openApiManagementEnabled,
+    appRuntimeEnabled: !!appConfig?.appRuntimeEnabled,
+  }
+  const domains = useMemo(
+    () => resolveVisibleDomains(visibility),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [visibility.isSuperAdmin, visibility.isDeptAdmin, visibility.isChildAdmin, visibility.canManageUserGroups, visibility.openApiManagementEnabled, visibility.appRuntimeEnabled],
+  )
 
-  const defaultTab = showOrgTab ? "organization" : showUserGroupTab ? "userGroup" : "user";
+  const params = new URLSearchParams(location.search)
+  const target = resolveSysTarget(domains, params.get("tab"), params.get("section"))
+  const highlightField = params.get("field")
+
+  const dirtyPaths = useSysConfigStore((s) => Object.keys(s.draft))
+  const dirtyPages = useMemo(() => {
+    const out: Record<string, boolean> = {}
+    for (const [key, groups] of Object.entries(PAGE_GROUPS)) {
+      const paths = new Set([...groups.flatMap((g) => g.fields.map((f) => f.path)), ...(PAGE_EXTRA_PATHS[key] ?? [])])
+      out[key] = dirtyPaths.some((p) => paths.has(p))
+    }
+    return out
+  }, [dirtyPaths])
+  const anyDirty = dirtyPaths.length > 0
+
+  // 关闭 / 刷新页面前拦截未保存改动（同 flow/hooks/useBeforeUnload）
+  useEffect(() => {
+    if (!anyDirty) return
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = ""
+    }
+    window.addEventListener("beforeunload", handler)
+    return () => window.removeEventListener("beforeunload", handler)
+  }, [anyDirty])
+
+  const go = useCallback(
+    (tab: string, section: string, field?: string) => {
+      const q = new URLSearchParams({ tab, section })
+      if (field) q.set("field", field)
+      const jump = () => navigate(`/sys?${q.toString()}`)
+      if (target && dirtyPages[target.page.key] && section !== target.page.key) {
+        // 同 Roles.tsx 关闭编辑弹窗前的确认
+        bsConfirm({
+          desc: t("flow.unsavedChangesConfirmation"),
+          okTxt: t("flow.leave"),
+          onOk: (close) => {
+            close()
+            jump()
+          },
+        })
+        return
+      }
+      jump()
+    },
+    [navigate, target, dirtyPages, t],
+  )
+
+  if (!target) {
+    return <div className="px-6 py-8 text-sm text-muted-foreground">{t("sysIa.nothingVisible")}</div>
+  }
+
+  const visibleConfigPages = new Set(domains.flatMap((d) => d.pages.filter((p) => p.config).map((p) => p.key)))
+
+  const renderPage = () => {
+    switch (target.page.key) {
+      case "organization":
+        return <OrganizationAndMembers />
+      case "userGroup":
+        return <UserGroups />
+      case "orgSync":
+        return <OrgSync />
+      case "catalog":
+        return <RolesAndPermissions />
+      case "serviceAccount":
+        return <ServiceAccount />
+      case "personalToken":
+        return <PersonalToken />
+      case "resourceTier":
+        return <ResourceTierTab />
+      case "theme":
+        return <Theme />
+      case "login":
+        return <LoginPage pageKey="login" highlightField={highlightField} />
+      case "guest":
+        return <GuestIdentityPage pageKey="guest" highlightField={highlightField} />
+      case "execution":
+        return <ExecutionSafetyPage pageKey="execution" highlightField={highlightField} />
+      case "parser":
+        return <ParserEnginePage pageKey="parser" highlightField={highlightField} />
+      default:
+        return <GenericConfigPage pageKey={target.page.key} highlightField={highlightField} />
+    }
+  }
 
   return (
-    <div className="flex h-full w-full flex-col px-4 pt-4">
+    <div className="flex h-full w-full flex-col px-4 pt-4" data-sys-ia>
       <Tabs
-        defaultActiveKey={defaultTab}
-        className="flex min-h-0 w-full flex-1 flex-col [&>div:first-child]:shrink-0 [&>[role=tabpanel][data-state=active]]:flex [&>[role=tabpanel]]:min-h-0 [&>[role=tabpanel]]:flex-1 [&>[role=tabpanel]]:flex-col [&>[role=tabpanel]]:overflow-hidden [&>[role=tabpanel]>div]:mt-2"
-        items={[
-          ...(showOrgTab
-            ? [
-                {
-                  key: "organization",
-                  label: <> {t("system.orgAndMembers")} </>,
-                  icon: <Outlined.City aria-hidden="true" />,
-                  children: (
-                    <>
-                      {" "}
-                      <div className="!mt-0 min-h-0 flex-1 overflow-hidden">
-                        <OrganizationAndMembers />
-                      </div>
-                    </>
-                  ),
-                },
-              ]
-            : []),
-          ...(showLegacyUserTab
-            ? [
-                {
-                  key: "user",
-                  label: <> {t("system.userManagement")} </>,
-                  icon: <Outlined.PeopleRound aria-hidden="true" />,
-                  children: (
-                    <>
-                      {" "}
-                      <div className="min-h-0 flex-1 overflow-hidden">
-                        <Users />
-                      </div>
-                    </>
-                  ),
-                },
-              ]
-            : []),
-          ...(showUserGroupTab
-            ? [
-                {
-                  key: "userGroup",
-                  label: <> {t("system.userGroupsM")} </>,
-                  icon: <Outlined.PeopleGroup aria-hidden="true" />,
-                  children: (
-                    <>
-                      {" "}
-                      <div className="min-h-0 flex-1 overflow-hidden">
-                        <UserGroups />
-                      </div>
-                    </>
-                  ),
-                },
-              ]
-            : []),
-          ...(showRoleTab
-            ? [
-                {
-                  key: "role",
-                  label: <> {t("system.roleAndPermissions")} </>,
-                  icon: <Outlined.PeopleSafe aria-hidden="true" />,
-                  children: (
-                    <>
-                      {" "}
-                      <div className="min-h-0 flex-1 overflow-hidden">
-                        <RolesAndPermissions />
-                      </div>
-                    </>
-                  ),
-                },
-              ]
-            : []),
-          ...(showOrgSyncTab
-            ? [
-                {
-                  key: "orgSync",
-                  label: <> {t("orgSync:title")} </>,
-                  icon: <Outlined.Exchange aria-hidden="true" />,
-                  children: (
-                    <>
-                      {" "}
-                      <div className="min-h-0 flex-1 overflow-hidden">
-                        <OrgSync />
-                      </div>
-                    </>
-                  ),
-                },
-              ]
-            : []),
-          ...(showOpenApiManagement
-            ? [
-                {
-                  key: "serviceAccount",
-                  label: <> {t("openApiManagement.serviceAccount.title")} </>,
-                  icon: <Outlined.ApiApp aria-hidden="true" />,
-                  children: (
-                    <>
-                      {" "}
-                      <div className="min-h-0 flex-1 overflow-hidden">
-                        <ServiceAccount />
-                      </div>
-                    </>
-                  ),
-                },
-              ]
-            : []),
-          ...(showOpenApiManagement
-            ? [
-                {
-                  key: "personalToken",
-                  label: <> {t("openApiManagement.personalToken.title")} </>,
-                  icon: <Bot aria-hidden="true" />,
-                  children: (
-                    <>
-                      {" "}
-                      <div className="min-h-0 flex-1 overflow-hidden">
-                        <PersonalToken />
-                      </div>
-                    </>
-                  ),
-                },
-              ]
-            : []),
-          ...(showResourceTierTab ? [{
-            key: "resourceTier",
-            label: t("hostedApp.tierAdmin.title"),
-            icon: <Outlined.Layer aria-hidden="true" />,
-            children: <div className="min-h-0 flex-1 overflow-hidden"><ResourceTierTab /></div>,
-          }] : []),
-          ...(canAccessSystemConfig
-            ? [
-                {
-                  key: "system",
-                  label: <> {t("system.systemConfiguration")} </>,
-                  icon: <Outlined.Setting aria-hidden="true" />,
-                  children: (
-                    <>
-                      {" "}
-                      <div className="min-h-0 flex-1 overflow-hidden">
-                        <Config />
-                      </div>
-                    </>
-                  ),
-                },
-              ]
-            : []),
-          ...(canAccessSystemConfig
-            ? [
-                {
-                  key: "theme",
-                  label: <> {t("system.appearanceSettings")} </>,
-                  icon: <Palette aria-hidden="true" />,
-                  children: (
-                    <>
-                      {" "}
-                      <div className="min-h-0 flex-1 overflow-hidden">
-                        <Theme />
-                      </div>
-                    </>
-                  ),
-                },
-              ]
-            : []),
-          ...(canAccessSystemConfig
-            ? [
-                {
-                  key: "inviteCode",
-                  label: <> {t("system.inviteCode.tab")} </>,
-                  children: (
-                    <>
-                      {" "}
-                      <div className="min-h-0 flex-1 overflow-hidden">
-                        <InviteCodeTab />
-                      </div>
-                    </>
-                  ),
-                },
-              ]
-            : []),
-        ]}
+        aria-label={t("sysIa.title")}
+        activeKey={target.domain.key}
+        onChange={(key) => {
+          const d = domains.find((x) => x.key === key)
+          if (d) go(d.key, d.pages[0].key)
+        }}
+        className="shrink-0"
+        items={domains.map((d) => ({ key: d.key, label: t(d.labelKey), icon: DOMAIN_ICONS[d.key] }))}
+        extra={
+          visibility.isSuperAdmin ? (
+            <div className="flex items-center gap-2">
+              <ConfigSearch visiblePages={visibleConfigPages} onPick={(d, p, f) => go(d, p, f)} />
+              <YamlEscapeHatch />
+            </div>
+          ) : undefined
+        }
       />
+      {target.domain.pages.length > 1 && (
+        <div className="mt-3 flex shrink-0 items-center gap-6">
+          <Segmented
+            aria-label={t(target.domain.labelKey)}
+            size="medium"
+            value={target.page.key}
+            onChange={(v) => go(target.domain.key, v)}
+            options={target.domain.pages.map((p) => ({ value: p.key, label: t(p.labelKey) }))}
+          />
+        </div>
+      )}
+      <div className="mt-2 min-h-0 flex-1 overflow-hidden">{renderPage()}</div>
     </div>
-  );
+  )
 }
