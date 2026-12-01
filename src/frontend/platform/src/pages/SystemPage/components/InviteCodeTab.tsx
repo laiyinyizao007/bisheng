@@ -23,7 +23,9 @@ import {
   type InviteCodeItem,
 } from "@/controllers/API/inviteCode"
 import { showApiError } from "@/controllers/request"
-import { Button, Input, InputNumber, Pagination, SearchInput, Textarea, notification } from "@bisheng/ui"
+import { Button, Input, InputNumber, Pagination, SearchInput, Textarea, toast } from "@bisheng/ui"
+import { usePaginationLocale } from "@/hooks/usePaginationLocale"
+import { Outlined } from "bisheng-icons"
 import { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -87,7 +89,7 @@ export function InviteCodeTab() {
   }
 
   const notify = (description: string) => {
-    notification.open({ type: "success", title: t("system.inviteCode.tab"), description })
+    toast.show({ type: "success", message: description })
   }
 
   const handleCreate = () => {
@@ -95,7 +97,7 @@ export function InviteCodeTab() {
     const num = draft.num
     const limit = draft.limit
     if (!name || name.length > 64 || num == null || num < 1 || num > 100 || limit == null || limit < 1 || limit > 100000) {
-      notification.open({ type: "error", title: t("prompt"), description: t("system.inviteCode.feedback.invalid") })
+      toast.show({ type: "error", message: t("system.inviteCode.feedback.invalid") })
       return
     }
     setBusy(true)
@@ -114,11 +116,7 @@ export function InviteCodeTab() {
     const name = draft.name.trim()
     const limit = draft.limit
     if (!name || name.length > 64 || limit == null || limit < 1 || limit > 100000 || limit < editing.used) {
-      notification.open({
-        type: "error",
-        title: t("prompt"),
-        description: t("system.inviteCode.editDialog.limitHint", { used: editing.used }),
-      })
+      toast.show({ type: "error", message: t("system.inviteCode.editDialog.limitHint", { used: editing.used }) })
       return
     }
     setBusy(true)
@@ -155,22 +153,13 @@ export function InviteCodeTab() {
     })
   }
 
-  const pagerLocale = {
-    total: (count: string) => t("system.inviteCode.pagination.total", { total: count }),
-    pageSize: (size: number) => t("system.inviteCode.pagination.pageSize", { size }),
-    jumpPrefix: t("system.inviteCode.pagination.jumpPrefix"),
-    jumpSuffix: t("system.inviteCode.pagination.jumpSuffix"),
-    jumpError: (totalPages: number) => t("system.inviteCode.pagination.jumpError", { totalPages }),
-    prev: t("system.inviteCode.pagination.prev"),
-    next: t("system.inviteCode.pagination.next"),
-    nav: t("system.inviteCode.pagination.nav"),
-  }
+  const pagerLocale = usePaginationLocale()
 
   return (
-    <div className="flex h-full min-h-0 flex-col px-2 py-4">
-      <div className="mb-3 flex items-center justify-between gap-3">
+    <div className="flex min-h-0 flex-col">
+      <div className="mb-4 flex items-center justify-between gap-3">
         <SearchInput
-          className="w-72"
+          className="w-64"
           value={keyword}
           placeholder={t("system.inviteCode.searchPlaceholder")}
           onChange={(event) => {
@@ -180,16 +169,17 @@ export function InviteCodeTab() {
           }}
           onSearch={applySearch}
         />
-        <Button type="button" color="primary" variant="solid" onClick={openCreate}>
+        <Button type="button" onClick={openCreate}>
+          <Outlined.Plus aria-hidden="true" className="mr-1 size-4" />
           {t("system.inviteCode.create")}
         </Button>
       </div>
-      <p className="mb-3 text-caption text-text-3">{t("system.inviteCode.hint")}</p>
+      <p className="mb-4 text-sm text-muted-foreground">{t("system.inviteCode.hint")}</p>
       <div className="min-h-0 flex-1 overflow-auto">
         {loading && rows.length === 0 ? (
-          <LoadingState size="panel" label={t("system.inviteCode.loading")} className="py-8 text-center text-caption text-text-3" />
+          <LoadingState size="panel" label={t("system.inviteCode.loading")} className="py-8 text-center text-sm text-muted-foreground" />
         ) : rows.length === 0 ? (
-          <p className="py-8 text-center text-caption text-text-3">{t("system.inviteCode.empty")}</p>
+          <p className="py-8 text-center text-sm text-muted-foreground">{t("system.inviteCode.empty")}</p>
         ) : (
           <Table>
             <TableHeader>
@@ -215,10 +205,10 @@ export function InviteCodeTab() {
                   <TableCell>{row.bind_user ? row.bind_user_name || row.bind_user : t("system.inviteCode.unbound")}</TableCell>
                   <TableCell>{row.create_time}</TableCell>
                   <TableCell className="text-right">
-                    <Button type="button" color="primary" variant="text" size="small" onClick={() => openEdit(row)}>
+                    <Button type="button" variant="link" size="small" onClick={() => openEdit(row)}>
                       {t("system.inviteCode.actions.edit")}
                     </Button>
-                    <Button type="button" color="danger" variant="text" size="small" onClick={() => handleDelete(row)}>
+                    <Button type="button" color="danger" variant="link" size="small" onClick={() => handleDelete(row)}>
                       {t("system.inviteCode.actions.delete")}
                     </Button>
                   </TableCell>
@@ -229,12 +219,11 @@ export function InviteCodeTab() {
         )}
       </div>
       <Pagination
-        className="mt-3"
+        className="mt-4 justify-end"
         total={total}
         current={page}
         pageSize={pageSize}
         showTotal
-        showSizeChanger
         locale={pagerLocale}
         onChange={(nextPage, nextSize) => {
           setPage(nextPage)

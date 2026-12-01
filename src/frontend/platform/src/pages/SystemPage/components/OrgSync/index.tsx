@@ -65,7 +65,7 @@ export default function OrgSync() {
   }, [fetchGatewayLogs])
 
   return (
-    <div className="flex h-full flex-col gap-4 overflow-y-auto p-4">
+    <div>
       <div>
         <Table>
           <TableHeader>
@@ -107,8 +107,7 @@ export default function OrgSync() {
                   </TableCell>
                   <TableCell>
                     <span className="text-xs text-muted-foreground">
-                      +{log.member_created} / ~{log.member_updated} / 🚫
-                      {log.member_disabled} / ↻{log.member_reactivated}
+                      +{log.member_created} / ~{log.member_updated} / ×{log.member_disabled} / ↻{log.member_reactivated}
                     </span>
                   </TableCell>
                   <TableCell>
@@ -119,7 +118,7 @@ export default function OrgSync() {
                     )}
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button size="small" variant="outlined" onClick={() => setDetailLog(log)} color="default">
+                    <Button size="small" variant="link" onClick={() => setDetailLog(log)}>
                       {t("actions.viewDetail")}
                     </Button>
                   </TableCell>
@@ -131,6 +130,7 @@ export default function OrgSync() {
       </div>
 
       <Pagination
+        className="mt-4 justify-end"
         locale={paginationLocale}
         current={page}
         pageSize={PAGE_SIZE}

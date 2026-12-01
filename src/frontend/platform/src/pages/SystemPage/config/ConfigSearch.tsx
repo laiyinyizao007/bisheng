@@ -37,7 +37,8 @@ export function ConfigSearch({ visiblePages, onPick }: Props) {
     () =>
       index.map((f) => ({
         value: `${f.domain}|${f.page}|${f.field.path}`,
-        label: `${t(`sysIa.page.${f.page}`)} › ${t(f.field.labelKey)}`,
+        // 页 › 卡片 › 字段：五种引擎都有"服务地址"，带上卡片名才分得开
+        label: `${t(`sysIa.page.${f.page}`)} › ${t(f.group.titleKey)} › ${t(f.field.labelKey)}`,
       })),
     [index, t],
   )
@@ -49,7 +50,7 @@ export function ConfigSearch({ visiblePages, onPick }: Props) {
       const help = typeof i18n.exists === "function" && i18n.exists(helpKey) ? t(helpKey) : ""
       m.set(
         `${f.domain}|${f.page}|${f.field.path}`,
-        `${t(f.field.labelKey)} ${f.field.path} ${t(f.group.titleKey)} ${help}`.toLowerCase(),
+        `${t(`sysIa.domain.${f.domain}`)} ${t(`sysIa.page.${f.page}`)} ${t(f.field.labelKey)} ${f.field.path} ${t(f.group.titleKey)} ${help}`.toLowerCase(),
       )
     }
     return m

@@ -1,12 +1,12 @@
 import { LoadingState } from "@/components/bs-icons/loading/LoadingState"
-import { bsConfirm } from "@/components/bs-ui/alertDialog/useConfirm"
 import { getUsersApi } from "@/controllers/API/user"
 import type { User } from "@/types/api/user"
-import { Alert, Button, RadioCard, RadioGroup, Select, Switch, Tag } from "@bisheng/ui"
+import { Alert, RadioCard, RadioGroup, Select, Tag } from "@bisheng/ui"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { InviteCodeTab } from "../components/InviteCodeTab"
-import { ConfigCard, groupPaths } from "./ConfigCard"
+import { ConfigCard } from "./ConfigCard"
+import { FieldBlock } from "./FieldControl"
 import { CONFIG_PAGES, type GroupDef } from "./fields"
 import { PAGE_GROUPS } from "./pageGroups"
 import { useSysConfigStore } from "./sysConfigStore"
@@ -30,20 +30,20 @@ function ConfigPageFrame({ pageKey, children }: { pageKey: string; children: Rea
 
   if (loadError) {
     return (
-      <div className="px-2 py-4">
+      <div>
         <Alert type="error" live description={t("sysIa.loadFailed")} actions={[{ label: t("sysIa.retry"), onClick: () => void load() }]} />
       </div>
     )
   }
   if (!loaded) {
     return (
-      <p role="status" className="px-2 py-4 text-sm text-muted-foreground">
+      <p role="status" className="py-4 text-sm text-muted-foreground">
         <LoadingState label={t("sysIa.loading")} />
       </p>
     )
   }
   return (
-    <div className="h-full min-h-0 flex-1 space-y-5 overflow-y-auto px-2 pb-8 pt-4" data-config-page={pageKey}>
+    <div className="space-y-5" data-config-page={pageKey}>
       {children}
     </div>
   )
@@ -69,13 +69,12 @@ export function LoginPage({ highlightField }: PageProps) {
       {PAGE_GROUPS.login.map((g) => (
         <ConfigCard key={g.key} group={g} highlightField={highlightField} />
       ))}
-      <section className="rounded-md border p-4">
-        <div className="mb-2">
-          <h2 className="font-semibold">{t("system.inviteCode.tab")}</h2>
+      <section className="rounded-md border p-4" aria-labelledby="grp-invite">
+        <div className="mb-4">
+          <h2 id="grp-invite" className="font-semibold">{t("system.inviteCode.tab")}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{t("sysIa.group.inviteCodeDesc")}</p>
         </div>
-        <div className="min-h-[320px]">
-          <InviteCodeTab />
-        </div>
+        <InviteCodeTab />
       </section>
     </ConfigPageFrame>
   )
@@ -112,27 +111,30 @@ export function GuestIdentityPage({ highlightField }: PageProps) {
 
   return (
     <ConfigPageFrame pageKey="guest">
-      <ConfigCard group={group} highlightField={highlightField} extraPaths={[PATH]}>
+      {/* 总开关先于它控制的账号下拉；下拉是专用控件，外壳与通用字段一致 */}
+      <ConfigCard
+        group={group}
+        highlightField={highlightField}
+        extraPaths={[PATH]}
+        trailing={
+          <div className="space-y-2">
+            <FieldBlock path={PATH} label={t("sysIa.field.guestOperator")} highlighted={highlightField === PATH} help={t("sysIa.field.guestOperatorHelp")}>
+              <Select
+                aria-label={t("sysIa.field.guestOperator")}
+                status={currentIsHigh ? "error" : undefined}
+                placeholder={t("sysIa.guest.pickUser")}
+                value={value === undefined || value === null ? null : String(value)}
+                options={options}
+                onChange={(v) => v !== null && setValue(PATH, Number(v))}
+              />
+            </FieldBlock>
+            <p className="text-xs text-muted-foreground">{t("sysIa.guest.filteredHint", { count: users.length - candidates.length })}</p>
+          </div>
+        }
+      >
         {currentIsHigh && (
           <Alert type="error" className="mb-4" title={t("sysIa.guest.warnTitle")} description={t("sysIa.guest.warnBody")} />
         )}
-        <div className="mb-4 flex flex-wrap items-start gap-6">
-          <label data-field={PATH} className={highlightField === PATH ? "w-96 space-y-1 text-sm rounded-md ring-2 ring-primary/40 ring-offset-2" : "w-96 space-y-1 text-sm"}>
-            <span>{t("sysIa.field.guestOperator")}</span>
-            <Select
-              aria-label={t("sysIa.field.guestOperator")}
-              status={currentIsHigh ? "error" : undefined}
-              placeholder={t("sysIa.guest.pickUser")}
-              value={value === undefined || value === null ? null : String(value)}
-              options={options}
-              onChange={(v) => v !== null && setValue(PATH, Number(v))}
-            />
-            <span className="block text-xs text-muted-foreground">
-              {t("sysIa.field.guestOperatorHelp")}
-            </span>
-          </label>
-        </div>
-        <p className="text-xs text-muted-foreground">{t("sysIa.guest.filteredHint", { count: users.length - candidates.length })}</p>
       </ConfigCard>
     </ConfigPageFrame>
   )
@@ -143,47 +145,16 @@ export function GuestIdentityPage({ highlightField }: PageProps) {
 export function ExecutionSafetyPage({ highlightField }: PageProps) {
   const { t } = useTranslation()
   const group: GroupDef = CONFIG_PAGES.execution.groups[0]
-  const PATH = "workflow.code_node_enabled"
-  const value = useSysConfigStore((s) => s.value(PATH))
-  const setValue = useSysConfigStore((s) => s.set)
-  const enabled = Boolean(value)
-
-  // 开启走 bsConfirm 的 destructive 确认（同 PersonalToken 收窄范围、ResourceTier 停用）
-  const onToggle = (next: boolean) => {
-    if (!next) {
-      setValue(PATH, false)
-      return
-    }
-    bsConfirm({
-      variant: "destructive",
-      title: t("sysIa.codeNode.alertTitle"),
-      desc: t("sysIa.codeNode.ack"),
-      okTxt: t("sysIa.codeNode.enableConfirm"),
-      onOk: (close) => {
-        setValue(PATH, true)
-        close()
-      },
-    })
-  }
-
+  // 开关走通用控件（开启时 bsConfirm 弹窗确认，见字段清单）；这里只负责卡片顶部的红色警示
   return (
     <ConfigPageFrame pageKey="execution">
-      <ConfigCard group={group} highlightField={highlightField} extraPaths={[PATH]}>
+      <ConfigCard group={group} highlightField={highlightField}>
         <Alert
           type="error"
           className="mb-4"
           title={t("sysIa.codeNode.alertTitle")}
           description={`${t("sysIa.codeNode.alertLine1")} ${t("sysIa.codeNode.alertLine2")}`}
         />
-        <div className="rounded-md border p-4">
-          <div data-field={PATH} className="flex items-center justify-between gap-6">
-            <div>
-              <label className="text-sm">{t("sysIa.field.codeNodeEnabled")}</label>
-              <p className="text-xs text-muted-foreground">{enabled ? t("sysIa.codeNode.stateOn") : t("sysIa.codeNode.stateOff")}</p>
-            </div>
-            <Switch checked={enabled} onCheckedChange={onToggle} />
-          </div>
-        </div>
       </ConfigCard>
     </ConfigPageFrame>
   )
@@ -205,22 +176,32 @@ export function ParserEnginePage({ highlightField }: PageProps) {
   const PATH = "knowledges.loader_provider"
   const provider = String(useSysConfigStore((s) => s.value(PATH)) ?? "etl4lm")
   const setValue = useSysConfigStore((s) => s.set)
+  // 搜索跳到某个引擎的字段时，只切换"看哪个引擎"，不改生效引擎
+  const [viewProvider, setViewProvider] = useState<string | null>(null)
+  useEffect(() => {
+    if (!highlightField) return
+    const hit = PROVIDERS.find((p) => highlightField.startsWith(`${p.group}.`))
+    if (hit && hit.value !== provider) setViewProvider(hit.value)
+  }, [highlightField, provider])
+  const shown = PROVIDERS.find((p) => p.value === (viewProvider ?? provider)) ?? PROVIDERS[0]
   const selected = PROVIDERS.find((p) => p.value === provider) ?? PROVIDERS[0]
-  const selectedGroup = def.groups.find((g) => g.key === selected.group)!
+  const selectedGroup = def.groups.find((g) => g.key === shown.group)!
   const urlPath = `${selected.group}.${selected.urlKey}`
   const url = useSysConfigStore((s) => s.value(urlPath))
   const effective = url ? t(selected.labelKey) : t("sysIa.engine.fallbackLocal")
   const versionGroup = def.groups.find((g) => g.key === "knowledges.version_management")!
+  // 保存 / 取消覆盖五个引擎段的全部字段：切换引擎后另一引擎的改动不会变成够不到的草稿
+  const allEnginePaths = PROVIDERS.flatMap((p) => def.groups.find((g) => g.key === p.group)!.fields.map((f) => f.path)).filter((p) => !selectedGroup.fields.some((f) => f.path === p))
 
   return (
     <ConfigPageFrame pageKey="parser">
       {/* 引擎选择与选中引擎的参数在同一张卡里：选哪个、就只显示哪个的字段 */}
-      <ConfigCard key={selectedGroup.key} group={{ ...selectedGroup, titleKey: "sysIa.field.loaderProvider", descKey: "sysIa.engine.pickHelp" }} highlightField={highlightField} extraPaths={[PATH]}>
+      <ConfigCard key={selectedGroup.key} group={{ ...selectedGroup, titleKey: "sysIa.engine.pickTitle", descKey: "sysIa.engine.pickHelp" }} highlightField={highlightField} extraPaths={[PATH, ...allEnginePaths]}>
         <div className="mb-4 space-y-3">
           <RadioGroup
             aria-label={t("sysIa.field.loaderProvider")}
-            value={provider}
-            onValueChange={(v) => setValue(PATH, v)}
+            value={shown.value}
+            onValueChange={(v) => { setViewProvider(null); setValue(PATH, v) }}
             className="grid grid-cols-2 gap-2 xl:grid-cols-5"
           >
             {PROVIDERS.map((p) => (
@@ -231,7 +212,10 @@ export function ParserEnginePage({ highlightField }: PageProps) {
             <span className="text-muted-foreground">{t("sysIa.engine.effectiveLabel")}</span>
             <Tag size="small" dot color={url ? "success" : "warning"}>{effective}</Tag>
           </div>
-          {!url && <Alert type="warning" description={t("sysIa.engine.urlMissing", { name: t(selected.labelKey) })} />}
+          {!url && <Alert type="warning" className="mt-3" description={t("sysIa.engine.urlMissing", { name: t(selected.labelKey) })} />}
+          {viewProvider && viewProvider !== provider && (
+            <p className="text-xs text-muted-foreground">{t("sysIa.engine.viewingOther", { name: t(shown.labelKey) })}</p>
+          )}
         </div>
       </ConfigCard>
       <ConfigCard group={versionGroup} highlightField={highlightField} />

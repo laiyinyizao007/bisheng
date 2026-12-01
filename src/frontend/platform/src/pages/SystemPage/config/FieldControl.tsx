@@ -1,5 +1,6 @@
+import { bsConfirm } from "@/components/bs-ui/alertDialog/useConfirm"
 import { Button, Input, InputNumber, PasswordInput, Select, Switch, Tag, Textarea, cn } from "@bisheng/ui"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import type { FieldDef } from "./fields"
 import { useSysConfigStore, type ConfigValue } from "./sysConfigStore"
@@ -42,7 +43,8 @@ export function TestConnectionButton({ url }: { url: string }) {
   }
   return (
     <div className="flex items-center gap-2">
-      <Button type="button" variant="outlined" color="default" size="small" loading={state === "testing"} disabled={!url} onClick={run}>
+      {/* 与输入框同高：不用 small */}
+      <Button type="button" variant="outlined" color="default" loading={state === "testing"} disabled={!url} onClick={run}>
         {t("sysIa.test.button")}
       </Button>
       {state === "ok" && (
@@ -99,7 +101,8 @@ export function FieldControl({ field, highlighted }: Props) {
   const value = useSysConfigStore((s) => s.value(field.path))
   const setValue = useSysConfigStore((s) => s.set)
   const ref = useRef<HTMLElement>(null)
-  const [confirming, setConfirming] = useState(false)
+  // 行内确认：记住待确认的目标值（开或关）
+  const [confirming, setConfirming] = useState<boolean | null>(null)
 
   useEffect(() => {
     if (highlighted) ref.current?.scrollIntoView({ block: "center", behavior: "smooth" })
@@ -125,24 +128,42 @@ export function FieldControl({ field, highlighted }: Props) {
   if (field.type === "switch") {
     const checked = Boolean(value)
     const onChange = (next: boolean) => {
-      if (next && field.confirmKey && !confirming) {
-        setConfirming(true)
+      const confirmNow = Boolean(field.confirmKey) && (field.confirmOn === "off" ? !next : next)
+      if (confirmNow && field.confirmStyle === "dialog") {
+        bsConfirm({
+          variant: "destructive",
+          title: field.confirmTitleKey ? t(field.confirmTitleKey) : undefined,
+          desc: t(field.confirmKey!),
+          okTxt: field.confirmOkKey ? t(field.confirmOkKey) : t("confirm"),
+          onOk: (close) => {
+            setValue(field.path, next)
+            close()
+          },
+        })
         return
       }
-      setConfirming(false)
+      if (confirmNow && !confirming) {
+        setConfirming(next)
+        return
+      }
+      setConfirming(null)
       setValue(field.path, next)
     }
     return (
       <div ref={ref as React.RefObject<HTMLDivElement>} data-field={field.path} className={cn("flex items-center justify-between gap-6", hl)}>
         <div className="min-w-0">
           <label htmlFor={id} className="text-sm">{label}</label>
-          {help && <p className="text-xs text-muted-foreground">{help}</p>}
+          {field.stateKeys ? (
+            <p className="text-xs text-muted-foreground">{t(checked ? field.stateKeys.on : field.stateKeys.off)}</p>
+          ) : (
+            help && <p className="text-xs text-muted-foreground">{help}</p>
+          )}
           {field.readonlyNoteKey && <p className="text-xs text-muted-foreground">{t(field.readonlyNoteKey)}</p>}
-          {confirming && (
+          {confirming !== null && (
             <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
               <span>{t(field.confirmKey!)}</span>
-              <Button type="button" size="small" variant="outlined" color="default" onClick={() => { setConfirming(false); setValue(field.path, true) }}>{t("confirm")}</Button>
-              <Button type="button" size="small" variant="text" color="default" onClick={() => setConfirming(false)}>{t("cancel")}</Button>
+              <Button type="button" size="small" variant="outlined" color="default" onClick={() => { const v = confirming; setConfirming(null); setValue(field.path, v) }}>{t("confirm")}</Button>
+              <Button type="button" size="small" variant="text" color="default" onClick={() => setConfirming(null)}>{t("cancel")}</Button>
             </div>
           )}
         </div>
@@ -184,9 +205,10 @@ export function FieldControl({ field, highlighted }: Props) {
             value={num}
             onChange={(v) => setValue(field.path, v)}
           />
-          {!help && (
+          {/* 范围 / 零值语义与帮助文案并列，不互相挤掉 */}
+          {(zero || (field.min !== undefined && field.max !== undefined)) && (
             <p className="text-xs text-muted-foreground">
-              {zero ? t(field.zeroMeansKey!) : field.min !== undefined && field.max !== undefined ? `${field.min}–${field.max}` : null}
+              {zero ? t(field.zeroMeansKey!) : `${field.min}–${field.max}`}
             </p>
           )}
         </div>,
@@ -216,7 +238,7 @@ export function FieldControl({ field, highlighted }: Props) {
       return block(
         <div className="space-y-1">
           <PasswordInput id={id} value={String(value ?? "")} placeholder={hasStored ? t("sysIa.secret.set") : t("sysIa.secret.placeholder")} onChange={(e) => setValue(field.path, e.target.value)} />
-          <p className="text-xs text-muted-foreground">{t("sysIa.secret.hint")}</p>
+          {!help && <p className="text-xs text-muted-foreground">{t("sysIa.secret.hint")}</p>}
         </div>,
         "w-72",
       )
@@ -234,7 +256,7 @@ export function FieldControl({ field, highlighted }: Props) {
     case "kv":
       return (
         <div ref={ref as React.RefObject<HTMLDivElement>} data-field={field.path} className={cn("space-y-1 text-sm", hl)}>
-          <span>{label}</span>
+          <span className="block">{label}</span>
           <KeyValueTable field={field} />
           {help && <p className="text-xs text-muted-foreground">{help}</p>}
         </div>
@@ -242,6 +264,31 @@ export function FieldControl({ field, highlighted }: Props) {
     default:
       return null
   }
+}
+
+/**
+ * 给专用控件（账号下拉等）用的字段外壳：标签、帮助、高亮环、滚动到视图都与通用字段一致。
+ */
+export function FieldBlock({ path, label, help, highlighted, width = "w-72", children }: {
+  path: string
+  label: string
+  help?: ReactNode
+  highlighted?: boolean
+  width?: string
+  children: ReactNode
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (highlighted) ref.current?.scrollIntoView({ block: "center", behavior: "smooth" })
+  }, [highlighted])
+  const id = `cfg-${path.replace(/\./g, "-")}`
+  return (
+    <div ref={ref} data-field={path} className={cn("space-y-1 text-sm", width, highlighted && "rounded-md ring-2 ring-primary/40 ring-offset-2")}>
+      <label htmlFor={id}>{label}</label>
+      <div id={id}>{children}</div>
+      {help && <p className="text-xs text-muted-foreground">{help}</p>}
+    </div>
+  )
 }
 
 export type { ConfigValue }

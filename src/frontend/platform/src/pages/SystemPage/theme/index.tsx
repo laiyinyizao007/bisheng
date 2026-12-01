@@ -10,7 +10,6 @@ import Example from "./Example";
 import HSLitem from "./HSLitem";
 
 import { Label } from "@/components/bs-ui/label";
-import { Tabs } from "@bisheng/ui";
 import { useTranslation } from "react-i18next";
 import BrandCustomization from "./BrandCustomization";
 import WorkbenchThemeSettings from "./WorkbenchThemeSettings";
@@ -98,15 +97,15 @@ function ThemeColorSettings() {
   };
 
   return (
-    <div className="flex justify-center border-t bg-accent">
-      <div className="w-96 py-4 pr-8 border-r ">
-        <p className="flex justify-between items-center mb-4">
-          <span className="text-lg">{t("theme.colorConfig")}</span>
+    <div className="flex flex-wrap items-start gap-6">
+      <section className="w-96 rounded-md border p-4">
+        <div className="flex justify-between items-center mb-4">
+          <h2 className="font-semibold">{t("theme.colorConfig")}</h2>
           <Button className="right" variant="link" onClick={(e) => applyTheme({ ...defaultTheme })}>
             <Outlined.Refresh className="mr-1 size-4" />
             {t("theme.restoreDefault")}
           </Button>
-        </p>
+        </div>
         <div className="grid grid-cols-2 gap-2 gap-x-8 my-8">
           {Object.keys(theme).map((key) => {
             return (
@@ -114,9 +113,7 @@ function ThemeColorSettings() {
             );
           })}
         </div>
-        <p className="flex justify-between items-center mb-4">
-          <span className="text-lg">{t("theme.workflowBackgroundConfig")}</span>
-        </p>
+        <h2 className="mb-4 font-semibold">{t("theme.workflowBackgroundConfig")}</h2>
         <RadioGroup
           value={bg}
           onValueChange={(val) => {
@@ -139,63 +136,19 @@ function ThemeColorSettings() {
             </Label>
           </div>
         </RadioGroup>
-      </div>
-      <div className="px-4 py-4 bg-card">
-        <p className="text-xl mb-4">{t("theme.componentPreview")}</p>
+      </section>
+      <section className="min-w-0 flex-1 rounded-md border p-4">
+        <h2 className="mb-4 font-semibold">{t("theme.componentPreview")}</h2>
         <div>
           {/* Component list */}
           <Example />
         </div>
-      </div>
+      </section>
     </div>
   );
 }
 
-export default function Theme() {
-  const { t } = useTranslation();
-
-  return (
-    <Tabs
-      defaultActiveKey="brand"
-      className="flex h-full min-h-0 flex-1 flex-col [&>div:first-child]:shrink-0 [&>[role=tabpanel][data-state=active]]:flex [&>[role=tabpanel]]:min-h-0 [&>[role=tabpanel]]:flex-1 [&>[role=tabpanel]]:flex-col [&>[role=tabpanel]]:overflow-hidden [&>[role=tabpanel]>div]:mt-2"
-      items={[
-        {
-          key: "brand",
-          label: <> {t("theme.brandCustomization")} </>,
-          children: (
-            <>
-              {" "}
-              <div className="min-h-0 flex-1 overflow-hidden">
-                <BrandCustomization />
-              </div>
-            </>
-          ),
-        },
-        {
-          key: "workbench",
-          label: <> {t("theme.workbenchTheme")} </>,
-          children: (
-            <>
-              {" "}
-              <div className="min-h-0 flex-1 overflow-auto">
-                <WorkbenchThemeSettings />
-              </div>
-            </>
-          ),
-        },
-        {
-          key: "themeColor",
-          label: <> {t("theme.adminTheme")} </>,
-          children: (
-            <>
-              {" "}
-              <div className="min-h-0 flex-1 overflow-auto">
-                <ThemeColorSettings />
-              </div>
-            </>
-          ),
-        },
-      ]}
-    />
-  );
-}
+/** 品牌与外观域的三个二级页：由 SystemPage 的页签行切换，这里不再嵌套 Tabs。 */
+export const BrandCustomPage = BrandCustomization;
+export const WorkbenchThemePage = WorkbenchThemeSettings;
+export const AdminThemePage = ThemeColorSettings;

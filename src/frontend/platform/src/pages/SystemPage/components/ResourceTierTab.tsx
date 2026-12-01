@@ -1,6 +1,6 @@
 import { LoadingState } from "@/components/bs-icons/loading/LoadingState";
 import { bsConfirm } from "@/components/bs-ui/alertDialog/useConfirm"
-import { Tag, notification } from "@bisheng/ui"
+import { Tag, toast } from "@bisheng/ui"
 import { Button } from "@bisheng/ui"
 import { Input, Textarea } from "@bisheng/ui"
 import {
@@ -93,11 +93,7 @@ export function ResourceTierTab() {
         if (!updated) return
         setRows((current) => current.map((item) => (item.code === updated.code ? updated : item)))
         setEditingCode((current) => (current === row.code ? null : current))
-        notification.open({
-          title: t("hostedApp.tierAdmin.title"),
-          description: t(feedbackKey),
-          type: "success",
-        })
+        toast.show({ type: "success", message: t(feedbackKey) })
       })
       .catch(showApiError)
       .finally(() => setBusyCode(null))
@@ -116,17 +112,17 @@ export function ResourceTierTab() {
   const buildPatch = (row: ResourceTierAdminItem): ResourceTierPatch | null => {
     const name = draft.name.trim()
     if (!name) {
-      notification.open({ title: t("prompt"), description: t("hostedApp.tierAdmin.validation.name"), type: "error" })
+      toast.show({ type: "error", message: t("hostedApp.tierAdmin.validation.name") })
       return null
     }
     const cpu = parsePositiveInt(draft.cpu)
     if (cpu === null) {
-      notification.open({ title: t("prompt"), description: t("hostedApp.tierAdmin.validation.cpu"), type: "error" })
+      toast.show({ type: "error", message: t("hostedApp.tierAdmin.validation.cpu") })
       return null
     }
     const memory = parsePositiveInt(draft.memory)
     if (memory === null) {
-      notification.open({ title: t("prompt"), description: t("hostedApp.tierAdmin.validation.memory"), type: "error" })
+      toast.show({ type: "error", message: t("hostedApp.tierAdmin.validation.memory") })
       return null
     }
     const description = draft.description.trim() || null
@@ -240,7 +236,7 @@ export function ResourceTierTab() {
           )}
         </TableCell>
         <TableCell>
-          <Tag size="small">
+          <Tag size="small" dot color={row.enabled ? "success" : "default"}>
             {t(row.enabled ? "hostedApp.tierAdmin.status.enabled" : "hostedApp.tierAdmin.status.disabled")}
           </Tag>
         </TableCell>
@@ -248,23 +244,24 @@ export function ResourceTierTab() {
         <TableCell className="text-right">
           {editing ? (
             <>
-              <Button variant="link" disabled={busy} onClick={() => handleSave(row)} loading={busy}>
+              <Button variant="link" size="small" disabled={busy} onClick={() => handleSave(row)} loading={busy}>
 
                 {t("hostedApp.tierAdmin.actions.save")}
               </Button>
-              <Button variant="link" disabled={busy} onClick={handleCancel}>
+              <Button variant="link" size="small" disabled={busy} onClick={handleCancel}>
                 {t("hostedApp.tierAdmin.actions.cancel")}
               </Button>
             </>
           ) : (
             <>
-              <Button variant="link" disabled={busy || editingCode !== null} onClick={() => handleEdit(row)}>
+              <Button variant="link" size="small" disabled={busy || editingCode !== null} onClick={() => handleEdit(row)}>
                 {t("hostedApp.tierAdmin.actions.edit")}
               </Button>
               {/* The default tier is what a manifest without `tier:` resolves to; retiring it is refused server-side (16263), so no button. */}
               {!row.is_default && (
                 <Button
                   variant="link"
+                  size="small"
                   disabled={busy || editingCode !== null}
                   onClick={() => handleToggleEnabled(row)}
                 >
@@ -279,7 +276,7 @@ export function ResourceTierTab() {
   }
 
   return (
-    <div className="h-full overflow-y-auto px-2 py-4">
+    <div>
       <p className="mb-4 text-sm text-muted-foreground">{t("hostedApp.tierAdmin.hint")}</p>
       {loading && rows.length === 0 ? (
         <LoadingState label={t("hostedApp.tierAdmin.loading")} className="flex items-center gap-2 py-8 text-sm text-muted-foreground" />

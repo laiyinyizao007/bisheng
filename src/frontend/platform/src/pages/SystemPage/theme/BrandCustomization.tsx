@@ -1,6 +1,6 @@
 // @ts-strict-ignore
-import { Button, Input, Select, notification } from '@bisheng/ui';
-import { LoadingIcon } from "@/components/bs-icons/loading";
+import { Button, Input, Select, Tag, toast } from '@bisheng/ui';
+import { LoadingState } from "@/components/bs-icons/loading/LoadingState";
 import BuiltinLoadingIcon from "@/components/bs-icons/loading/Loading.svg?react";
 
 
@@ -199,6 +199,9 @@ export default function BrandCustomization() {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [loadFailed, setLoadFailed] = useState(false);
+    // 以最近一次读取 / 保存的结果为基线，判断有没有未保存改动（同配置卡的脏态）
+    const [savedSnapshot, setSavedSnapshot] = useState<string>("");
+    const dirty = savedSnapshot !== "" && JSON.stringify(config) !== savedSnapshot;
 
     useEffect(() => {
         let mounted = true;
@@ -218,6 +221,7 @@ export default function BrandCustomization() {
             if (configData) {
                 setConfig(configData);
             }
+            setSavedSnapshot(JSON.stringify(configData ?? cloneBrandConfig(DEFAULT_BRAND_CONFIG)));
 
             setAssetOptions((current) => {
                 const next = { ...current };
@@ -412,7 +416,7 @@ export default function BrandCustomization() {
     const handleSave = async () => {
         if (config.brandName.zh.length > 20 || config.brandName.en.length > 20) return;
         if (hasInvalidBrandText(config.brandName)) {
-            notification.open({ type: "warning", title: String(t("prompt") ?? ''), description: String(t("theme.brandNameInvalidCharacters") ?? '') });
+            toast.show({ type: "warning", message: String(t("theme.brandNameInvalidCharacters") ?? '') });
             return;
         }
 
@@ -420,8 +424,9 @@ export default function BrandCustomization() {
         try {
         const saved = await saveBrandConfigApi(normalizeForSave(config));
         setConfig(saved);
+        setSavedSnapshot(JSON.stringify(saved));
         applyRuntimeBrandConfig(saved);
-        notification.open({ type: "success", title: String(t("prompt") ?? ''), description: String(t("theme.brandSaveSuccess") ?? '') });
+        toast.show({ type: "success", message: String(t("theme.brandSaveSuccess") ?? '') });
         } catch (error) {
             showApiError(error);
         } finally {
@@ -430,32 +435,19 @@ export default function BrandCustomization() {
     };
 
     return (
-        <div className="h-full min-h-0 overflow-y-auto border-t bg-accent">
+        <div className="min-h-0">
             {loading ? (
                 // Wait for the API before rendering, so the BISHENG defaults
                 // don't flash in before the saved config arrives.
-                <div className="flex h-full items-center justify-center">
-                    <LoadingIcon className="size-7" />
-                </div>
+                <p role="status" className="py-4 text-sm text-muted-foreground">
+                    <LoadingState label={t("loading", { ns: "bs" })} />
+                </p>
             ) : (
-            <div className="mx-auto grid max-w-[1480px] grid-cols-1 gap-6 px-6 py-5 xl:grid-cols-[minmax(0,1fr)_520px]">
-                <div className="min-w-0 space-y-6">
-                    <div className="flex items-center justify-between gap-3">
-                        <h2 className="text-lg font-medium">{t("theme.brandCustomization")}</h2>
-                        <div className="flex items-center gap-2">
-                            <Button type="button" variant="outlined" onClick={handleReset} disabled={loading || saving} color="default">
-                                <Outlined.Refresh className="mr-1 size-4" />
-                                {t("theme.brandResetDefault")}
-                            </Button>
-                            <Button type="button" loading={saving} onClick={handleSave} disabled={loadFailed || Boolean(saving) || (loading)}>
-                                <Outlined.FileSaveAs className="mr-1 size-4" />
-                                {t("theme.brandSave")}
-                            </Button>
-                        </div>
-                    </div>
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_520px]">
+                <div className="min-w-0 space-y-5">
 
-                    <section className="space-y-3 rounded-md border border-border bg-background p-4">
-                        <h3 className="text-base font-medium">{t("theme.brandTextSection")}</h3>
+                    <section className="space-y-3 rounded-md border p-4">
+                        <h2 className="flex items-center gap-2 font-semibold">{t("theme.brandTextSection")}{dirty && <Tag size="small" dot color="warning">{t("sysIa.card.unsaved", { ns: "bs" })}</Tag>}</h2>
                         <div className="space-y-3 lg:grid lg:grid-cols-[180px_minmax(0,1fr)_minmax(0,1fr)_max-content] lg:items-center lg:gap-3 lg:space-y-0">
                             <div className="hidden lg:contents">
                                 <span />
@@ -477,8 +469,8 @@ export default function BrandCustomization() {
                         </div>
                     </section>
 
-                    <section className="space-y-3">
-                        <h3 className="text-base font-medium">{t("theme.brandAssetsSection")}</h3>
+                    <section className="space-y-3 rounded-md border p-4">
+                        <h2 className="font-semibold">{t("theme.brandAssetsSection")}</h2>
                         <div className="grid gap-3">
                             {ASSET_ROWS.map(({ key, labelKey, specKey }) => (
                                 <BrandAssetUpload
@@ -501,8 +493,8 @@ export default function BrandCustomization() {
                         </div>
                     </section>
 
-                    <section className="space-y-3 rounded-md border border-border bg-background p-4">
-                        <h3 className="text-base font-medium">{t("theme.brandLoadingSection")}</h3>
+                    <section className="space-y-3 rounded-md border p-4">
+                        <h2 className="font-semibold">{t("theme.brandLoadingSection")}</h2>
                         <BrandAssetUpload
                             label={t("theme.brandLoadingIcon")}
                             spec={t("theme.brandLoadingIconSpec")}
@@ -541,6 +533,16 @@ export default function BrandCustomization() {
                             </Button>
                         </div>
                     </section>
+                    {/* 保存在表单末尾左下，同配置卡；恢复默认只改表单，仍要点保存才生效 */}
+                    <div className="flex items-center gap-2">
+                        <Button type="button" loading={saving} onClick={handleSave} disabled={loadFailed || !dirty || Boolean(saving)}>
+                            {t("theme.brandSave")}
+                        </Button>
+                        <Button type="button" variant="outlined" onClick={handleReset} disabled={saving} color="default">
+                            <Outlined.Refresh className="mr-1 size-4" />
+                            {t("theme.brandResetDefault")}
+                        </Button>
+                    </div>
                 </div>
 
                 <BrandPreviewPanel config={config} target={previewTarget} dark={Boolean(dark)} />

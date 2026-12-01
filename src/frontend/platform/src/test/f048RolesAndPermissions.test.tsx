@@ -4,7 +4,8 @@ import {
   getPermissionCatalogApi,
   publishPermissionCatalogDraftApi,
 } from "@/controllers/API/permission"
-import { RolesAndPermissions } from "@/pages/SystemPage/components/RolesAndPermissions"
+import { ActionLevelsPage, MenuRolesPage, PermissionModelsPage } from "@/pages/SystemPage/components/RolesAndPermissions"
+import { resolveVisibleDomains } from "@/pages/SystemPage/ia/registry"
 import { fireEvent, render, screen, waitFor } from "@/test/test-utils"
 import { existsSync, readFileSync } from "node:fs"
 import { resolve } from "node:path"
@@ -179,7 +180,7 @@ const draft = {
 
 function renderWithUser(
   user: Record<string, unknown>,
-  children: ReactNode = <RolesAndPermissions />,
+  children: ReactNode = <MenuRolesPage />,
 ) {
   return render(
     <userContext.Provider value={{ user } as never}>
@@ -201,31 +202,28 @@ describe("F048 RolesAndPermissions", () => {
     })
   })
 
+  const rolesPages = (v: Partial<Parameters<typeof resolveVisibleDomains>[0]>) =>
+    resolveVisibleDomains({
+      isSuperAdmin: false, isDeptAdmin: false, isChildAdmin: false, canManageUserGroups: false,
+      openApiManagementEnabled: true, appRuntimeEnabled: true, ...v,
+    }).find((d) => d.key === "roles")?.pages.map((p) => p.key)
+
   it("shows menu roles plus Catalog configuration only to platform super admins", async () => {
+    // 三个视图是"角色与权限"域下的三个二级页，页签由 SystemPage 渲染；这里只看注册表与页面本身
+    expect(rolesPages({ isSuperAdmin: true })).toEqual(["menuRoles", "actionLevels", "permissionModels"])
     renderWithUser({ role: "admin", is_global_super: true })
 
     expect(screen.getByTestId("menu-roles")).toBeInTheDocument()
-    expect(
-      await screen.findByRole("tab", { name: "catalog.actions" }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole("tab", { name: "catalog.models" }),
-    ).toBeInTheDocument()
     expect(screen.queryByText("system.relationModelSelectTemplate")).toBeNull()
     expect(screen.queryByText("permission_id")).toBeNull()
-    expect(getPermissionCatalogApi).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(getPermissionCatalogApi).toHaveBeenCalledTimes(1))
   })
 
   it("keeps resource Catalog configuration hidden from delegated administrators", () => {
+    expect(rolesPages({ isChildAdmin: true })).toEqual(["menuRoles"])
     renderWithUser({ role: "user", is_child_admin: true })
 
     expect(screen.getByTestId("menu-roles")).toBeInTheDocument()
-    expect(
-      screen.queryByRole("tab", { name: "catalog.actions" }),
-    ).toBeNull()
-    expect(
-      screen.queryByRole("tab", { name: "catalog.models" }),
-    ).toBeNull()
     expect(getPermissionCatalogApi).not.toHaveBeenCalled()
   })
 
@@ -249,13 +247,10 @@ describe("F048 RolesAndPermissions", () => {
   })
 
   it("binds draft impact and publish to the current server release", async () => {
-    renderWithUser({ role: "admin", is_global_super: true })
+    renderWithUser({ role: "admin", is_global_super: true }, <ActionLevelsPage />)
     await waitFor(() => expect(getPermissionCatalogApi).toHaveBeenCalled())
-    const actionsTab = screen.getByRole("tab", { name: "catalog.actions" })
-    fireEvent.mouseDown(actionsTab)
-    fireEvent.click(actionsTab)
     fireEvent.click(
-      screen.getByRole("button", { name: "action-board.create-draft" }),
+      await screen.findByRole("button", { name: "action-board.create-draft" }),
     )
 
     await waitFor(() => {
@@ -292,11 +287,8 @@ describe("F048 RolesAndPermissions", () => {
   })
 
   it("passes the selected server model to the model editor", async () => {
-    renderWithUser({ role: "admin", is_global_super: true })
+    renderWithUser({ role: "admin", is_global_super: true }, <PermissionModelsPage />)
     await waitFor(() => expect(getPermissionCatalogApi).toHaveBeenCalled())
-    const modelsTab = screen.getByRole("tab", { name: "catalog.models" })
-    fireEvent.mouseDown(modelsTab)
-    fireEvent.click(modelsTab)
 
     expect(await screen.findByTestId("model-editor")).toHaveTextContent(
       "editor",
@@ -333,11 +325,8 @@ describe("F048 RolesAndPermissions", () => {
       data: { reason: "referenced_by_grants", reference_count: 3 },
     })
 
-    renderWithUser({ role: "admin", is_global_super: true })
+    renderWithUser({ role: "admin", is_global_super: true }, <PermissionModelsPage />)
     await waitFor(() => expect(getPermissionCatalogApi).toHaveBeenCalled())
-    const modelsTab = screen.getByRole("tab", { name: "catalog.models" })
-    fireEvent.mouseDown(modelsTab)
-    fireEvent.click(modelsTab)
 
     fireEvent.click(await screen.findByText("model-editor.delete"))
 
@@ -354,11 +343,8 @@ describe("F048 RolesAndPermissions", () => {
       "some other failure",
     )
 
-    renderWithUser({ role: "admin", is_global_super: true })
+    renderWithUser({ role: "admin", is_global_super: true }, <PermissionModelsPage />)
     await waitFor(() => expect(getPermissionCatalogApi).toHaveBeenCalled())
-    const modelsTab = screen.getByRole("tab", { name: "catalog.models" })
-    fireEvent.mouseDown(modelsTab)
-    fireEvent.click(modelsTab)
 
     fireEvent.click(await screen.findByText("model-editor.delete"))
 

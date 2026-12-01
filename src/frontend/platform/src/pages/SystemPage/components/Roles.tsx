@@ -429,8 +429,8 @@ export function useRolesController() {
     }
     bsConfirm({
       title: t("prompt"),
-      desc: t("flow.unsavedChangesConfirmation"),
-      okTxt: t("flow.leave"),
+      desc: t("sysIa.common.unsavedLeave"),
+      okTxt: t("sysIa.common.leave"),
       canelTxt: t("cancel"),
       onOk: (next) => {
         setEditOpen(false);

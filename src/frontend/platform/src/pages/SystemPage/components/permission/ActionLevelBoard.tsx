@@ -184,10 +184,7 @@ export function ActionLevelBoard({
     >
       <div className="flex shrink-0 flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-foreground">
-            {t("actionLevel.title")}
-          </h2>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">
+          <p className="text-sm leading-6 text-muted-foreground">
             {t("actionLevel.description")}
           </p>
           {/* The page's whole reason for existing: without this, a level is just
@@ -208,7 +205,7 @@ export function ActionLevelBoard({
 
       {pendingChanges.length > 0 && (
         <div
-          className="shrink-0 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm text-foreground"
+          className="shrink-0 rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm text-foreground"
           role="status"
         >
           <div className="flex flex-wrap items-center gap-2">
@@ -269,7 +266,7 @@ export function ActionLevelBoard({
                   setDraggingCode(null)
                 }}
                 className={cn(
-                  "flex min-h-56 flex-col rounded-xl border bg-muted/30 p-3 transition-colors",
+                  "flex min-h-56 flex-col rounded-md border bg-muted/20 p-3 transition-colors",
                   // Unassigned is a normal state, not a warning — it reads as one
                   // more column, distinguished by a dashed edge alone.
                   level === null ? "border-dashed" : "border-border",
@@ -308,7 +305,7 @@ export function ActionLevelBoard({
                         }}
                         onDragEnd={() => setDraggingCode(null)}
                         className={cn(
-                          "group rounded-lg border bg-background p-2.5 shadow-sm transition-opacity",
+                          "group rounded-md border bg-background p-2.5 transition-opacity",
                           submitting && "opacity-60",
                           !active && "border-dashed",
                         )}
@@ -389,7 +386,7 @@ export function ActionLevelBoard({
                   })}
 
                   {zoneActions.length === 0 && (
-                    <p className="rounded-lg border border-dashed px-3 py-8 text-center text-xs text-muted-foreground">
+                    <p className="rounded-md border border-dashed px-3 py-8 text-center text-xs text-muted-foreground">
                       {t("actionLevel.empty")}
                     </p>
                   )}

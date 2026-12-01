@@ -80,18 +80,18 @@ export function RolesView({ controller }: RolesViewProps) {
   const paginationLocale = usePaginationLocale();
   const selectLabels = useSelectLabels();
   return (
-    <div className="relative h-full">
-      <div className="h-full overflow-y-auto pb-10 pt-2">
-        <div className="mb-3 flex items-center justify-between">
-          <div className="w-[220px]">
+    <div>
+      <div>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="w-64">
             <SearchInput placeholder={t("system.roleSearchPlaceholder")} onChange={(e) => setKeyword(e.target.value)} />
           </div>
-          <Button className="flex justify-around" onClick={openCreate}>
-            <Outlined.Plus className="size-4 shrink-0" />
-            <span className="mx-4 text-[#fff]">{t("create")}</span>
+          <Button onClick={openCreate}>
+            <Outlined.Plus className="mr-1 size-4" />
+            {t("create")}
           </Button>
         </div>
-        <Table noScroll className="mb-6 !w-auto min-w-full" style={{ tableLayout: "fixed", width: rc.totalWidth }}>
+        <Table noScroll className="!w-auto min-w-full" style={{ tableLayout: "fixed", width: rc.totalWidth }}>
           <TableHeader>
             <TableRow>
               <TableHead {...rc.getThProps(0)}>
@@ -174,8 +174,8 @@ export function RolesView({ controller }: RolesViewProps) {
           <TableBody>
             {roles.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={10} className="text-center text-gray-400">
-                  {t("build.empty")}
+                <TableCell colSpan={10} className="text-center text-muted-foreground">
+                  {t("sysIa.common.empty")}
                 </TableCell>
               </TableRow>
             ) : (
@@ -236,7 +236,7 @@ export function RolesView({ controller }: RolesViewProps) {
           </TableBody>
         </Table>
         <Pagination locale={paginationLocale}
-          className="m-0 w-auto justify-end"
+          className="mt-4 w-auto justify-end"
           current={page}
           pageSize={20}
           total={total}

@@ -32,8 +32,15 @@ export interface FieldDef {
   testable?: boolean
   required?: boolean
   placeholder?: string
-  /** 开启需二次确认（文案 key） */
+  /** 切换需二次确认（文案 key）；默认在开启时确认，confirmOn="off" 时改为关闭时确认 */
   confirmKey?: string
+  confirmOn?: "on" | "off"
+  /** 确认形式：行内（默认）或 bsConfirm 弹窗（高危项） */
+  confirmStyle?: "inline" | "dialog"
+  confirmTitleKey?: string
+  confirmOkKey?: string
+  /** 开关行用状态文案代替帮助文案 */
+  stateKeys?: { on: string; off: string }
   /** 只读说明，不渲染控件 */
   readonlyNoteKey?: string
   /** 纯说明行：只有标题和文字，没有控件 */
@@ -102,10 +109,10 @@ export const CONFIG_PAGES: Record<string, ConfigPageDef> = {
     groups: [
       {
         key: "default_operator",
-        titleKey: "sysIa.group.guest",
+        titleKey: "sysIa.group.guestIdentity",
         descKey: "sysIa.group.guestDesc",
         fields: [
-          { path: "default_operator.enable_guest_access", labelKey: "sysIa.field.enableGuestAccess", type: "switch", confirmKey: "sysIa.confirm.disableGuest" },
+          { path: "default_operator.enable_guest_access", labelKey: "sysIa.field.enableGuestAccess", type: "switch", confirmKey: "sysIa.confirm.disableGuest", confirmOn: "off" },
           // default_operator.user 由 GuestIdentityPage 用账号下拉单独渲染
         ],
       },
@@ -118,7 +125,17 @@ export const CONFIG_PAGES: Record<string, ConfigPageDef> = {
         key: "workflow.code_node",
         titleKey: "sysIa.group.codeNode",
         fields: [
-          // 由 ExecutionSafetyPage 单独渲染（开关 + 红色 Alert + 勾选确认）
+          // 红色警示块由 ExecutionSafetyPage 放在卡片顶部；开关本身走通用控件，开启时弹窗确认
+          {
+            path: "workflow.code_node_enabled",
+            labelKey: "sysIa.field.codeNodeEnabled",
+            type: "switch",
+            confirmStyle: "dialog",
+            confirmTitleKey: "sysIa.codeNode.alertTitle",
+            confirmKey: "sysIa.codeNode.ack",
+            confirmOkKey: "sysIa.codeNode.enableConfirm",
+            stateKeys: { on: "sysIa.codeNode.stateOn", off: "sysIa.codeNode.stateOff" },
+          },
         ],
       },
     ],
@@ -304,11 +321,11 @@ export const CONFIG_PAGES: Record<string, ConfigPageDef> = {
         titleKey: "sysIa.group.env",
         fields: [
           url("env.office_url", "sysIa.field.officeUrl"),
-          { path: "office_jwt_secret", labelKey: "sysIa.field.officeJwtSecret", type: "password", secret: true, advanced: true },
-          { path: "env.show_github_and_help", labelKey: "sysIa.field.showGithubHelp", type: "switch" },
           { path: "env.uploaded_files_maximum_size", labelKey: "sysIa.field.uploadMaxMb", type: "int", min: 1, max: 10240 },
+          { path: "env.show_github_and_help", labelKey: "sysIa.field.showGithubHelp", type: "switch" },
           { path: "env.enable_media_upload", labelKey: "sysIa.field.enableMediaUpload", type: "switch" },
           { path: "env.uploaded_media_maximum_size", labelKey: "sysIa.field.mediaMaxMb", type: "int", min: 1, max: 102400 },
+          { path: "office_jwt_secret", labelKey: "sysIa.field.officeJwtSecret", type: "password", secret: true, advanced: true },
           { path: "env.workbench_menu_unavailable_message", labelKey: "sysIa.field.menuUnavailableMsg", type: "textarea", advanced: true },
           { path: "dept_id_prefix", labelKey: "sysIa.field.deptIdPrefix", type: "text", advanced: true },
         ],
@@ -347,7 +364,7 @@ export const CONFIG_PAGES: Record<string, ConfigPageDef> = {
     groups: [
       {
         key: "dialog_tips",
-        titleKey: "sysIa.group.copy",
+        titleKey: "sysIa.group.dialogTips",
         fields: [{ path: "dialog_tips", labelKey: "sysIa.field.dialogTips", type: "textarea" }],
       },
     ],
@@ -383,18 +400,12 @@ export function allSearchableFields(): SearchableField[] {
       }
     }
   }
-  // 两个由专用页面渲染的字段也要能搜到
+  // 由专用页面渲染的两个字段也要能搜到
   out.push({
     domain: "security",
     page: "guest",
     group: CONFIG_PAGES.guest.groups[0],
     field: { path: "default_operator.user", labelKey: "sysIa.field.guestOperator", type: "select" },
-  })
-  out.push({
-    domain: "security",
-    page: "execution",
-    group: CONFIG_PAGES.execution.groups[0],
-    field: { path: "workflow.code_node_enabled", labelKey: "sysIa.field.codeNodeEnabled", type: "switch" },
   })
   out.push({
     domain: "engine",

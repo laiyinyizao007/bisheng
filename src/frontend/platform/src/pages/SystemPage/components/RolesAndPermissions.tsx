@@ -13,7 +13,7 @@ import {
   type PermissionCatalogRelease,
   type PublishPermissionCatalogDraftRequest,
 } from "@/controllers/API/permission";
-import { Segmented } from "@bisheng/ui";
+import { Alert } from "@bisheng/ui";
 import { Outlined } from "bisheng-icons";
 
 import { useCallback, useContext, useEffect, useState } from "react";
@@ -43,16 +43,7 @@ function CatalogState({ loading, error, onRetry }: CatalogStateProps) {
   }
   if (error) {
     return (
-      <div
-        className="flex min-h-56 flex-col items-center justify-center gap-3 rounded-xl border border-red-200 bg-red-50 p-6 text-red-900"
-        role="alert"
-      >
-        <Outlined.Attention aria-hidden="true" className="size-5" />
-        <p className="text-sm font-medium">{t("catalog.loadFailed")}</p>
-        <Button type="button" variant="outlined" className="bg-background" onClick={onRetry} color="default">
-          {t("catalog.retry")}
-        </Button>
-      </div>
+      <Alert type="error" live description={t("catalog.loadFailed")} actions={[{ label: t("catalog.retry"), onClick: onRetry }]} />
     );
   }
   return null;
@@ -99,9 +90,9 @@ function ModelCatalogPanel({
 
   return (
     <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
-      <aside aria-label={t("model.list")} className="flex min-h-0 flex-col rounded-xl border bg-muted/20 p-3">
+      <aside aria-label={t("model.list")} className="flex min-h-0 flex-col rounded-md border bg-muted/20 p-3">
         <div className="flex items-center justify-between gap-2 px-2 pb-3">
-          <h2 className="text-sm font-semibold text-foreground">{t("model.list")}</h2>
+          <h2 className="font-semibold">{t("model.list")}</h2>
           <Button type="button" variant="outlined" aria-pressed={creating} onClick={() => setCreating(true)} color="default">
             <Outlined.Plus aria-hidden="true" className="mr-1 size-4" />
             {t("model.create")}
@@ -149,7 +140,7 @@ function ModelCatalogPanel({
           onReviewImpact={onReviewImpact}
         />
       ) : (
-        <p className="min-h-0 rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+        <p className="min-h-0 rounded-md border border-dashed p-8 text-center text-sm text-muted-foreground">
           {t("model.empty")}
         </p>
       )}
@@ -157,7 +148,11 @@ function ModelCatalogPanel({
   );
 }
 
-export function RolesAndPermissions() {
+/**
+ * 三页共用同一份权限目录：菜单角色决定能进哪些页，操作等级与权限模板决定能对资源做什么。
+ * 每页自己加载目录（切页重新读取一次，代价小），草稿、影响评估与发布在页内闭环。
+ */
+function usePermissionCatalog() {
   const { t } = useTranslation("permission");
   const { user } = useContext(userContext);
   const isPlatformSuperAdmin = Boolean(user?.is_global_super) || user?.role === "admin";
@@ -167,7 +162,6 @@ export function RolesAndPermissions() {
   const [impactOpen, setImpactOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [view, setView] = useState<"menuRoles" | "actions" | "models">("menuRoles");
 
   const loadCatalog = useCallback(async () => {
     if (!isPlatformSuperAdmin) return;
@@ -222,8 +216,7 @@ export function RolesAndPermissions() {
       // Nothing else reports this: the request layer only auto-toasts a couple of
       // special codes, and a failed publish would otherwise close the dialog and
       // leave the model in place with no explanation. 25004 covers several model
-      // -state conflicts, so name the one in the way — "state does not allow
-      // this" leaves the author with nothing to act on.
+      // -state conflicts, so name the one in the way.
       const detail = (error as { data?: { reason?: string; reference_count?: number } } | null)?.data;
       toast.show({ type: "error", message: String(detail?.reason === "referenced_by_grants"
             ? t("model.deleteBlockedByGrants", { count: detail.reference_count ?? 0 })
@@ -245,72 +238,89 @@ export function RolesAndPermissions() {
     toast.show({ type: "success", message: String(t("catalog.publishSucceeded") ?? '') });
   };
 
-  const views = [
-    { value: "menuRoles", label: t("catalog.menuRoles"), superOnly: false },
-    { value: "actions", label: t("catalog.actions"), superOnly: true },
-    { value: "models", label: t("catalog.models"), superOnly: true },
-  ].filter((v) => !v.superOnly || isPlatformSuperAdmin);
+  const impactDialog = (
+    <ImpactDialog
+      open={impactOpen}
+      draft={impactDraft}
+      models={catalog?.models}
+      actions={catalog?.actions}
+      onOpenChange={setImpactOpen}
+      onPublish={handlePublish}
+    />
+  );
 
+  return {
+    isPlatformSuperAdmin,
+    catalog,
+    loading,
+    loadFailed,
+    loadCatalog,
+    selectedModelKey,
+    setSelectedModelKey,
+    handleCreateDraft,
+    handleReviewImpact,
+    handleDeleteModel,
+    impactDialog,
+  };
+}
+
+/** 已发布目录的概况 + 三页共用的发布说明（同邀请码页的提示行，不画状态条）。 */
+function CatalogStatusLine({ catalog }: { catalog: PermissionCatalogRelease | null }) {
+  const { t } = useTranslation("permission");
   return (
-    <div className="flex h-full min-h-0 flex-col py-2">
-      <div className="mb-2 flex shrink-0 flex-wrap items-center gap-3">
-        <Segmented
-          aria-label={t("bs:sysIa.catalog.view")}
-          value={view}
-          options={views.map(({ value, label }) => ({ value, label }))}
-          onChange={(v) => setView(v as "menuRoles" | "actions" | "models")}
+    <p className="mb-4 shrink-0 text-sm text-muted-foreground">
+      {catalog
+        ? `${t("bs:sysIa.catalog.status")} · ${t("bs:sysIa.catalog.release", { id: catalog.id })} · ${t("bs:sysIa.catalog.actions", { count: catalog.actions.length })} · ${t("bs:sysIa.catalog.models", { count: catalog.models.length })}。`
+        : null}
+      {t("bs:sysIa.catalog.publishFlow")}
+    </p>
+  );
+}
+
+/** 菜单角色：所有管理员可见；超管额外看到目录概况 */
+export function MenuRolesPage() {
+  const { isPlatformSuperAdmin, catalog } = usePermissionCatalog();
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {isPlatformSuperAdmin && <CatalogStatusLine catalog={catalog} />}
+      <Roles />
+    </div>
+  );
+}
+
+/** 操作等级看板（仅超管） */
+export function ActionLevelsPage() {
+  const c = usePermissionCatalog();
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <CatalogStatusLine catalog={c.catalog} />
+      <CatalogState loading={c.loading} error={c.loadFailed} onRetry={() => void c.loadCatalog()} />
+      {!c.loading && !c.loadFailed && c.catalog && (
+        <ActionLevelBoard actions={c.catalog.actions} onCreateDraft={c.handleCreateDraft} onReviewImpact={c.handleReviewImpact} />
+      )}
+      {c.impactDialog}
+    </div>
+  );
+}
+
+/** 权限模板目录 + 编辑器（仅超管） */
+export function PermissionModelsPage() {
+  const c = usePermissionCatalog();
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <CatalogStatusLine catalog={c.catalog} />
+      <CatalogState loading={c.loading} error={c.loadFailed} onRetry={() => void c.loadCatalog()} />
+      {!c.loading && !c.loadFailed && c.catalog && (
+        <ModelCatalogPanel
+          catalog={c.catalog}
+          selectedModelKey={c.selectedModelKey}
+          onSelectModel={c.setSelectedModelKey}
+          onCreateDraft={c.handleCreateDraft}
+          onDeleteModel={c.handleDeleteModel}
+          onReviewImpact={c.handleReviewImpact}
         />
-        {/* Three views that look interchangeable but are not: menu roles
-            gate pages, the other two gate what a user may do to a resource.
-            已发布目录的概况用提示行表示（同 InviteCodeTab 的 hint），不画状态条。 */}
-        {isPlatformSuperAdmin && (
-          <p className="text-xs leading-5 text-muted-foreground">
-            {catalog
-              ? `${t("bs:sysIa.catalog.status")} · ${t("bs:sysIa.catalog.release", { id: catalog.id })} · ${t("bs:sysIa.catalog.actions", { count: catalog.actions.length })} · ${t("bs:sysIa.catalog.models", { count: catalog.models.length })} · ${t("bs:sysIa.catalog.noDraft")}`
-              : t("catalog.hint")}
-          </p>
-        )}
-      </div>
-
-      {view === "menuRoles" && (
-        <div className="min-h-0 flex-1 overflow-auto">
-          <Roles />
-        </div>
       )}
-
-      {isPlatformSuperAdmin && view === "actions" && (
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden py-2">
-          <CatalogState loading={loading} error={loadFailed} onRetry={() => void loadCatalog()} />
-          {!loading && !loadFailed && catalog && (
-            <ActionLevelBoard actions={catalog.actions} onCreateDraft={handleCreateDraft} onReviewImpact={handleReviewImpact} />
-          )}
-        </div>
-      )}
-
-      {isPlatformSuperAdmin && view === "models" && (
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden py-2">
-          <CatalogState loading={loading} error={loadFailed} onRetry={() => void loadCatalog()} />
-          {!loading && !loadFailed && catalog && (
-            <ModelCatalogPanel
-              catalog={catalog}
-              selectedModelKey={selectedModelKey}
-              onSelectModel={setSelectedModelKey}
-              onCreateDraft={handleCreateDraft}
-              onDeleteModel={handleDeleteModel}
-              onReviewImpact={handleReviewImpact}
-            />
-          )}
-        </div>
-      )}
-
-      <ImpactDialog
-        open={impactOpen}
-        draft={impactDraft}
-        models={catalog?.models}
-        actions={catalog?.actions}
-        onOpenChange={setImpactOpen}
-        onPublish={handlePublish}
-      />
+      {c.impactDialog}
     </div>
   );
 }

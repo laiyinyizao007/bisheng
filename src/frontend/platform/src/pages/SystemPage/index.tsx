@@ -5,7 +5,7 @@ import OrganizationAndMembers from "./components/OrganizationAndMembers"
 import OrgSync from "./components/OrgSync"
 import { PersonalToken } from "./components/PersonalToken"
 import { ResourceTierTab } from "./components/ResourceTierTab"
-import { RolesAndPermissions } from "./components/RolesAndPermissions"
+import { ActionLevelsPage, MenuRolesPage, PermissionModelsPage } from "./components/RolesAndPermissions"
 import { ServiceAccount } from "./components/ServiceAccount"
 import UserGroups from "./components/UserGroup"
 import {
@@ -19,11 +19,12 @@ import { ConfigSearch } from "./config/ConfigSearch"
 import { useSysConfigStore } from "./config/sysConfigStore"
 import { YamlEscapeHatch } from "./config/YamlEscapeHatch"
 import { PAGE_ICONS, useSysNav } from "./ia/sysNav"
-import Theme from "./theme"
+import { AdminThemePage, BrandCustomPage, WorkbenchThemePage } from "./theme"
 
 /**
  * 系统设置：一级职责域的切换器在顶栏的胶囊切换器（同"构建"页的应用/工具/客户端），
- * 页内这一行 Tabs 是域内的二级页（同"知识库"页的页签）。
+ * 页内这一行 Tabs 是域内的二级页（同"知识库"页的页签）。域里只有一页也照常显示页签行，
+ * 位置与口径在所有域里保持一致。内容区由这里统一提供内边距与滚动，各页不再各自设置。
  * 地址栏 `?tab=&section=&field=` 可直接分享；非法目标回落到第一个可见页（同 DshPage）。
  */
 export default function SystemPage() {
@@ -66,16 +67,24 @@ export default function SystemPage() {
         return <UserGroups />
       case "orgSync":
         return <OrgSync />
-      case "catalog":
-        return <RolesAndPermissions />
+      case "menuRoles":
+        return <MenuRolesPage />
+      case "actionLevels":
+        return <ActionLevelsPage />
+      case "permissionModels":
+        return <PermissionModelsPage />
       case "serviceAccount":
         return <ServiceAccount />
       case "personalToken":
         return <PersonalToken />
       case "resourceTier":
         return <ResourceTierTab />
-      case "theme":
-        return <Theme />
+      case "brandCustom":
+        return <BrandCustomPage />
+      case "workbenchTheme":
+        return <WorkbenchThemePage />
+      case "adminTheme":
+        return <AdminThemePage />
       case "login":
         return <LoginPage pageKey="login" highlightField={highlightField} />
       case "guest":
@@ -89,27 +98,24 @@ export default function SystemPage() {
     }
   }
 
-  const pages = target.domain.pages
-
   return (
     <div className="flex h-full w-full flex-col px-2 pt-4" data-sys-ia>
-      {pages.length > 1 ? (
-        <Tabs
-          aria-label={t(target.domain.labelKey)}
-          activeKey={target.page.key}
-          onChange={(key) => go(target.domain.key, key)}
-          className="shrink-0 [&>div:first-child]:mx-2 [&>div:first-child]:shrink-0"
-          items={pages.map((p) => ({
-            key: p.key,
-            label: t(p.labelKey),
-            icon: PAGE_ICONS[p.key],
-          }))}
-          extra={toolbar}
-        />
-      ) : (
-        <div className="mb-3 flex shrink-0 items-center justify-end gap-3">{toolbar}</div>
-      )}
-      <div className="min-h-0 flex-1 overflow-hidden">{renderPage()}</div>
+      <Tabs
+        aria-label={t(target.domain.labelKey)}
+        activeKey={target.page.key}
+        onChange={(key) => go(target.domain.key, key)}
+        className="shrink-0 [&>div:first-child]:mx-2 [&>div:first-child]:shrink-0"
+        items={target.domain.pages.map((p) => ({
+          key: p.key,
+          label: t(p.labelKey),
+          icon: PAGE_ICONS[p.key],
+        }))}
+        extra={toolbar}
+      />
+      {/* 唯一的滚动容器与内边距提供者；需要内部滚动的页（看板、两栏编辑器）用 min-h-0 flex-1 撑满 */}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-8 pt-4" data-sys-content>
+        {renderPage()}
+      </div>
     </div>
   )
 }

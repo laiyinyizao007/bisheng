@@ -248,12 +248,12 @@ export function ModelEditor({
   return (
     <section
       aria-label={t("model.title")}
-      className="flex h-full min-h-0 flex-col rounded-xl border bg-background"
+      className="flex h-full min-h-0 flex-col rounded-md border bg-background"
     >
       <div className="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b p-5">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="truncate text-base font-semibold text-foreground">
+            <h2 className="truncate font-semibold">
               {createMode ? t("model.create") : name || model.name}
             </h2>
             <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
@@ -333,7 +333,7 @@ export function ModelEditor({
             {t("model.actions")}
           </legend>
           {actionGroups.map((group) => (
-            <div key={group.key} className="rounded-lg border">
+            <div key={group.key} className="rounded-md border">
               <div className="flex items-center justify-between gap-2 border-b bg-muted/30 px-3 py-1.5">
                 <span className="text-xs font-medium text-foreground">
                   {group.title}
@@ -391,7 +391,7 @@ export function ModelEditor({
             "allow same level" in particular decides whether a holder can hand
             out their own tier. */}
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="flex items-start justify-between gap-3 rounded-lg border p-3 text-sm">
+          <label className="flex items-start justify-between gap-3 rounded-md border p-3 text-sm">
             <span className="min-w-0">
               <span className="block font-medium text-foreground">
                 {t("model.active")}
@@ -407,7 +407,7 @@ export function ModelEditor({
               onCheckedChange={setActive}
             />
           </label>
-          <label className="flex items-start justify-between gap-3 rounded-lg border p-3 text-sm">
+          <label className="flex items-start justify-between gap-3 rounded-md border p-3 text-sm">
             <span className="min-w-0">
               <span className="block font-medium text-foreground">
                 {t("model.allowSameLevel")}
@@ -461,7 +461,7 @@ export function ModelEditor({
             </span>
           </div>
         )}
-        <Button type="button" disabled={
+        <Button type="button" loading={saving} disabled={
             disabled ||
             saving ||
             (!isStandard &&
@@ -469,7 +469,7 @@ export function ModelEditor({
                 effectiveSelectedActions.length === 0 ||
                 hasInvalidSelection))
           } onClick={() => void handleSave()}>
-          {saving ? t("model.saving") : t("model.save")}
+          {t("model.save")}
         </Button>
       </div>
     </section>

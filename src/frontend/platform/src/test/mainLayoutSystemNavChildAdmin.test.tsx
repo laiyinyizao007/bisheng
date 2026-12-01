@@ -206,11 +206,11 @@ describe("MainLayout identity-specific navigation", () => {
     expect(screen.getByText("menu.tenant")).toBeInTheDocument();
   });
 
-  it("centers the icon and label together on every sidebar link", () => {
+  it("left-aligns the icon and label together on every sidebar link", () => {
     renderLayout({ role: "admin" });
     const nav = screen.getByRole("navigation");
     for (const link of nav.querySelectorAll("a")) {
-      expect(link).toHaveClass("flex", "items-center", "justify-center", "gap-3", "w-full", "h-12");
+      expect(link).toHaveClass("flex", "items-center", "justify-start", "gap-3", "w-full", "h-12");
     }
     expect(screen.getByRole("link", { name: "menu.dshDesktop" })).toHaveAttribute("href", "/dsh");
   });

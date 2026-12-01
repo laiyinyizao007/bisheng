@@ -4767,7 +4767,6 @@
       "organization": "组织与成员",
       "userGroup": "用户组",
       "orgSync": "组织同步日志",
-      "catalog": "权限目录",
       "guest": "访客与免登录身份",
       "serviceAccount": "服务账号",
       "personalToken": "个人令牌",
@@ -4775,11 +4774,16 @@
       "parser": "文档解析引擎",
       "workflow": "工作流与知识库策略",
       "assistant": "AI 助手与灵思",
-      "theme": "外观设置",
       "copy": "界面文案",
       "resourceTier": "应用资源档位",
       "login": "登录与注册",
-      "platform": "平台环境与外部服务"
+      "platform": "平台环境与外部服务",
+      "menuRoles": "菜单角色",
+      "actionLevels": "操作等级",
+      "permissionModels": "权限模板",
+      "brandCustom": "品牌定制",
+      "workbenchTheme": "工作台主题",
+      "adminTheme": "后台主题"
     },
     "card": {
       "unsaved": "未保存",
@@ -4795,7 +4799,7 @@
     "escape": {
       "button": "高级：导入 / 导出整份配置",
       "title": "整份配置文本",
-      "desc": "面向运维的批量修改入口。这里保存的内容与左侧表单是同一份配置，关闭后表单会重新读取。"
+      "desc": "面向运维的批量修改入口。这里保存的内容与各页表单是同一份配置，关闭后表单会重新读取。"
     },
     "secret": {
       "placeholder": "留空表示不修改",
@@ -4847,7 +4851,10 @@
       "memory": "长期记忆",
       "memoryDesc": "长期记忆的部署级参数，缺省时代码内有同值默认。",
       "external": "外部服务",
-      "externalDesc": "情报订阅服务的接入地址与密钥，以及 MCP 服务的当前状态。"
+      "externalDesc": "情报订阅服务的接入地址与密钥，以及 MCP 服务的当前状态。",
+      "guestIdentity": "访客执行身份与总开关",
+      "dialogTips": "会话窗口提示文案",
+      "inviteCodeDesc": "灵思开启邀请码后，用户注册时需要输入这里生成的邀请码。"
     },
     "note": {
       "historyTokens": "历史消息 token 上限需按目标模型的上下文窗口调整：200k 长上下文模型可放大到 20000–30000；32k 模型建议 6000–10000；8k 小模型建议 2000–4000。",
@@ -4870,7 +4877,9 @@
       "mineruV4Desc": "MinerU 云端 V4 接口，按任务轮询",
       "minicpmOcr": "MiniCPM-OCR",
       "minicpmOcrDesc": "通过 OpenAI 兼容端点（vLLM / SGLang 等）按页识别",
-      "effectiveLabel": "当前生效引擎"
+      "effectiveLabel": "当前生效引擎",
+      "pickTitle": "引擎选择与参数",
+      "viewingOther": "正在查看 {{name}} 的参数；生效引擎以上方单选为准。"
     },
     "guest": {
       "pickUser": "选择一个普通账号",
@@ -4992,9 +5001,12 @@
       "release": "版本 #{{id}}",
       "actions": "{{count}} 个动作",
       "models": "{{count}} 个模板",
-      "noDraft": "没有未发布的草稿",
-      "publishFlow": "每次修改先生成草稿，确认影响范围后发布，三个视图共用同一份目录。",
-      "view": "视图"
+      "publishFlow": "每次修改先生成草稿，确认影响范围后发布；菜单角色、操作等级、权限模板三页共用同一份目录。"
+    },
+    "common": {
+      "empty": "暂无数据",
+      "leave": "离开",
+      "unsavedLeave": "当前页有未保存的改动，离开后将丢失，确定离开？"
     }
   }
 }

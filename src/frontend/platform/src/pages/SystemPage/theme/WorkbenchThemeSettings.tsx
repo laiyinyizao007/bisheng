@@ -1,7 +1,7 @@
-import { notification } from '@bisheng/ui';
+import { toast } from '@bisheng/ui';
 import { Outlined } from "bisheng-icons";
 
-import { LoadingIcon } from "@/components/bs-icons/loading";
+import { LoadingState } from "@/components/bs-icons/loading/LoadingState";
 import { BrandTickSpinner } from "@/components/bs-icons/loading/BrandTickSpinner";
 
 import { cname } from "@/components/bs-ui/utils";
@@ -57,7 +57,7 @@ export default function WorkbenchThemeSettings() {
         try {
         const saved = await saveBrandConfigApi(toUpdatePayload(config, value));
         setConfig(saved);
-        notification.open({ type: "success", title: String(t("prompt") ?? ''), description: String(t("theme.workbenchThemeSaved") ?? '') });
+        toast.show({ type: "success", message: String(t("theme.workbenchThemeSaved") ?? '') });
         } catch (error) {
             setSelected(prev); // rollback
             showApiError(error);
@@ -68,16 +68,15 @@ export default function WorkbenchThemeSettings() {
 
     if (!config) {
         return (
-            <div className="flex h-40 items-center justify-center border-t bg-accent">
-                <LoadingIcon className="size-8" />
-            </div>
+            <p role="status" className="py-4 text-sm text-muted-foreground">
+                <LoadingState label={t("loading", { ns: "bs" })} />
+            </p>
         );
     }
 
     return (
-        <div className="border-t bg-accent p-6">
-            <p className="mb-1 text-lg">{t("theme.workbenchTheme")}</p>
-            <p className="mb-6 text-sm text-muted-foreground">{t("theme.workbenchThemeDesc")}</p>
+        <section className="rounded-md border p-4">
+            <p className="mb-4 text-sm text-muted-foreground">{t("theme.workbenchThemeDesc")}</p>
 
             <div className="flex flex-wrap gap-4">
                 {PRESETS.map((preset) => {
@@ -89,7 +88,7 @@ export default function WorkbenchThemeSettings() {
                             disabled={saving}
                             onClick={() => handleSelect(preset.value)}
                             className={cname(
-                                "relative flex w-44 flex-col items-center gap-3 rounded-xl border bg-card p-5 transition-colors",
+                                "relative flex w-44 flex-col items-center gap-3 rounded-md border p-4 transition-colors",
                                 active ? "border-primary ring-1 ring-primary" : "border-border hover:border-primary/50",
                                 saving && "cursor-not-allowed opacity-70",
                             )}
@@ -111,6 +110,6 @@ export default function WorkbenchThemeSettings() {
                     );
                 })}
             </div>
-        </div>
+        </section>
     );
 }

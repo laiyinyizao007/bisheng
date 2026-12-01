@@ -54,7 +54,12 @@ export const SYS_DOMAINS: SysDomainDef[] = [
   {
     key: "roles",
     labelKey: "sysIa.domain.roles",
-    pages: [{ key: "catalog", labelKey: "sysIa.page.catalog", visible: anyAdmin }],
+    // 三页共用同一份权限目录与发布流程：菜单角色管"能进哪些页"，后两页管"能对资源做什么"
+    pages: [
+      { key: "menuRoles", labelKey: "sysIa.page.menuRoles", visible: anyAdmin },
+      { key: "actionLevels", labelKey: "sysIa.page.actionLevels", visible: superOnly },
+      { key: "permissionModels", labelKey: "sysIa.page.permissionModels", visible: superOnly },
+    ],
   },
   {
     key: "security",
@@ -82,7 +87,9 @@ export const SYS_DOMAINS: SysDomainDef[] = [
     key: "brand",
     labelKey: "sysIa.domain.brand",
     pages: [
-      { key: "theme", labelKey: "sysIa.page.theme", visible: superOnly },
+      { key: "brandCustom", labelKey: "sysIa.page.brandCustom", visible: superOnly },
+      { key: "workbenchTheme", labelKey: "sysIa.page.workbenchTheme", visible: superOnly },
+      { key: "adminTheme", labelKey: "sysIa.page.adminTheme", visible: superOnly },
       { key: "copy", labelKey: "sysIa.page.copy", visible: superOnly, config: true },
     ],
   },

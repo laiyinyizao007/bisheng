@@ -84,10 +84,16 @@ export function PersonalToken() {
       if (!next) return
 
       applySetting(next)
-      toast.show({ type: "success", message: [String(t("prompt") ?? ''), String(t(settingsSavedKey) ?? '')].filter(Boolean).join('\n') })
+      toast.show({ type: "success", message: String(t(settingsSavedKey) ?? '') })
     } finally {
       setSaving(false)
     }
+  }
+
+  // 同配置卡：有改动才能保存，改动时出现"取消"
+  const dirty = !!setting && (enabled !== setting.pat_enabled || ttlDays !== setting.pat_ttl_days || dataScope !== setting.data_scope)
+  const handleCancel = () => {
+    if (setting) applySetting(setting)
   }
 
   const handleSave = () => {
@@ -125,10 +131,10 @@ export function PersonalToken() {
   }
 
   return (
-    <div className="h-full min-h-0 flex-1 space-y-5 overflow-y-auto pb-8">
+    <div className="space-y-5">
       <section className="rounded-md border p-4">
         <div className="mb-4">
-          <h2 className="font-semibold">{t(settingsTitleKey)}</h2>
+          <h2 className="flex items-center gap-2 font-semibold">{t(settingsTitleKey)}{dirty && <Tag size="small" dot color="warning">{t("sysIa.card.unsaved")}</Tag>}</h2>
           {!setting?.deployment_enabled ? (
             <p className="mt-1 text-sm text-muted-foreground">{t("openApiManagement.personalToken.deploymentDisabled")}</p>
           ) : null}
@@ -164,10 +170,15 @@ export function PersonalToken() {
             </label>
           </RadioGroup>
         </div>
-        <div className="mt-4">
-          <Button loading={saving} aria-busy={saving} onClick={handleSave} disabled={((String((ttlDays) ?? '') !== '' && (!Number.isFinite(Number(ttlDays)) || Number(ttlDays) < 1 || Number(ttlDays) > 365))) || (Boolean(saving) || (!setting?.deployment_enabled || ttlDays < 1 || ttlDays > 365))}>
+        <div className="mt-4 flex items-center gap-2">
+          <Button loading={saving} aria-busy={saving} onClick={handleSave} disabled={!dirty || ((String((ttlDays) ?? '') !== '' && (!Number.isFinite(Number(ttlDays)) || Number(ttlDays) < 1 || Number(ttlDays) > 365))) || (Boolean(saving) || (!setting?.deployment_enabled || ttlDays < 1 || ttlDays > 365))}>
             {t("save")}
           </Button>
+          {dirty && (
+            <Button variant="outlined" color="default" disabled={saving} onClick={handleCancel}>
+              {t("cancel")}
+            </Button>
+          )}
         </div>
       </section>
       <Table>

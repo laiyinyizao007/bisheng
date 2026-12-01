@@ -161,21 +161,21 @@ export default function UserGroups() {
         return ug.create_user != null ? String(ug.create_user) : "—"
     }
 
-    return <div className="relative">
-        <div className="h-[calc(100vh-128px-var(--license-banner-h,0px))] overflow-y-auto pb-10">
-            <div className="flex gap-6 items-center justify-end">
-                <div className="w-[180px] relative">
+    return <div>
+        <div>
+            <div className="mb-4 flex items-center justify-between gap-3">
+                <div className="w-64">
                     <SearchInput placeholder={t('system.groupName')} onChange={handleSearch}></SearchInput>
                 </div>
-                <Button className="flex justify-around" disabled={loading} onClick={() => setUserGroup({})}>
-                    <Outlined.Plus className="size-4 shrink-0" />
-                    <span className="text-[#fff] mx-4">{t('create')}</span>
+                <Button disabled={loading} onClick={() => setUserGroup({})}>
+                    <Outlined.Plus className="mr-1 size-4" />
+                    {t('create')}
                 </Button>
             </div>
             <div className="relative min-h-[240px]">
                 <Table
                     noScroll
-                    className="mb-10 !w-auto min-w-full"
+                    className="!w-auto min-w-full"
                     style={{ tableLayout: "fixed", width: ugRc.totalWidth }}
                 >
                     <TableHeader>
@@ -239,7 +239,7 @@ export default function UserGroups() {
                     </TableBody>
                     <TableFooter>
                         {!loading && !userGroups.length && <TableRow>
-                            <TableCell colSpan={5} className="text-center text-gray-400">{t('build.empty')}</TableCell>
+                            <TableCell colSpan={5} className="text-center text-muted-foreground">{t('sysIa.common.empty')}</TableCell>
                         </TableRow>}
                     </TableFooter>
                 </Table>
@@ -250,10 +250,8 @@ export default function UserGroups() {
                 )}
             </div>
         </div>
-        <div className="bisheng-table-footer px-6 bg-background-login">
-            <div className="flex items-center gap-2">
-                <p className="desc">{t('system.userGroupList')}.</p>
-            </div>
+        <div className="mt-4 flex items-center justify-between gap-2">
+            <p className="text-sm text-muted-foreground">{t('system.userGroupList')}</p>
             <Pagination locale={paginationLocale}
                 className="m-0 w-auto justify-end"
                 disabled={loading}

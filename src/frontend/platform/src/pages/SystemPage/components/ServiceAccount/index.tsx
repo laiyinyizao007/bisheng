@@ -61,7 +61,7 @@ function ServiceAccountView() {
   if (selected) {
     const isEnabled = selected.status === "enabled";
     return (
-      <div className="h-full min-h-0 flex-1 overflow-y-auto pb-8">
+      <div>
         <div className="mb-4 flex items-center gap-2">
           <Button variant="text" size="small" className="px-1" onClick={() => {
               setSelected(null);
@@ -70,7 +70,7 @@ function ServiceAccountView() {
             <Outlined.Left aria-hidden="true" className="mr-1 size-4" />
             {t("openApiManagement.actions.back")}
           </Button>
-          <h2 className="truncate text-lg font-medium">{selected.name}</h2>
+          <h2 className="truncate font-semibold">{selected.name}</h2>
           <span className="text-sm text-muted-foreground">{t(`openApiManagement.status.${selected.status}`)}</span>
         </div>
         <Tabs
@@ -140,15 +140,18 @@ function ServiceAccountView() {
   }
 
   return (
-    <div className="h-full min-h-0 flex-1 overflow-y-auto pb-8">
-      <div className="mb-4 flex items-center justify-end gap-3">
+    <div>
+      <div className="mb-4 flex items-center justify-between gap-3">
         <SearchInput value={keyword} placeholder={t("openApiManagement.serviceAccount.search")} onChange={(event) => setKeyword(event.target.value)} onKeyDown={(event) => {
             if (event.key === "Enter") {
               if (keyword.trim() === searchKeyword) void list.reload();
               else setSearchKeyword(keyword.trim());
             }
-          }} className={"w-56"} />
-        <Button onClick={() => setCreateOpen(true)}>{t("openApiManagement.serviceAccount.create")}</Button>
+          }} className={"w-64"} />
+        <Button onClick={() => setCreateOpen(true)}>
+          <Outlined.Plus aria-hidden="true" className="mr-1 size-4" />
+          {t("openApiManagement.serviceAccount.create")}
+        </Button>
       </div>
       <Table>
         <TableHeader>

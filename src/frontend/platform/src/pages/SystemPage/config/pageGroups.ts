@@ -18,6 +18,5 @@ export const PAGE_GROUPS: Record<string, GroupDef[]> = {
 /** 专用页面接管的路径，也计入页面脏状态 */
 export const PAGE_EXTRA_PATHS: Record<string, string[]> = {
   guest: ["default_operator.user"],
-  execution: ["workflow.code_node_enabled"],
   parser: ["knowledges.loader_provider"],
 }

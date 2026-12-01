@@ -23,6 +23,8 @@ interface SysConfigState {
   /** 最近一次保存结果，键为 group key */
   status: Record<string, { kind: "saved" | "error"; message?: string }>
   saving: boolean
+  /** 正在保存的 group（只有这张卡的按钮转圈） */
+  savingKey: string | null
 
   load: () => Promise<void>
   get: (path: string) => ConfigValue | undefined
@@ -57,6 +59,7 @@ export const useSysConfigStore = create<SysConfigState>((set, get) => ({
   draft: {},
   status: {},
   saving: false,
+  savingKey: null,
 
   async load() {
     set({ loading: true, loadError: false })
@@ -107,7 +110,7 @@ export const useSysConfigStore = create<SysConfigState>((set, get) => ({
     if (!doc) return false
     const touched = groups.flatMap((g) => g.paths.filter((p) => p in draft))
     if (!touched.length) return true
-    set({ saving: true })
+    set({ saving: true, savingKey: groups[0]?.key ?? null })
     // 在副本上写，失败时不污染当前文档
     const next = doc.clone() as Document.Parsed
     for (const p of touched) next.setIn(split(p), draft[p])
@@ -117,13 +120,13 @@ export const useSysConfigStore = create<SysConfigState>((set, get) => ({
       for (const p of touched) delete rest[p]
       const status = { ...get().status }
       for (const g of groups) if (g.paths.some((p) => touched.includes(p))) status[g.key] = { kind: "saved" }
-      set({ doc: next, draft: rest, status, saving: false })
+      set({ doc: next, draft: rest, status, saving: false, savingKey: null })
       return true
     } catch (e) {
       const status = { ...get().status }
       const message = (e as { msg?: string; message?: string })?.msg ?? (e as Error)?.message
       for (const g of groups) if (g.paths.some((p) => touched.includes(p))) status[g.key] = { kind: "error", message }
-      set({ status, saving: false })
+      set({ status, saving: false, savingKey: null })
       return false
     }
   },

@@ -10,7 +10,7 @@ import { userContext } from "@/contexts/userContext"
 import { Outlined } from "bisheng-icons"
 // TODO(bisheng-icons): Replace these fallbacks when security / appearance icons are available.
 import { Bot, KeyRound, Palette, ShieldCheck } from "lucide-react"
-import { useCallback, useContext, useMemo, type ReactNode } from "react"
+import { useCallback, useContext, useEffect, useMemo, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { useLocation, useNavigate } from "react-router-dom"
 import { PAGE_EXTRA_PATHS, PAGE_GROUPS } from "../config/pageGroups"
@@ -34,7 +34,9 @@ export const PAGE_ICONS: Record<string, ReactNode> = {
   organization: <Outlined.City aria-hidden="true" />,
   userGroup: <Outlined.PeopleGroup aria-hidden="true" />,
   orgSync: <Outlined.Exchange aria-hidden="true" />,
-  catalog: <Outlined.PeopleSafe aria-hidden="true" />,
+  menuRoles: <Outlined.SidebarMenu aria-hidden="true" />,
+  actionLevels: <Outlined.SortAmountUp aria-hidden="true" />,
+  permissionModels: <Outlined.ListTree aria-hidden="true" />,
   login: <KeyRound aria-hidden="true" />,
   guest: <Outlined.PeopleRound aria-hidden="true" />,
   serviceAccount: <Outlined.ApiApp aria-hidden="true" />,
@@ -45,7 +47,9 @@ export const PAGE_ICONS: Record<string, ReactNode> = {
   assistant: <Outlined.Bulb aria-hidden="true" />,
   platform: <Outlined.Setting aria-hidden="true" />,
   resourceTier: <Outlined.Layer aria-hidden="true" />,
-  theme: <Palette aria-hidden="true" />,
+  brandCustom: <Outlined.FileImage aria-hidden="true" />,
+  workbenchTheme: <Palette aria-hidden="true" />,
+  adminTheme: <Outlined.Dashboard aria-hidden="true" />,
   copy: <Outlined.Write aria-hidden="true" />,
 }
 
@@ -91,6 +95,16 @@ export function useSysNav() {
   const target = resolveSysTarget(domains, params.get("tab"), params.get("section"))
   const highlightField = params.get("field")
 
+  // 非法或不可见的目标回落到第一个可见页时，把地址栏也改写掉（同 DshPage），分享出去的链接才是真实落点
+  useEffect(() => {
+    if (!target || location.pathname !== "/sys") return
+    if (params.get("tab") === target.domain.key && params.get("section") === target.page.key) return
+    const q = new URLSearchParams({ tab: target.domain.key, section: target.page.key })
+    if (highlightField) q.set("field", highlightField)
+    navigate(`/sys?${q.toString()}`, { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target?.domain.key, target?.page.key, location.search])
+
   const dirtyPaths = useSysConfigStore((s) => Object.keys(s.draft))
   const dirtyPages = useMemo(() => {
     const out: Record<string, boolean> = {}
@@ -104,6 +118,15 @@ export function useSysNav() {
     return out
   }, [dirtyPaths])
 
+  // 字段一旦被改动，高亮环与地址栏里的 field 就没有意义了，去掉（replace，不留历史）
+  useEffect(() => {
+    if (!highlightField || !dirtyPaths.includes(highlightField)) return
+    const q = new URLSearchParams(location.search)
+    q.delete("field")
+    navigate(`/sys?${q.toString()}`, { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [highlightField, dirtyPaths.join("|")])
+
   const go = useCallback(
     (tab: string, section: string, field?: string) => {
       const q = new URLSearchParams({ tab, section })
@@ -112,8 +135,8 @@ export function useSysNav() {
       if (target && dirtyPages[target.page.key] && section !== target.page.key) {
         // 同 Roles.tsx 关闭编辑弹窗前的确认
         bsConfirm({
-          desc: t("flow.unsavedChangesConfirmation"),
-          okTxt: t("flow.leave"),
+          desc: t("sysIa.common.unsavedLeave"),
+          okTxt: t("sysIa.common.leave"),
           onOk: (close) => {
             close()
             jump()

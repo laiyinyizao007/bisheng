@@ -1,5 +1,5 @@
 // @ts-strict-ignore
-import { Button, Input, notification } from '@bisheng/ui';
+import { Button, Input, toast } from '@bisheng/ui';
 import type { DepartmentUserOption } from "@/components/bs-comp/selectComponent/DepartmentUsersSelect";
 import UsersSelect from "@/components/bs-comp/selectComponent/Users";
 
@@ -91,18 +91,18 @@ export default function EditUserGroup({ data, onBeforeChange, onChange }: EditPr
     const handleSave = async () => {
         if (!form.groupName) {
             setForm({ ...form, groupName: (data as UserGroupV2).group_name || '' })
-            notification.open({ type: 'error', title: String(t('prompt') ?? ''), description: String(t('system.groupNameRequired') ?? '') });
+            toast.show({ type: 'error', message: String(t('system.groupNameRequired') ?? '') });
             return
         }
         if (form.groupName.length > 30) {
             setForm({ ...form, groupName: (data as UserGroupV2).group_name || '' })
-            notification.open({ type: 'error', title: String(t('prompt') ?? ''), description: String(t('system.groupNamePrompt') ?? '') });
+            toast.show({ type: 'error', message: String(t('system.groupNamePrompt') ?? '') });
             return
         }
         const dup = onBeforeChange(form.groupName)
         if (dup) {
             setForm({ ...form, groupName: '' })
-            notification.open({ type: 'error', title: String(t('prompt') ?? ''), description: String(t('system.groupNameExists') ?? '') });
+            toast.show({ type: 'error', message: String(t('system.groupNameExists') ?? '') });
             return
         }
 
@@ -127,7 +127,7 @@ export default function EditUserGroup({ data, onBeforeChange, onChange }: EditPr
                 .filter((id) => id > 0)
             await syncUserGroupMembersV2(gid, desiredIds)
 
-            notification.open({ type: 'success', title: String(t('prompt') ?? ''), description: String(t('system.saveUserGroupSuccess') ?? '') })
+            toast.show({ type: 'success', message: String(t('system.saveUserGroupSuccess') ?? '') })
             await onChange(true)
         } catch (e) {
             const msg =
@@ -136,7 +136,7 @@ export default function EditUserGroup({ data, onBeforeChange, onChange }: EditPr
                     : typeof e === 'string'
                       ? e
                       : (e as Error)?.message || t('system.saveUserGroupFailedUnknown')
-            notification.open({ type: 'error', title: String(t('prompt') ?? ''), description: String(msg ?? '') })
+            toast.show({ type: 'error', message: String(msg ?? '') })
         }
     }
 
@@ -194,14 +194,14 @@ export default function EditUserGroup({ data, onBeforeChange, onChange }: EditPr
     }
 
     return (
-        <div className="mx-auto flex h-[calc(100vh-128px-var(--license-banner-h,0px))] max-w-[800px] flex-col">
-        <div className="min-h-0 flex-1 overflow-y-auto px-1 pt-4 pb-4">
-        <div className="font-bold mt-4">
-            <p className="text-xl mb-4">{t('system.groupName')}</p>
+        <div className="flex min-h-0 w-full max-w-[800px] flex-1 flex-col">
+        <div className="min-h-0 flex-1 overflow-y-auto px-1 pb-4">
+        <div>
+            <h2 className="mb-2 font-semibold">{t('system.groupName')}</h2>
             <Input placeholder={t('system.userGroupName')} required value={form.groupName} onChange={(e) => setForm({ ...form, groupName: e.target.value })}></Input>
         </div>
-        <div className="font-bold mt-12">
-            <p className="text-xl mb-4">{t('system.groupVisibility')}</p>
+        <div className="mt-6">
+            <h2 className="mb-2 font-semibold">{t('system.groupVisibility')}</h2>
             <RadioGroup className="flex flex-wrap gap-6" value={form.visibility}
                 onValueChange={(v: 'public' | 'private') => setForm({ ...form, visibility: v })}>
                 <Label className="flex items-center gap-2 font-normal">
@@ -269,7 +269,7 @@ export default function EditUserGroup({ data, onBeforeChange, onChange }: EditPr
         </div>
 
         </div>
-        <div className="flex shrink-0 items-center justify-center gap-4 border-t bg-background-login py-3">
+        <div className="flex shrink-0 items-center justify-end gap-2 border-t py-3">
             <Button variant="outlined" onClick={() => onChange()} color="default">{t('cancel')}</Button>
             <Button onClick={() => { void handleSave(); }}>{t('save')}</Button>
         </div>

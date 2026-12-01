@@ -20,10 +20,14 @@ vi.mock("@/pages/SystemPage/components/OrgSync", () => ({
   default: () => <div data-testid="org-sync" />,
 }));
 vi.mock("@/pages/SystemPage/components/RolesAndPermissions", () => ({
-  RolesAndPermissions: () => <div data-testid="roles" />,
+  MenuRolesPage: () => <div data-testid="roles" />,
+  ActionLevelsPage: () => <div data-testid="action-levels" />,
+  PermissionModelsPage: () => <div data-testid="permission-models" />,
 }));
 vi.mock("@/pages/SystemPage/theme", () => ({
-  default: () => <div data-testid="theme" />,
+  BrandCustomPage: () => <div data-testid="theme" />,
+  WorkbenchThemePage: () => <div data-testid="workbench-theme" />,
+  AdminThemePage: () => <div data-testid="admin-theme" />,
 }));
 vi.mock("@/pages/SystemPage/components/UserGroup", () => ({
   default: () => <div data-testid="user-group" />,
@@ -124,6 +128,12 @@ const PAGE_ORG_SYNC = "sysIa.page.orgSync";
 const PAGE_SERVICE_ACCOUNT = "sysIa.page.serviceAccount";
 const PAGE_LOGIN = "sysIa.page.login";
 const PAGE_RESOURCE_TIER = "sysIa.page.resourceTier";
+const PAGE_MENU_ROLES = "sysIa.page.menuRoles";
+const PAGE_ACTION_LEVELS = "sysIa.page.actionLevels";
+const PAGE_PERMISSION_MODELS = "sysIa.page.permissionModels";
+const PAGE_BRAND_CUSTOM = "sysIa.page.brandCustom";
+const PAGE_WORKBENCH_THEME = "sysIa.page.workbenchTheme";
+const PAGE_ADMIN_THEME = "sysIa.page.adminTheme";
 const LEGACY = "system.userManagement";
 
 describe("系统设置：顶栏职责域胶囊切换器 + 页内二级页签", () => {
@@ -183,9 +193,36 @@ describe("系统设置：顶栏职责域胶囊切换器 + 页内二级页签", (
     expect(segment(DOMAIN_BRAND)).toBeNull();
 
     renderWithUser({ role: "user", is_department_admin: true, user_id: 3 });
-    // 域里只剩一页时不显示页签行
-    expect(tab(PAGE_ORG)).toBeNull();
+    // 域里只剩一页也照常显示页签行：位置与口径在所有域里一致
+    expect(tab(PAGE_ORG)).toBeInTheDocument();
     expect(screen.getByTestId("org")).toBeInTheDocument();
+  });
+
+  it("角色与权限域：三个视图是三个二级页签，样式与其它域一致；部门管理员只见菜单角色但仍有页签行", () => {
+    const first = renderWithUser({ role: "admin", user_id: 1 }, true, true, "?tab=roles");
+    for (const p of [PAGE_MENU_ROLES, PAGE_ACTION_LEVELS, PAGE_PERMISSION_MODELS]) {
+      expect(tab(p)).toBeInTheDocument();
+    }
+    expect(screen.queryByRole("radio")).toBeNull();
+    first.unmount();
+    renderWithUser({ role: "user", is_department_admin: true, user_id: 3 }, true, true, "?tab=roles");
+    expect(tab(PAGE_MENU_ROLES)).toBeInTheDocument();
+    expect(tab(PAGE_ACTION_LEVELS)).toBeNull();
+    expect(screen.getByTestId("roles")).toBeInTheDocument();
+  });
+
+  it("品牌与外观域：外观的三个子页提升为二级页签，不再嵌套页签", () => {
+    renderWithUser({ role: "admin", user_id: 1 }, true, true, "?tab=brand&section=workbenchTheme");
+    for (const p of [PAGE_BRAND_CUSTOM, PAGE_WORKBENCH_THEME, PAGE_ADMIN_THEME, "sysIa.page.copy"]) {
+      expect(tab(p)).toBeInTheDocument();
+    }
+    expect(screen.getByTestId("workbench-theme")).toBeInTheDocument();
+    expect(screen.getAllByRole("tablist")).toHaveLength(1);
+  });
+
+  it("深链 ?tab=roles&section=actionLevels 直达操作等级页", () => {
+    renderWithUser({ role: "admin", user_id: 1 }, true, true, "?tab=roles&section=actionLevels");
+    expect(screen.getByTestId("action-levels")).toBeInTheDocument();
   });
 
   it("plain user has nothing to manage: no tabs, no legacy user table", () => {
@@ -201,7 +238,7 @@ describe("系统设置：顶栏职责域胶囊切换器 + 页内二级页签", (
   });
 
   it("deep link opens the requested section; a hidden target falls back to the first visible page", () => {
-    const first = renderWithUser({ role: "admin", user_id: 1 }, true, true, "?tab=brand&section=theme");
+    const first = renderWithUser({ role: "admin", user_id: 1 }, true, true, "?tab=brand&section=brandCustom");
     expect(screen.getByTestId("theme")).toBeInTheDocument();
     first.unmount();
     renderWithUser({ role: "user", is_department_admin: true, user_id: 3 }, true, true, "?tab=engine&section=parser");
