@@ -65,6 +65,8 @@ export function useSysDomains() {
     canManageUserGroups: !!user?.can_manage_user_groups,
     openApiManagementEnabled: !!appConfig?.openApiManagementEnabled,
     appRuntimeEnabled: !!appConfig?.appRuntimeEnabled,
+    // /api/v1/env 取回之前这些开关是 undefined，取回后才是布尔值
+    configLoaded: typeof appConfig?.openApiManagementEnabled === "boolean",
   }
   const domains = useMemo(
     () => resolveVisibleDomains(visibility),
@@ -98,6 +100,8 @@ export function useSysNav() {
   // 非法或不可见的目标回落到第一个可见页时，把地址栏也改写掉（同 DshPage），分享出去的链接才是真实落点
   useEffect(() => {
     if (!target || location.pathname !== "/sys") return
+    // 部署开关还没取回来之前，按开关隐藏的页会被误判为"不可见"，这时不能改写地址
+    if (!visibility.configLoaded) return
     if (params.get("tab") === target.domain.key && params.get("section") === target.page.key) return
     const q = new URLSearchParams({ tab: target.domain.key, section: target.page.key })
     if (highlightField) q.set("field", highlightField)

@@ -1,4 +1,5 @@
 import { diagramAssetTargets } from '../config/diagramAssets';
+import { sysIaMockPlugin } from './src/dev/sysMock';
 import { createFrontendProxy, frontendEnvDefinitions, loadFrontendEnv, resolveApiTarget } from '../config/vite';
 import react from "@vitejs/plugin-react";
 import fs from "fs";
@@ -342,6 +343,8 @@ export default defineConfig(({ command, mode }) => {
     },
     plugins: [
       objectBucketGate(target),
+      // 原型专用的开发态假数据，默认启用；SYS_IA_MOCK=0 可关掉，见 src/dev/sysMock.ts
+      sysIaMockPlugin(process.env.SYS_IA_MOCK !== '0'),
       dshContentSafetyStyles(),
       react(),
       svgr(),

@@ -14,6 +14,8 @@ export interface SysVisibility {
   openApiManagementEnabled: boolean
   /** F055：应用托管运行时已部署时才有资源档位可管 */
   appRuntimeEnabled: boolean
+  /** 部署开关是否已取回；未取回前不要根据可见性改写地址栏 */
+  configLoaded?: boolean
 }
 
 export interface SysPageDef {
