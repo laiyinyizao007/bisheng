@@ -4751,55 +4751,55 @@
     "operation": "メモリ操作"
   },
   "sysIa": {
-    "title": "System settings",
-    "nothingVisible": "当前账号没有可管理的系统设置。",
-    "loading": "正在读取配置…",
-    "loadFailed": "配置读取失败",
-    "retry": "重试",
+    "title": "システム設定",
+    "nothingVisible": "このアカウントで管理できるシステム設定はありません。",
+    "loading": "設定を読み込み中…",
+    "loadFailed": "設定の読み込みに失敗しました",
+    "retry": "再試行",
     "domain": {
-      "org": "Organization & members",
-      "roles": "Roles & permissions",
-      "security": "Security & access",
-      "engine": "Capabilities & engines",
-      "brand": "Brand & appearance"
+      "org": "組織とメンバー",
+      "roles": "ロールと権限",
+      "security": "セキュリティとアクセス",
+      "engine": "機能とエンジン",
+      "brand": "ブランドと外観"
     },
     "page": {
-      "organization": "组织与成员",
-      "userGroup": "用户组",
-      "orgSync": "组织同步日志",
-      "guest": "访客与免登录身份",
-      "serviceAccount": "服务账号",
-      "personalToken": "个人令牌",
-      "execution": "执行安全",
-      "parser": "文档解析引擎",
-      "workflow": "工作流与知识库策略",
-      "assistant": "AI 助手与灵思",
-      "copy": "界面文案",
-      "resourceTier": "应用资源档位",
-      "login": "登录与注册",
-      "platform": "平台环境与外部服务",
-      "menuRoles": "菜单角色",
-      "actionLevels": "操作等级",
-      "permissionModels": "权限模板",
-      "brandCustom": "品牌定制",
-      "workbenchTheme": "工作台主题",
-      "adminTheme": "后台主题"
+      "organization": "組織とメンバー",
+      "userGroup": "ユーザーグループ",
+      "orgSync": "組織同期ログ",
+      "guest": "ゲストと匿名 ID",
+      "serviceAccount": "サービスアカウント",
+      "personalToken": "個人トークン",
+      "execution": "実行セキュリティ",
+      "parser": "文書解析エンジン",
+      "workflow": "ワークフローとナレッジポリシー",
+      "assistant": "AI アシスタントと Linsight",
+      "copy": "UI 文言",
+      "resourceTier": "アプリリソース階層",
+      "login": "ログインと登録",
+      "platform": "プラットフォーム環境と外部サービス",
+      "menuRoles": "メニューロール",
+      "actionLevels": "操作レベル",
+      "permissionModels": "権限テンプレート",
+      "brandCustom": "ブランド設定",
+      "workbenchTheme": "ワークベンチテーマ",
+      "adminTheme": "管理画面テーマ"
     },
     "card": {
       "unsaved": "未保存",
-      "saved": "已保存",
-      "saveFailed": "保存失败",
-      "advanced": "高级参数（{{count}} 项）"
+      "saved": "保存済み",
+      "saveFailed": "保存に失敗しました",
+      "advanced": "詳細設定（{{count}} 項目）"
     },
     "search": {
-      "label": "搜索配置项",
-      "placeholder": "搜索配置项",
-      "empty": "没有匹配的配置项"
+      "label": "設定を検索",
+      "placeholder": "設定を検索",
+      "empty": "一致する設定はありません"
     },
     "escape": {
-      "button": "高级：导入 / 导出整份配置",
-      "title": "整份配置文本",
-      "desc": "面向运维的批量修改入口。这里保存的内容与各页表单是同一份配置，关闭后表单会重新读取。"
+      "button": "上級：設定全体のインポート / エクスポート",
+      "title": "設定テキスト全体",
+      "desc": "運用担当者向けの一括編集入口です。各ページのフォームと同じ設定で、閉じるとフォームが再読み込みされます。"
     },
     "secret": {
       "placeholder": "留空表示不修改",
@@ -4997,16 +4997,16 @@
       "temperature": "温度"
     },
     "catalog": {
-      "status": "已发布目录",
-      "release": "版本 #{{id}}",
-      "actions": "{{count}} 个动作",
-      "models": "{{count}} 个模板",
-      "publishFlow": "每次修改先生成草稿，确认影响范围后发布；菜单角色、操作等级、权限模板三页共用同一份目录。"
+      "status": "公開中のカタログ",
+      "release": "リリース #{{id}}",
+      "actions": "{{count}} 件の操作",
+      "models": "{{count}} 件のテンプレート",
+      "publishFlow": "変更はまずドラフトになり、影響範囲を確認してから公開します。メニューロール・操作レベル・権限テンプレートの 3 ページは同じカタログを共有します。"
     },
     "common": {
-      "empty": "暂无数据",
-      "leave": "离开",
-      "unsavedLeave": "当前页有未保存的改动，离开后将丢失，确定离开？"
+      "empty": "データがありません",
+      "leave": "離れる",
+      "unsavedLeave": "このページには未保存の変更があります。破棄して離れますか？"
     }
   }
 }

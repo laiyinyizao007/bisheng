@@ -4807,10 +4807,10 @@
   },
   "sysIa": {
     "title": "System settings",
-    "nothingVisible": "当前账号没有可管理的系统设置。",
-    "loading": "正在读取配置…",
-    "loadFailed": "配置读取失败",
-    "retry": "重试",
+    "nothingVisible": "This account has no system settings to manage.",
+    "loading": "Loading configuration…",
+    "loadFailed": "Failed to load configuration",
+    "retry": "Retry",
     "domain": {
       "org": "Organization & members",
       "roles": "Roles & permissions",
@@ -4819,42 +4819,42 @@
       "brand": "Brand & appearance"
     },
     "page": {
-      "organization": "组织与成员",
-      "userGroup": "用户组",
-      "orgSync": "组织同步日志",
-      "guest": "访客与免登录身份",
-      "serviceAccount": "服务账号",
-      "personalToken": "个人令牌",
-      "execution": "执行安全",
-      "parser": "文档解析引擎",
-      "workflow": "工作流与知识库策略",
-      "assistant": "AI 助手与灵思",
-      "copy": "界面文案",
-      "resourceTier": "应用资源档位",
-      "login": "登录与注册",
-      "platform": "平台环境与外部服务",
-      "menuRoles": "菜单角色",
-      "actionLevels": "操作等级",
-      "permissionModels": "权限模板",
-      "brandCustom": "品牌定制",
-      "workbenchTheme": "工作台主题",
-      "adminTheme": "后台主题"
+      "organization": "Organization & members",
+      "userGroup": "User groups",
+      "orgSync": "Org sync logs",
+      "guest": "Guest & anonymous identity",
+      "serviceAccount": "Service accounts",
+      "personalToken": "Personal tokens",
+      "execution": "Execution safety",
+      "parser": "Document parsing engine",
+      "workflow": "Workflow & knowledge policies",
+      "assistant": "AI assistant & Linsight",
+      "copy": "UI copy",
+      "resourceTier": "App resource tiers",
+      "login": "Login & registration",
+      "platform": "Platform environment & external services",
+      "menuRoles": "Menu roles",
+      "actionLevels": "Action levels",
+      "permissionModels": "Permission templates",
+      "brandCustom": "Brand customization",
+      "workbenchTheme": "Workbench theme",
+      "adminTheme": "Admin theme"
     },
     "card": {
-      "unsaved": "未保存",
-      "saved": "已保存",
-      "saveFailed": "保存失败",
-      "advanced": "高级参数（{{count}} 项）"
+      "unsaved": "Unsaved",
+      "saved": "Saved",
+      "saveFailed": "Save failed",
+      "advanced": "Advanced ({{count}})"
     },
     "search": {
-      "label": "搜索配置项",
-      "placeholder": "搜索配置项",
-      "empty": "没有匹配的配置项"
+      "label": "Search settings",
+      "placeholder": "Search settings",
+      "empty": "No matching setting"
     },
     "escape": {
-      "button": "高级：导入 / 导出整份配置",
-      "title": "整份配置文本",
-      "desc": "面向运维的批量修改入口。这里保存的内容与各页表单是同一份配置，关闭后表单会重新读取。"
+      "button": "Advanced: import / export full config",
+      "title": "Full configuration text",
+      "desc": "Bulk-edit entry for operators. It is the same configuration as the forms on each page; the forms reload after you close this."
     },
     "secret": {
       "placeholder": "留空表示不修改",
@@ -5052,16 +5052,16 @@
       "temperature": "温度"
     },
     "catalog": {
-      "status": "已发布目录",
-      "release": "版本 #{{id}}",
-      "actions": "{{count}} 个动作",
-      "models": "{{count}} 个模板",
-      "publishFlow": "每次修改先生成草稿，确认影响范围后发布；菜单角色、操作等级、权限模板三页共用同一份目录。"
+      "status": "Published catalog",
+      "release": "Release #{{id}}",
+      "actions": "{{count}} actions",
+      "models": "{{count}} templates",
+      "publishFlow": "Each change is drafted first and published after you confirm its impact; Menu roles, Action levels and Permission templates share one catalog."
     },
     "common": {
-      "empty": "暂无数据",
-      "leave": "离开",
-      "unsavedLeave": "当前页有未保存的改动，离开后将丢失，确定离开？"
+      "empty": "No data",
+      "leave": "Leave",
+      "unsavedLeave": "This page has unsaved changes. Leave and discard them?"
     }
   }
 }
