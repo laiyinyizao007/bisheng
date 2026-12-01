@@ -6,7 +6,7 @@
 
 - 已确认规格：[spec.md](./spec.md)，<尚未 ★ 确认，本文档为草案>。
 - 设计复查：<待设计确认；复查后记录 design.md 修订标识及受影响的用例 ID，或写明无需调整>。
-- 目标版本与构建：v3.1.0 / `feat/3.1.0/004-dsh-desktop-memory`（基线 `upstream/release` @ `5afdb461e4`）。尚无构建，填「待实现」。
+- 目标版本与构建：v3.1.0 / `feat/3.1.0-004-dsh-desktop-memory`（基线 `upstream/release` @ `5afdb461e4`）。尚无构建，填「待实现」。
 - 其他依据：F132 记忆底座的既有评测集 `tools/memory_eval/cases/`（44 条用例）与 `features/v3.0.0/132-long-term-memory/` 的验收材料。
 - 代码核对：`upstream/release` @ `5afdb461e4`——`src/backend/bisheng/dsh/api/endpoints/models.py:96`、`:106`；`src/backend/bisheng/dsh/domain/schemas/conversation.py`；`src/backend/bisheng/memory/domain/services/gate.py`、`resident.py`、`guard.py`、`consolidator.py`、`app_switch.py`；`src/backend/bisheng/memory/domain/config.py:22-25`；`src/backend/bisheng/memory/domain/ports.py:15-20`。桌面端侧：`dataelement/bisheng-desktop` @ `V1.4.0-ui`（`24426afc`）——`packages/dsh-desktop-enterprise/work-ui-client.js:513`、`contract.js:19-30`、`desktop/enterprise-service.ts`。
 - 覆盖范围：桌面端「对话」场景的记忆读取、轮次沉淀、开关与降级、跨场景可见性。**不覆盖**助手 / 工作流 / 开放 API 场景，以及桌面端记忆管理界面（本期无此功能）。

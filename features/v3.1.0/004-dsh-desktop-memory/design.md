@@ -4,7 +4,7 @@
 **版本**: v3.1.0
 **最后更新**: 2026-12-01（本文档为骨架初稿，尚未经用户 ★ 确认）
 
-> 基线：`feat/3.1.0/004-dsh-desktop-memory` ← `upstream/release` @ `5afdb461e4`（2026-12-01）。
+> 基线：分支 `feat/3.1.0-004-dsh-desktop-memory` ← `upstream/release` @ `5afdb461e4`（2026-12-01）。分支名与仓库约定 `feat/3.1.0/{NNN}-{name}` 的差异仅因个人 fork 已存在 ref `feat/3.1.0`，GitHub 无法同时存在 `feat/3.1.0` 与 `feat/3.1.0/...`；合入上游前需按约定重命名。
 > 桌面端侧仓库：`dataelement/bisheng-desktop`（毕昇桌面端 / 企业版客户端），基线 `V1.4.0-ui` @ `24426afc`。
 
 ---
@@ -190,3 +190,4 @@
 | 日期 | 改动 | 触发原因 |
 | :--- | :--- | :--- |
 | 2026-12-01 | 初版骨架 | feature 启动 |
+| 2026-12-01 | 分支名改为 `feat/3.1.0-004-dsh-desktop-memory`，文档内基线引用同步更新 | 个人 fork 已存在 ref `feat/3.1.0`，GitHub 不允许同时存在 `feat/3.1.0` 与 `feat/3.1.0/...`；合入上游前按仓库约定重命名 |
