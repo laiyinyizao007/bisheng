@@ -31,6 +31,11 @@ EXPECTED_CODES = {
     26043,
     26044,
     26050,
+    # Qwen Office seamless sign-in exchange.
+    26060,
+    26061,
+    26062,
+    26063,
 }
 
 
