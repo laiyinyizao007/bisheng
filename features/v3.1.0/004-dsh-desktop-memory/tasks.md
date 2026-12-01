@@ -2,7 +2,7 @@
 
 **关联规格**: [spec.md](./spec.md)
 **版本**: v3.1.0
-**分支**: `feat/3.1.0/004-dsh-desktop-memory`（基线 `upstream/release` @ `5afdb461e4`）
+**分支**: `feat/3.1.0-004-dsh-desktop-memory`（基线 `upstream/release` @ `5afdb461e4`；分支名差异原因见 design.md §顶部基线说明）
 
 ---
 
