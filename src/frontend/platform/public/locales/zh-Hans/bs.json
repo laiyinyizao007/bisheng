@@ -5008,7 +5008,8 @@
       "loading": "加载中…",
       "back": "返回",
       "detail": "详情",
-      "total": "共 {{count}} 条"
+      "total": "共 {{count}} 条",
+      "about": "说明"
     },
     "dataLoadFailed": "数据读取失败，请重试。"
   }

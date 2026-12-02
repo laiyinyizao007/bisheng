@@ -14,7 +14,7 @@ PermissionCatalogDraft,
 } from "@/controllers/API/permission";
 import { cn } from "@/utils";
 
-import { useCallback,useEffect,useMemo,useState } from "react";
+import { useCallback,useEffect,useMemo,useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { actionLabel,resourceTypeLabel } from "./actionLabels";
 import { PageToolbar, SaveBar } from "../../shell";
@@ -26,6 +26,8 @@ interface ActionLevelBoardProps {
     changes: PermissionCatalogChange[],
   ) => Promise<PermissionCatalogDraft>
   onReviewImpact: (draft: PermissionCatalogDraft) => void
+  /** Catalog status line from the page, shown in the same tooltip as the board's own explanation. */
+  hint?: ReactNode
 }
 
 type ActionLevelValue = PermissionActionLevel | null
@@ -52,6 +54,7 @@ function levelKey(level: ActionLevelValue): string {
 
 export function ActionLevelBoard({
   actions,
+  hint,
   disabled = false,
   onCreateDraft,
   onReviewImpact,
@@ -185,12 +188,13 @@ export function ActionLevelBoard({
     >
       {/* The second line is the page's whole reason for existing: without it a level is
           just a column number and nobody knows what dragging a card costs. */}
-      <div className="shrink-0 [&>p]:mb-0">
+      <div className="shrink-0">
         <PageToolbar
           hint={(
             <>
-              <span className="block">{t("actionLevel.description")}</span>
-              <span className="mt-1 block max-w-4xl text-xs leading-5 text-muted-foreground/80">{t("actionLevel.descriptionMore")}</span>
+              {hint && <p>{hint}</p>}
+              <p className={hint ? "mt-2" : undefined}>{t("actionLevel.description")}</p>
+              <p className="mt-2">{t("actionLevel.descriptionMore")}</p>
             </>
           )}
         />

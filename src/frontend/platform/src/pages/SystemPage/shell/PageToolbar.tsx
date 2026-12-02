@@ -1,8 +1,9 @@
 import { SearchInput } from "@bisheng/ui"
 import type { ReactNode } from "react"
+import { HintTip } from "./HintTip"
 
 interface Props {
-  /** One-line hint above the toolbar (status, scope, consequences). */
+  /** Explanatory copy (status, scope, consequences); shown behind an info icon, never as a line of text. */
   hint?: ReactNode
   /** Search box on the left; omit for lists that are not searchable. */
   search?: {
@@ -19,14 +20,13 @@ interface Props {
 }
 
 /**
- * Toolbar of list pages: hint line, then search on the left and actions on the right.
+ * Toolbar of list pages: search on the left, actions and the info icon on the right.
  * Tables keep their queries above the data (组件-Table表格.md §5.1).
  */
 export function PageToolbar({ hint, search, filters, actions }: Props) {
-  const hasRow = search || filters || actions
+  const hasRow = search || filters || actions || hint
   return (
     <>
-      {hint && <p className="mb-4 text-sm text-muted-foreground">{hint}</p>}
       {hasRow && (
         <div className="mb-4 flex flex-wrap items-center gap-3">
           {search && (
@@ -39,7 +39,12 @@ export function PageToolbar({ hint, search, filters, actions }: Props) {
             />
           )}
           {filters}
-          {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
+          {(actions || hint) && (
+            <div className="ml-auto flex items-center gap-2">
+              {actions}
+              {hint && <HintTip content={hint} />}
+            </div>
+          )}
         </div>
       )}
     </>

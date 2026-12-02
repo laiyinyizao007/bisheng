@@ -23,11 +23,14 @@ import {
 } from "./roleMenuSelection";
 import { parseRoleQuota } from "./roleQuotaConfig";
 import { RoleQuotaFields } from "./RoleQuotaFields";
+import type { ReactNode } from "react";
 import type { useRolesController } from "./Roles";
 interface RolesViewProps {
   controller: ReturnType<typeof useRolesController>;
+  /** Catalog status and publish flow, shown behind the toolbar's info icon. */
+  hint?: ReactNode;
 }
-export function RolesView({ controller }: RolesViewProps) {
+export function RolesView({ controller, hint }: RolesViewProps) {
   const {
     requestCloseEditDialog,
     t,
@@ -84,6 +87,7 @@ export function RolesView({ controller }: RolesViewProps) {
     <div>
       <div>
         <PageToolbar
+          hint={hint}
           search={{ placeholder: t("system.roleSearchPlaceholder"), onChange: setKeyword }}
           actions={(
             <Button onClick={openCreate}>

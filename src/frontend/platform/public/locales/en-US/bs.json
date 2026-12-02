@@ -5063,7 +5063,8 @@
       "loading": "Loading…",
       "back": "Back",
       "detail": "Details",
-      "total": "{{count}} in total"
+      "total": "{{count}} in total",
+      "about": "About this page"
     },
     "dataLoadFailed": "Failed to load the data. Please retry."
   }

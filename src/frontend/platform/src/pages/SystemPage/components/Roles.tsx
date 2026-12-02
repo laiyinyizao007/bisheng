@@ -18,7 +18,7 @@ import {
 import { showApiError } from "@/controllers/request";
 import { DepartmentTreeNode } from "@/types/api/department";
 import { ROLE } from "@/types/api/user";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   CHILD_DEPENDENTS,
@@ -502,6 +502,6 @@ export function useRolesController() {
     submitRole,
   };
 }
-export default function Roles() {
-  return <RolesView controller={useRolesController()} />;
+export default function Roles({ hint }: { hint?: ReactNode }) {
+  return <RolesView controller={useRolesController()} hint={hint} />;
 }

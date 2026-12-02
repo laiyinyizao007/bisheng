@@ -1,12 +1,15 @@
 import { Button, Tooltip } from "@bisheng/ui"
 import { Outlined } from "bisheng-icons"
 import { useEffect, useRef, useState, type ReactNode } from "react"
+import { HintTip } from "./HintTip"
 
 interface Props {
   /** Pane title, rendered as the section heading. */
   title: string
   /** Icon buttons on the right of the title (new, filters). */
   actions?: ReactNode
+  /** Explanatory copy behind an info icon in the pane header. */
+  hint?: ReactNode
   /** Search box or other control between the title and the list. */
   search?: ReactNode
   /** The list or tree. */
@@ -43,7 +46,7 @@ export function SplitPaneCreateAction({ label, onClick }: CreateActionProps) {
  * Master-detail page: a borderless left pane with a divider, resizable by dragging it,
  * and the detail on the right. The only expression of this shape in the system module.
  */
-export function SplitPane({ title, actions, search, children, content, defaultWidth = 260 }: Props) {
+export function SplitPane({ title, actions, hint, search, children, content, defaultWidth = 260 }: Props) {
   const [width, setWidth] = useState(defaultWidth)
   const resizing = useRef(false)
   const container = useRef<HTMLDivElement | null>(null)
@@ -74,7 +77,12 @@ export function SplitPane({ title, actions, search, children, content, defaultWi
         {/* The pane is a fixed width and English labels run long: let the controls wrap as one group. */}
         <div className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1">
           <h2 className="shrink-0 font-semibold">{title}</h2>
-          {actions && <div className="ml-auto flex shrink-0 items-center gap-2">{actions}</div>}
+          {(actions || hint) && (
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              {hint && <HintTip content={hint} />}
+              {actions}
+            </div>
+          )}
         </div>
         {search}
         {children}

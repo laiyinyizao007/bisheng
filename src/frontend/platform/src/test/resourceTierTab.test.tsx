@@ -85,6 +85,7 @@ describe("ResourceTierTab (F055 AC-45 / AC-47)", () => {
   })
 
   it("lists every tier with spec, status and in-use count, and offers no delete anywhere", async () => {
+    const user = userEvent.setup()
     render(<ResourceTierTab />)
     const standard = await screen.findByTestId("tier-row-standard")
     expect(within(standard).getByText("Standard")).toBeInTheDocument()
@@ -99,7 +100,11 @@ describe("ResourceTierTab (F055 AC-45 / AC-47)", () => {
     // No delete button on any row (AC-47's precondition).
     expect(screen.queryByText("delete")).toBeNull()
     expect(screen.queryByText("hostedApp.tierAdmin.actions.delete")).toBeNull()
-    expect(screen.getByText("hostedApp.tierAdmin.hint")).toBeInTheDocument()
+    // The scope note is explanatory, so it lives behind the info icon (the tooltip opens on hover).
+    const hint = screen.getByRole("button", { name: "sysIa.common.about" })
+    expect(hint).toBeInTheDocument()
+    await user.hover(hint)
+    expect(await screen.findByText("hostedApp.tierAdmin.hint")).toBeInTheDocument()
   })
 
   it("hides the disable button on the default tier and explains why", async () => {

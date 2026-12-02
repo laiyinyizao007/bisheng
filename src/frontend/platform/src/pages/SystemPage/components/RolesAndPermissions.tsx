@@ -52,6 +52,7 @@ function CatalogState({ loading, error, onRetry }: CatalogStateProps) {
 
 interface ModelCatalogPanelProps {
   catalog: PermissionCatalogRelease;
+  hint?: string;
   selectedModelKey: string | null;
   onSelectModel: (modelKey: string) => void;
   onCreateDraft: (changes: PermissionCatalogChange[]) => Promise<PermissionCatalogDraft>;
@@ -73,6 +74,7 @@ const NEW_CUSTOM_MODEL: PermissionCatalogModel = {
 
 function ModelCatalogPanel({
   catalog,
+  hint,
   selectedModelKey,
   onSelectModel,
   onCreateDraft,
@@ -95,6 +97,7 @@ function ModelCatalogPanel({
   return (
     <SplitPane
       title={t("model.list")}
+      hint={hint}
       actions={<SplitPaneCreateAction label={t("model.create")} onClick={() => setCreating(true)} />}
       content={selectedModel ? (
         <ModelEditor
@@ -256,25 +259,21 @@ function usePermissionCatalog() {
 }
 
 /** 已发布目录的概况 + 三页共用的发布说明（同邀请码页的提示行，不画状态条）。 */
-function CatalogStatusLine({ catalog }: { catalog: PermissionCatalogRelease | null }) {
+function useCatalogHint(catalog: PermissionCatalogRelease | null): string {
   const { t } = useTranslation("permission");
-  return (
-    <p className="mb-4 shrink-0 text-sm text-muted-foreground">
-      {catalog
-        ? `${t("bs:sysIa.catalog.status")} · ${t("bs:sysIa.catalog.release", { id: catalog.id })} · ${t("bs:sysIa.catalog.actions", { count: catalog.actions.length })} · ${t("bs:sysIa.catalog.models", { count: catalog.models.length })}。`
-        : null}
-      {t("bs:sysIa.catalog.publishFlow")}
-    </p>
-  );
+  const status = catalog
+    ? `${t("bs:sysIa.catalog.status")} · ${t("bs:sysIa.catalog.release", { id: catalog.id })} · ${t("bs:sysIa.catalog.actions", { count: catalog.actions.length })} · ${t("bs:sysIa.catalog.models", { count: catalog.models.length })}。`
+    : "";
+  return `${status}${t("bs:sysIa.catalog.publishFlow")}`;
 }
 
 /** 菜单角色：所有管理员可见；超管额外看到目录概况 */
 export function MenuRolesPage() {
   const { isPlatformSuperAdmin, catalog } = usePermissionCatalog();
+  const hint = useCatalogHint(catalog);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {isPlatformSuperAdmin && <CatalogStatusLine catalog={catalog} />}
-      <Roles />
+      <Roles hint={isPlatformSuperAdmin ? hint : undefined} />
     </div>
   );
 }
@@ -282,12 +281,12 @@ export function MenuRolesPage() {
 /** 操作等级看板（仅超管） */
 export function ActionLevelsPage() {
   const c = usePermissionCatalog();
+  const hint = useCatalogHint(c.catalog);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <CatalogStatusLine catalog={c.catalog} />
       <CatalogState loading={c.loading} error={c.loadFailed} onRetry={() => void c.loadCatalog()} />
       {!c.loading && !c.loadFailed && c.catalog && (
-        <ActionLevelBoard actions={c.catalog.actions} onCreateDraft={c.handleCreateDraft} onReviewImpact={c.handleReviewImpact} />
+        <ActionLevelBoard actions={c.catalog.actions} hint={hint} onCreateDraft={c.handleCreateDraft} onReviewImpact={c.handleReviewImpact} />
       )}
       {c.impactDialog}
     </div>
@@ -297,12 +296,13 @@ export function ActionLevelsPage() {
 /** 权限模板目录 + 编辑器（仅超管） */
 export function PermissionModelsPage() {
   const c = usePermissionCatalog();
+  const hint = useCatalogHint(c.catalog);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <CatalogStatusLine catalog={c.catalog} />
       <CatalogState loading={c.loading} error={c.loadFailed} onRetry={() => void c.loadCatalog()} />
       {!c.loading && !c.loadFailed && c.catalog && (
         <ModelCatalogPanel
+          hint={hint}
           catalog={c.catalog}
           selectedModelKey={c.selectedModelKey}
           onSelectModel={c.setSelectedModelKey}
