@@ -1,34 +1,24 @@
 // @ts-strict-ignore
 import { Button, toast } from '@bisheng/ui';
-import { EmptyRow, ListPager, LoadFailedAlert, LoadingRow, PageToolbar } from "../shell";
-import { Tag } from "@bisheng/ui";
 import { Outlined } from "bisheng-icons";
 import { useTranslation } from "react-i18next";
-
-
-
-
-import { bsConfirm } from "@/components/bs-ui/alertDialog/useConfirm";
-import {
-ColumnResizeHandle,
-useResizableColumns,
-type ResizableColumnDef,
-} from "@/components/bs-ui/table/useResizableColumns";
-
-import { cname } from "@/components/bs-ui/utils";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { userContext } from "@/contexts/userContext";
-import { deleteUserGroupV2,listUserGroupsV2,UserGroupV2 } from "@/controllers/API/userGroups";
-import { showApiError } from "@/controllers/request";
-import { useContext,useEffect,useMemo,useRef,useState } from "react";
 import {
-Table,
-TableBody,
-TableCell,
-TableHead,
-TableHeader,
-TableRow
-} from "../../../components/bs-ui/table";
-import EditUserGroup from "./EditUserGroup";
+  getUserGroupMembersV2,
+  listUserGroupsV2,
+  removeUserGroupMemberV2,
+  type UserGroupMemberRow,
+  type UserGroupV2,
+} from "@/controllers/API/userGroups";
+import { showApiError } from "@/controllers/request";
+import { bsConfirm } from "@/components/bs-ui/alertDialog/useConfirm";
+import { ListPager, LoadFailedAlert, SplitPane, SplitPaneCreateAction } from "../shell";
+import { AddUserGroupMemberDialog } from "./AddUserGroupMemberDialog";
+import { CreateUserGroupDialog } from "./CreateUserGroupDialog";
+import { UserGroupMemberTable } from "./UserGroupMemberTable";
+import { UserGroupSettingsDialog } from "./UserGroupSettingsDialog";
+import { UserGroupTree } from "./UserGroupTree";
 
 const isGroupCreator = (user: any, ug: UserGroupV2) => {
     const creatorId = Number(ug.create_user)
@@ -54,23 +44,27 @@ export const canEditUserGroup = (user: any, ug: UserGroupV2) => {
     return isGroupCreator(user, ug)
 }
 
+const PAGE_SIZE = 20
+
 export default function UserGroups() {
     const { t } = useTranslation()
     const { user } = useContext(userContext)
-    const [userGroups, setUserGroups] = useState<UserGroupV2[]>([])
-    const [total, setTotal] = useState(0)
+
+    const [groups, setGroups] = useState<UserGroupV2[]>([])
     const [page, setPage] = useState(1)
     const [keyword, setKeyword] = useState("")
-    const [loading, setLoading] = useState(true)
-    /** Load failure: an in-page alert with a retry action, not a toast that disappears */
     const [loadFailed, setLoadFailed] = useState(false)
-    const [userGroup, setUserGroup] = useState<UserGroupV2 | Record<string, never> | null>(null)
-    const tempRef = useRef<UserGroupV2[]>([])
 
-    const PAGE_SIZE = 20
+    const [selectedId, setSelectedId] = useState<number | null>(null)
+    const [members, setMembers] = useState<UserGroupMemberRow[]>([])
+    const [memberTotal, setMemberTotal] = useState(0)
+    const [memberPage, setMemberPage] = useState(1)
+    const [membersLoading, setMembersLoading] = useState(false)
+    const [addMemberOpen, setAddMemberOpen] = useState(false)
+    const [settingsOpen, setSettingsOpen] = useState(false)
+    const [createOpen, setCreateOpen] = useState(false)
 
-    const loadData = async (nextPage = page, nextKeyword = keyword) => {
-        setLoading(true)
+    const loadData = useCallback(async (nextPage = page, nextKeyword = keyword) => {
         try {
             const res = await listUserGroupsV2({
                 page: nextPage,
@@ -78,160 +72,181 @@ export default function UserGroups() {
                 keyword: nextKeyword || undefined,
             })
             const records = res?.data ?? []
-            setUserGroups(records)
-            tempRef.current = records
-            setTotal(res?.total ?? records.length)
+            setGroups(records)
             setPage(nextPage)
             setLoadFailed(false)
         } catch (error) {
             showApiError(error)
             setLoadFailed(true)
         } finally {
-            setLoading(false)
+            // 列表读取失败由 loadFailed 的页内警示承载
         }
-    }
+    }, [keyword, page])
 
-    const handleSearch = (word: string) => {
-        setKeyword(word)
-        void loadData(1, word)
-    }
-    const handleDelete = (ug: UserGroupV2) => {
-        bsConfirm({
-            title: t("prompt"),
-            desc: t('system.deleteGroup', { name: ug.group_name }),
-            okTxt: t('delete'),
-            onOk: async (next) => {
-                    await deleteUserGroupV2(ug.id).then(() => loadData())
-                    toast.show({ type: "success", message: String(t("deleteSuccess") ?? '') })
-                    next()
-            },
-        })
-    }
-
-    const checkSameName = (name: string) => {
-        return (userGroups.find(ug =>
-            ug.group_name === name && ug.id !== (userGroup as UserGroupV2)?.id))
-    }
-    const handleChange = async (flag: boolean) => {
-        if (flag) {
-            await loadData()
+    const loadMembers = useCallback(async (groupId: number, nextPage = 1) => {
+        setMembersLoading(true)
+        try {
+            const res = await getUserGroupMembersV2(groupId, { page: nextPage, limit: PAGE_SIZE })
+            setMembers(res?.data ?? [])
+            setMemberTotal(res?.total ?? 0)
+            setMemberPage(nextPage)
+        } catch (error) {
+            showApiError(error)
+        } finally {
+            setMembersLoading(false)
         }
-        setUserGroup(null)
-    }
+    }, [])
 
     useEffect(() => {
-        void loadData()
-    }, [])
+        void loadData(1, keyword)
+    }, [keyword])
 
-    const groupTableCols = useMemo((): ResizableColumnDef[] => {
-        return [
-            { defaultWidth: 200, minWidth: 140 },
-            { defaultWidth: 220, minWidth: 120 },
-            { defaultWidth: 160, minWidth: 130 },
-            { defaultWidth: 120, minWidth: 88 },
-            { defaultWidth: 150, minWidth: 110 },
-        ]
-    }, [])
-    const ugRc = useResizableColumns(groupTableCols)
-    const ugLast = groupTableCols.length - 1
+    const selected = useMemo(
+        () => groups.find((ug) => ug.id === selectedId) ?? null,
+        [groups, selectedId],
+    )
 
-    if (userGroup !== null) return <EditUserGroup
-        key={(userGroup as UserGroupV2).id ?? 'new'}
-        data={userGroup}
-        onBeforeChange={checkSameName}
-        onChange={handleChange}
-    />
+    // 选中一个组才拉它的成员；换组时回到第一页。
+    useEffect(() => {
+        if (selectedId == null) {
+            setMembers([])
+            setMemberTotal(0)
+            return
+        }
+        void loadMembers(selectedId, 1)
+    }, [selectedId, loadMembers])
 
-    const displayCreator = (ug: UserGroupV2) => {
-        const name = ug.create_user_name?.trim()
-        if (name) return name
-        const fromList = ug.group_admins?.map((a) => a.user_name).filter(Boolean).join(", ")
-        if (fromList) return fromList
-        return ug.create_user != null ? String(ug.create_user) : "—"
+    const handleSelect = (group: UserGroupV2) => {
+        setSelectedId(group.id)
+        setMemberPage(1)
     }
 
-    return <div>
-        <div>
-            <PageToolbar
-                search={{ placeholder: t('system.groupName'), onChange: handleSearch }}
-                actions={(
-                    <Button disabled={loading} onClick={() => setUserGroup({})}>
-                        <Outlined.Plus className="mr-1 size-4" />
-                        {t('create')}
-                    </Button>
-                )}
-            />
+    const handleRemoveMember = useCallback((group: UserGroupV2, member: UserGroupMemberRow) => {
+        bsConfirm({
+            variant: "destructive",
+            desc: String(t("system.groupMemberRemoveConfirm", { name: member.user_name }) ?? ""),
+            okTxt: String(t("system.removeFromGroup") ?? ""),
+            onOk: async (next) => {
+                try {
+                    await removeUserGroupMemberV2(group.id, member.user_id)
+                    toast.show({ type: "success", message: String(t("system.groupMemberRemoved") ?? '') })
+                    void loadMembers(group.id, memberPage)
+                    void loadData(page, keyword)
+                } catch (error) {
+                    showApiError(error)
+                } finally {
+                    next()
+                }
+            },
+        })
+    }, [loadData, loadMembers, memberPage, page, keyword, t])
+
+    const treePane = (
+        <div className="flex min-h-0 flex-1 flex-col">
             {loadFailed && <LoadFailedAlert onRetry={() => void loadData()} />}
-            <div>
-                <Table
-                    noScroll
-                    className="!w-auto min-w-full"
-                    style={{ tableLayout: "fixed", width: ugRc.totalWidth }}
-                >
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead {...ugRc.getThProps(0)}>
-                                {t('system.groupName')}
-                                <ColumnResizeHandle columnIndex={0} lastColumn={0 === ugLast} startResize={ugRc.startResize} />
-                            </TableHead>
-                            <TableHead {...ugRc.getThProps(1)}>
-                                {t('system.groupCreator')}
-                                <ColumnResizeHandle columnIndex={1} lastColumn={1 === ugLast} startResize={ugRc.startResize} />
-                            </TableHead>
-                            <TableHead {...ugRc.getThProps(2)}>
-                                {t('system.changeTime')}
-                                <ColumnResizeHandle
-                                    columnIndex={2}
-                                    lastColumn={2 === ugLast}
-                                    startResize={ugRc.startResize}
-                                />
-                            </TableHead>
-                            <TableHead {...ugRc.getThProps(3)}>
-                                {t('system.groupVisibility')}
-                                <ColumnResizeHandle
-                                    columnIndex={3}
-                                    lastColumn={3 === ugLast}
-                                    startResize={ugRc.startResize}
-                                />
-                            </TableHead>
-                            <TableHead
-                                style={ugRc.getThProps(4).style}
-                                className={cname(ugRc.getThProps(4).className, "text-right")}
-                            >
-                                {t('operations')}
-                            </TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {userGroups.map((ug) => (
-                            <TableRow key={ug.id}>
-                                <TableCell {...ugRc.getTdProps(0)} className="font-medium">{ug.group_name}</TableCell>
-                                <TableCell {...ugRc.getTdProps(1)} className="break-all">{displayCreator(ug)}</TableCell>
-                                <TableCell {...ugRc.getTdProps(2)}>
-                                    {(ug.update_time || "").replace("T", " ")}
-                                </TableCell>
-                                <TableCell {...ugRc.getTdProps(3)}>
-                                    <Tag size="small" color="default">
-                                        {ug.visibility === 'private' ? t('system.visibilityPrivate') : t('system.visibilityPublic')}
-                                    </Tag>
-                                </TableCell>
-                                <TableCell
-                                    {...ugRc.getTdProps(4)}
-                                    className="whitespace-nowrap text-right"
-                                >
-                                    <div className="flex justify-end gap-2">
-                                        <Button size="small" variant="link" disabled={loading || !canEditUserGroup(user, ug)} onClick={() => setUserGroup({ ...ug })}>{t('edit')}</Button>
-                                        <Button size="small" variant="link" color="danger" disabled={loading || !canDeleteUserGroup(user, ug)} onClick={() => handleDelete(ug)}>{t('delete')}</Button>
-                                    </div>
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                        {loading && !userGroups.length && <LoadingRow colSpan={5} />}
-                        {!loading && !userGroups.length && <EmptyRow colSpan={5} />}
-                    </TableBody>
-                </Table>
-            </div>
+            <UserGroupTree
+                groups={groups}
+                selectedId={selectedId}
+                keyword={keyword}
+                onKeywordChange={setKeyword}
+                onSelect={handleSelect}
+                emptyText={t("system.groupListEmpty")}
+            />
         </div>
-        <ListPager current={page} pageSize={PAGE_SIZE} total={total} disabled={loading} onChange={(nextPage) => { if (!loading) void loadData(nextPage) }} />
-    </div>
+    )
+
+    const content = selected ? (
+        <div className="flex min-h-0 flex-1 flex-col">
+            <div className="mb-4 flex shrink-0 flex-wrap items-center gap-3">
+                <h2 className="truncate font-semibold">{selected.group_name}</h2>
+                {selected.visibility === "private" && (
+                    <span className="text-sm text-muted-foreground">{t("system.visibilityPrivate")}</span>
+                )}
+                <div className="ml-auto flex items-center gap-2">
+                    <Button
+                        variant="outlined"
+                        color="default"
+                        disabled={!canEditUserGroup(user, selected)}
+                        onClick={() => setSettingsOpen(true)}
+                    >
+                        {t("system.groupSettings")}
+                    </Button>
+                    <Button onClick={() => setAddMemberOpen(true)}>
+                        <Outlined.Plus aria-hidden="true" className="mr-1 size-4" />
+                        {t("system.addGroupMember")}
+                    </Button>
+                </div>
+            </div>
+            {membersLoading && members.length === 0 ? (
+                <UserGroupMemberTable members={[]} loading />
+            ) : (
+                <UserGroupMemberTable
+                    members={members}
+                    loading={membersLoading}
+                    onRemove={(member) => handleRemoveMember(selected, member)}
+                />
+            )}
+            <ListPager
+                current={memberPage}
+                pageSize={PAGE_SIZE}
+                total={memberTotal}
+                disabled={membersLoading}
+                onChange={(nextPage) => void loadMembers(selected.id, nextPage)}
+            />
+        </div>
+    ) : (
+        <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+            {t("system.selectGroup")}
+        </div>
+    )
+
+    return (
+        <div className="flex h-full min-h-0 flex-1 flex-col">
+            <SplitPane
+                title={t("system.userGroupList")}
+                actions={(
+                    <SplitPaneCreateAction
+                        label={t("system.createUserGroup")}
+                        onClick={() => setCreateOpen(true)}
+                    />
+                )}
+                content={content}
+            >
+                {treePane}
+            </SplitPane>
+            {createOpen && (
+                <CreateUserGroupDialog
+                    onCreated={(created) => {
+                        setGroups((current) => [created, ...current])
+                        setSelectedId(created.id)
+                    }}
+                    onClose={() => setCreateOpen(false)}
+                />
+            )}
+            {addMemberOpen && selected && (
+                <AddUserGroupMemberDialog
+                    groupId={selected.id}
+                    onAdded={() => {
+                        setAddMemberOpen(false)
+                        void loadMembers(selected.id, 1)
+                        void loadData(page, keyword)
+                    }}
+                    onClose={() => setAddMemberOpen(false)}
+                />
+            )}
+            {settingsOpen && selected && (
+                <UserGroupSettingsDialog
+                    group={selected}
+                    onSaved={(updated) => {
+                        setGroups((current) => current.map((ug) => (ug.id === updated.id ? updated : ug)))
+                    }}
+                    onDeleted={() => {
+                        setSelectedId(null)
+                        void loadData()
+                    }}
+                    onClose={() => setSettingsOpen(false)}
+                />
+            )}
+        </div>
+    )
 }

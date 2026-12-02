@@ -633,7 +633,22 @@
     "roleRequired": "至少选择一个角色",
     "userCreationSuccess": "创建用户成功！已复制用户名和初始密码到剪贴板",
     "createUserGroup": "新建用户组",
-    "editUserGroup": "编辑用户组"
+    "editUserGroup": "编辑用户组",
+    "groupMemberCount": "{{count}} 人",
+    "addGroupMember": "添加成员",
+    "groupMembersAdded": "成员已添加",
+    "groupSettings": "用户组设置",
+    "groupNameLabel": "用户组名称",
+    "groupVisibilityLabel": "可见性",
+    "groupCreatorLabel": "创建者",
+    "groupDeleteFailed": "删除用户组失败",
+    "groupSettingsSaved": "用户组已保存",
+    "groupSettingsSaveFailed": "保存用户组失败",
+    "groupMemberRemoveFailed": "移出成员失败",
+    "groupMembersEmpty": "暂无成员",
+    "groupListEmpty": "暂无用户组",
+    "groupMemberRemoved": "成员已移出",
+    "groupMemberRemoveConfirm": "确定把「{{name}}」移出该用户组？移出后，该成员通过本组获得的资源权限一并失效。"
   },
   "skills": {
     "createNew": "新建技能",

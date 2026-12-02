@@ -633,7 +633,22 @@
     "userCreationSuccess": "User created successfully! Username and initial password have been copied to clipboard",
     "relationModelNameExists": "This relation model name already exists",
     "createUserGroup": "New user group",
-    "editUserGroup": "Edit user group"
+    "editUserGroup": "Edit user group",
+    "groupMemberCount": "{{count}}",
+    "addGroupMember": "Add member",
+    "groupMembersAdded": "Members added",
+    "groupSettings": "User group settings",
+    "groupNameLabel": "User group name",
+    "groupVisibilityLabel": "Visibility",
+    "groupCreatorLabel": "Creator",
+    "groupDeleteFailed": "Failed to delete the user group",
+    "groupSettingsSaved": "User group saved",
+    "groupSettingsSaveFailed": "Failed to save the user group",
+    "groupMemberRemoveFailed": "Failed to remove the member",
+    "groupMembersEmpty": "No members",
+    "groupListEmpty": "No user groups",
+    "groupMemberRemoved": "Member removed",
+    "groupMemberRemoveConfirm": "Remove \"{{name}}\" from this user group? The resource permissions the member gained through this group are revoked."
   },
   "skills": {
     "createNew": "Create New Skill",
