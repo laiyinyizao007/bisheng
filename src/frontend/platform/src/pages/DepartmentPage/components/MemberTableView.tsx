@@ -2,9 +2,6 @@ import { LoadingState } from "@/components/bs-icons/loading/LoadingState";
 import {
   Button,
   Checkbox,
-  Dropdown,
-  DropdownItem,
-  Pagination,
   Select,
   Switch,
   Tag,
@@ -14,7 +11,7 @@ import {
 } from "@bisheng/ui";
 import { Outlined } from 'bisheng-icons';
 import { copyText } from '@/utils';
-import { usePaginationLocale } from "@/hooks/usePaginationLocale";
+import { ListPager } from "@/pages/SystemPage/shell";
 import { departmentDisplayName } from "@/components/bs-comp/department/departmentDisplayName";
 import { useSelectLabels } from "@/components/bs-comp/formFields/useSelectLabels";
 import {
@@ -73,7 +70,6 @@ export function MemberTableView({ controller }: MemberTableViewProps) {
     handleEditSaved,
     toolbarActions,
   } = controller;
-  const paginationLocale = usePaginationLocale();
   const selectLabels = useSelectLabels();
   const isArchivedMember = (member: DepartmentMember) =>
     isArchived || member.department?.status === "archived";
@@ -86,10 +82,10 @@ export function MemberTableView({ controller }: MemberTableViewProps) {
     <div className="flex h-full min-h-0 min-w-0 flex-col">
       <div className="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h3 className="text-base font-semibold">
+          <h2 className="font-semibold">
             {deptName}
             {isArchived && t("bs:department.archivedTag")}
-          </h3>
+          </h2>
           <Checkbox
             checked={directOnly}
             onCheckedChange={(checked) => onDirectOnlyChange?.(checked === true)}
@@ -139,6 +135,7 @@ export function MemberTableView({ controller }: MemberTableViewProps) {
         <div className="flex-1" />
         {toolbarActions}
         <Button disabled={isArchived} onClick={() => setAddOpen(true)}>
+          <Outlined.Plus aria-hidden="true" className="mr-1 size-4" />
           {t("bs:organization.addMember")}
         </Button>
       </div>
@@ -330,29 +327,17 @@ export function MemberTableView({ controller }: MemberTableViewProps) {
                         }
                       />
                     </TableCell>
-                    <TableCell className="w-[1%] whitespace-nowrap">
-                      <Dropdown
-                        align="end"
-                        menu={
-                          <>
-                            <DropdownItem disabled={!canEditMember(m)} onSelect={() => handleEditUser(m)}>
-                              {t("edit")}
-                            </DropdownItem>
-                            {canResetPassword && (
-                              <DropdownItem
-                                disabled={isArchivedMember(m)}
-                                onSelect={() => userPwdModalRef.current?.open(m.user_id)}
-                              >
-                                {t("system.resetPwd")}
-                              </DropdownItem>
-                            )}
-                          </>
-                        }
-                      >
-                        <Button type="button" color="default" variant="text" iconOnly aria-label={`${t("more")} ${m.user_name}`}>
-                          <Outlined.More aria-hidden />
+                    <TableCell className="w-[1%] whitespace-nowrap text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button type="button" size="small" variant="link" disabled={!canEditMember(m)} onClick={() => handleEditUser(m)}>
+                          {t("edit")}
                         </Button>
-                      </Dropdown>
+                        {canResetPassword && (
+                          <Button type="button" size="small" variant="link" disabled={isArchivedMember(m)} onClick={() => userPwdModalRef.current?.open(m.user_id)}>
+                            {t("system.resetPwd")}
+                          </Button>
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))
@@ -360,17 +345,8 @@ export function MemberTableView({ controller }: MemberTableViewProps) {
             </TableBody>
           </Table>
         </SharedTooltipProvider>
-      <div className="mt-4 flex min-h-8 shrink-0 justify-end">
-        {!loading && (
-          <Pagination
-            locale={paginationLocale}
-            current={page}
-            pageSize={20}
-            total={total}
-            showTotal
-            onChange={handlePageChange}
-          />
-        )}
+      <div className="shrink-0">
+        <ListPager current={page} pageSize={20} total={total} disabled={loading} onChange={handlePageChange} />
       </div>
       {addOpen && !isArchived && (
         <CreateLocalMemberDialog

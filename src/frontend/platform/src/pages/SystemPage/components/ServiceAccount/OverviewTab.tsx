@@ -266,7 +266,8 @@ export function OverviewTab({
         </Field>
       </div>
 
-      <div className="flex flex-wrap gap-3">
+      {/* Page-level action row: primary first, bottom left (组件-Button按钮.md §5). */}
+      <div className="mt-4 flex flex-wrap items-center gap-2">
         {editing ? (
           <>
             <Button disabled={((String((name) ?? '').length > 128) || (String((description) ?? '').length > 512)) || (loading !== null || !name.trim() || owner.length !== 1)} onClick={handleSave} loading={loading === "save"}>
@@ -279,7 +280,7 @@ export function OverviewTab({
           </>
         ) : (
           <>
-            <Button variant="outlined" disabled={loading !== null} onClick={startEdit} color="default">
+            <Button disabled={loading !== null} onClick={startEdit}>
               {t("edit")}
             </Button>
             <Button variant="outlined" disabled={loading !== null} onClick={handleToggle} color="default" loading={loading === "toggle"}>
@@ -290,7 +291,7 @@ export function OverviewTab({
                   : "openApiManagement.actions.enable",
               )}
             </Button>
-            <Button variant="solid" disabled={loading !== null} onClick={handleUiRequest(handleDelete)} color="danger" loading={loading === "delete"}>
+            <Button variant="outlined" disabled={loading !== null} onClick={handleUiRequest(handleDelete)} color="danger" loading={loading === "delete"}>
 
               {t("delete")}
             </Button>

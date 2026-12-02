@@ -1,5 +1,5 @@
-import { LoadingState } from "@/components/bs-icons/loading/LoadingState";
-import { Alert, Button, Pagination } from '@bisheng/ui';
+import { Button } from '@bisheng/ui';
+import { EmptyRow, ListPager, LoadFailedAlert, LoadingRow } from "../../shell";
 import { Tag } from "@bisheng/ui";
 
 
@@ -15,7 +15,6 @@ import { listGatewayOrgSyncLogsApi } from "@/controllers/API/orgSync";
 import { showApiError } from "@/controllers/request";
 import { OrgSyncLog } from "@/types/api/orgSync";
 import { formatIsoDateTime } from "@/util/utils";
-import { usePaginationLocale } from "@/hooks/usePaginationLocale";
 import { useCallback,useEffect,useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GatewayLogDetailDialog } from "./GatewayLogDetailDialog";
@@ -41,7 +40,6 @@ function hasErrorDetails(log: OrgSyncLog): boolean {
 
 export default function OrgSync() {
   const { t } = useTranslation("orgSync")
-  const paginationLocale = usePaginationLocale()
 
   // Page-local server data — fetched here per C7 (stores must not call HTTP).
   const [gatewayLogs, setGatewayLogs] = useState<OrgSyncLog[]>([])
@@ -72,15 +70,7 @@ export default function OrgSync() {
 
   return (
     <div>
-      {loadFailed && (
-        <Alert
-          type="error"
-          className="mb-4"
-          live
-          description={t("loadFailed")}
-          actions={[{ label: t("retry"), onClick: () => void fetchGatewayLogs(page) }]}
-        />
-      )}
+      {loadFailed && <LoadFailedAlert text={t("loadFailed")} onRetry={() => void fetchGatewayLogs(page)} />}
       <div>
         <Table>
           <TableHeader>
@@ -95,17 +85,9 @@ export default function OrgSync() {
           </TableHeader>
           <TableBody>
             {loading && gatewayLogs.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="text-center text-muted-foreground">
-                  <LoadingState label={t("loading")} />
-                </TableCell>
-              </TableRow>
+              <LoadingRow colSpan={6} />
             ) : gatewayLogs.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={6} className="text-center text-muted-foreground">
-                  {t("emptyHint")}
-                </TableCell>
-              </TableRow>
+              <EmptyRow colSpan={6} text={t("emptyHint")} />
             ) : (
               gatewayLogs.map((log) => (
                 <TableRow key={log.id}>
@@ -144,16 +126,7 @@ export default function OrgSync() {
         </Table>
       </div>
 
-      <Pagination
-        className="mt-4 justify-end"
-        locale={paginationLocale}
-        current={page}
-        pageSize={PAGE_SIZE}
-        total={gatewayTotal}
-        showTotal
-        disabled={loading}
-        onChange={(nextPage) => void fetchGatewayLogs(nextPage)}
-      />
+      <ListPager current={page} pageSize={PAGE_SIZE} total={gatewayTotal} disabled={loading} onChange={(nextPage) => void fetchGatewayLogs(nextPage)} />
 
       <GatewayLogDetailDialog log={detailLog} onClose={() => setDetailLog(null)} />
     </div>

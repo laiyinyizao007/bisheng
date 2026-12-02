@@ -78,7 +78,7 @@ async function openAccountDetail(item: ServiceAccountItem) {
       <ServiceAccount />
     </userContext.Provider>,
   )
-  await user.click(await screen.findByRole("button", { name: "integration" }))
+  await user.click(await screen.findByRole("button", { name: "sysIa.common.detail" }))
   return user
 }
 

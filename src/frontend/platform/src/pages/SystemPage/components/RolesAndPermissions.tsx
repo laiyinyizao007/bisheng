@@ -1,5 +1,5 @@
 import { LoadingState } from "@/components/bs-icons/loading/LoadingState";
-import { Button, toast } from '@bisheng/ui';
+import { toast } from '@bisheng/ui';
 
 
 import { userContext } from "@/contexts/userContext";
@@ -13,8 +13,9 @@ import {
   type PermissionCatalogRelease,
   type PublishPermissionCatalogDraftRequest,
 } from "@/controllers/API/permission";
-import { Alert } from "@bisheng/ui";
+import { Alert, TreeNavigation, TreeNavigationList, TreeNavigationNode } from "@bisheng/ui";
 import { Outlined } from "bisheng-icons";
+import { SplitPane, SplitPaneCreateAction } from "../shell";
 
 import { useCallback, useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -88,48 +89,14 @@ function ModelCatalogPanel({
     setCreating(false);
   }, [catalog.id]);
 
-  return (
-    <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
-      <aside aria-label={t("model.list")} className="flex min-h-0 flex-col rounded-md border bg-muted/20 p-3">
-        <div className="flex items-center justify-between gap-2 px-2 pb-3">
-          <h2 className="font-semibold">{t("model.list")}</h2>
-          <Button type="button" variant="outlined" aria-pressed={creating} onClick={() => setCreating(true)} color="default">
-            <Outlined.Plus aria-hidden="true" className="mr-1 size-4" />
-            {t("model.create")}
-          </Button>
-        </div>
-        {/* The list scrolls on its own so the editor beside it keeps its own scrollbar. */}
-        <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
-          {catalog.models.map((model: PermissionCatalogModel) => (
-            <button
-              key={model.key}
-              type="button"
-              aria-pressed={!creating && selectedModel?.key === model.key}
-              onClick={() => {
-                setCreating(false);
-                onSelectModel(model.key);
-              }}
-              // Two lines of text in a fixed-height row sat against the top edge;
-              // centre them so the selected block reads as one item.
-              className="flex min-h-[52px] flex-col justify-center rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-muted aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-            >
-              <span className="block truncate font-medium">{model.name}</span>
-              {/* The row used to repeat only "standard / custom". What the author
-                  actually looks for is the tier and whether it is switched on. */}
-              <span className="block truncate text-xs opacity-70">
-                {t(`model.kind.${model.kind.toLowerCase()}`)}
-                {" · "}
-                {model.derived_level === null
-                  ? t("actionLevel.unassigned")
-                  : t("actionLevel.level", { level: model.derived_level })}
-                {!model.active && ` · ${t("model.inactive")}`}
-              </span>
-            </button>
-          ))}
-        </div>
-      </aside>
+  const levelText = (model: PermissionCatalogModel) =>
+    model.derived_level === null ? t("actionLevel.unassigned") : t("actionLevel.level", { level: model.derived_level });
 
-      {selectedModel ? (
+  return (
+    <SplitPane
+      title={t("model.list")}
+      actions={<SplitPaneCreateAction label={t("model.create")} onClick={() => setCreating(true)} />}
+      content={selectedModel ? (
         <ModelEditor
           model={selectedModel}
           actions={catalog.actions}
@@ -140,11 +107,35 @@ function ModelCatalogPanel({
           onReviewImpact={onReviewImpact}
         />
       ) : (
-        <p className="min-h-0 rounded-md border border-dashed p-8 text-center text-sm text-muted-foreground">
+        <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
           {t("model.empty")}
-        </p>
+        </div>
       )}
-    </div>
+    >
+      {/* Same navigation rows as the department tree, so the selected template reads the same way. */}
+      <TreeNavigation aria-label={t("model.list")} size="medium" className="min-h-0 flex-1">
+        <TreeNavigationList>
+          {catalog.models.map((model: PermissionCatalogModel) => (
+            <TreeNavigationNode
+              key={model.key}
+              name={model.name}
+              icon={<Outlined.Setting aria-hidden />}
+              hideLeafArrow
+              current={!creating && selectedModel?.key === model.key}
+              marker={(
+                <span className="ml-2 text-xs text-muted-foreground">
+                  {t(`model.kind.${model.kind.toLowerCase()}`)} · {levelText(model)}{!model.active && ` · ${t("model.inactive")}`}
+                </span>
+              )}
+              onSelect={() => {
+                setCreating(false);
+                onSelectModel(model.key);
+              }}
+            />
+          ))}
+        </TreeNavigationList>
+      </TreeNavigation>
+    </SplitPane>
   );
 }
 

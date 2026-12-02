@@ -43,7 +43,7 @@ export default function Example(params) {
     const fruitOptions = ['apple', 'banana', 'blueberry', 'grapes', 'pineapple']
         .map((fruit) => ({ value: fruit, label: t(`example.${fruit}`), group: t('example.fruits') }));
 
-    return <div className="h-[calc(100vh-220px-var(--license-banner-h,0px))] overflow-y-auto py-10 pl-2 pr-10">
+    return <div className="max-h-[70vh] overflow-y-auto py-4 pl-2 pr-4">
         <Label className="mt-10">{t('example.buttons')}</Label>
         <div className="flex gap-2 mb-6">
             <Button variant="solid" color="primary">{t('example.button')}</Button>

@@ -1,6 +1,6 @@
-import { LoadingState } from "@/components/bs-icons/loading/LoadingState";
+import { EmptyRow, LoadFailedAlert, LoadingRow, PageToolbar } from "../shell";
 import { bsConfirm } from "@/components/bs-ui/alertDialog/useConfirm"
-import { Alert, Tag, toast } from "@bisheng/ui"
+import { Tag, toast } from "@bisheng/ui"
 import { Button } from "@bisheng/ui"
 import { Input, Textarea } from "@bisheng/ui"
 import {
@@ -283,21 +283,8 @@ export function ResourceTierTab() {
 
   return (
     <div>
-      <p className="mb-4 text-sm text-muted-foreground">{t("hostedApp.tierAdmin.hint")}</p>
-      {loadFailed && (
-        <Alert
-          type="error"
-          className="mb-4"
-          live
-          description={t("sysIa.dataLoadFailed")}
-          actions={[{ label: t("sysIa.retry"), onClick: () => void load() }]}
-        />
-      )}
-      {loading && rows.length === 0 ? (
-        <LoadingState label={t("hostedApp.tierAdmin.loading")} className="flex items-center gap-2 py-8 text-sm text-muted-foreground" />
-      ) : rows.length === 0 ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">{t("hostedApp.tierAdmin.empty")}</p>
-      ) : (
+      <PageToolbar hint={t("hostedApp.tierAdmin.hint")} />
+      {loadFailed && <LoadFailedAlert onRetry={() => void load()} />}
         <Table>
           <TableHeader>
             <TableRow>
@@ -310,9 +297,16 @@ export function ResourceTierTab() {
               <TableHead className="text-right">{t("operations")}</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>{rows.map(renderRow)}</TableBody>
+          <TableBody>
+            {loading && rows.length === 0 ? (
+              <LoadingRow colSpan={7} />
+            ) : rows.length === 0 ? (
+              <EmptyRow colSpan={7} text={t("hostedApp.tierAdmin.empty")} />
+            ) : (
+              rows.map(renderRow)
+            )}
+          </TableBody>
         </Table>
-      )}
     </div>
   )
 }

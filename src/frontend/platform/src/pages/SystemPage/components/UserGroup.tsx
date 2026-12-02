@@ -1,6 +1,6 @@
 // @ts-strict-ignore
-import { LoadingState } from "@/components/bs-icons/loading/LoadingState";
-import { Alert, Pagination, Button, SearchInput, toast } from '@bisheng/ui';
+import { Button, toast } from '@bisheng/ui';
+import { EmptyRow, ListPager, LoadFailedAlert, LoadingRow, PageToolbar } from "../shell";
 import { Tag } from "@bisheng/ui";
 import { Outlined } from "bisheng-icons";
 import { useTranslation } from "react-i18next";
@@ -9,7 +9,6 @@ import { useTranslation } from "react-i18next";
 
 
 import { bsConfirm } from "@/components/bs-ui/alertDialog/useConfirm";
-import { usePaginationLocale } from "@/hooks/usePaginationLocale";
 import {
 ColumnResizeHandle,
 useResizableColumns,
@@ -25,7 +24,6 @@ import {
 Table,
 TableBody,
 TableCell,
-TableFooter,
 TableHead,
 TableHeader,
 TableRow
@@ -58,7 +56,6 @@ export const canEditUserGroup = (user: any, ug: UserGroupV2) => {
 
 export default function UserGroups() {
     const { t } = useTranslation()
-    const paginationLocale = usePaginationLocale();
     const { user } = useContext(userContext)
     const [userGroups, setUserGroups] = useState<UserGroupV2[]>([])
     const [total, setTotal] = useState(0)
@@ -94,8 +91,7 @@ export default function UserGroups() {
         }
     }
 
-    const handleSearch = (e) => {
-        const word = e.target.value
+    const handleSearch = (word: string) => {
         setKeyword(word)
         void loadData(1, word)
     }
@@ -156,25 +152,17 @@ export default function UserGroups() {
 
     return <div>
         <div>
-            <div className="mb-4 flex items-center justify-between gap-3">
-                <div className="w-64">
-                    <SearchInput placeholder={t('system.groupName')} onChange={handleSearch}></SearchInput>
-                </div>
-                <Button disabled={loading} onClick={() => setUserGroup({})}>
-                    <Outlined.Plus className="mr-1 size-4" />
-                    {t('create')}
-                </Button>
-            </div>
-            {loadFailed && (
-                <Alert
-                    type="error"
-                    className="mb-4"
-                    live
-                    description={t("sysIa.dataLoadFailed")}
-                    actions={[{ label: t("sysIa.retry"), onClick: () => void loadData() }]}
-                />
-            )}
-            <div className="relative min-h-[240px]">
+            <PageToolbar
+                search={{ placeholder: t('system.groupName'), onChange: handleSearch }}
+                actions={(
+                    <Button disabled={loading} onClick={() => setUserGroup({})}>
+                        <Outlined.Plus className="mr-1 size-4" />
+                        {t('create')}
+                    </Button>
+                )}
+            />
+            {loadFailed && <LoadFailedAlert onRetry={() => void loadData()} />}
+            <div>
                 <Table
                     noScroll
                     className="!w-auto min-w-full"
@@ -238,31 +226,12 @@ export default function UserGroups() {
                                 </TableCell>
                             </TableRow>
                         ))}
+                        {loading && !userGroups.length && <LoadingRow colSpan={5} />}
+                        {!loading && !userGroups.length && <EmptyRow colSpan={5} />}
                     </TableBody>
-                    <TableFooter>
-                        {!loading && !userGroups.length && <TableRow>
-                            <TableCell colSpan={5} className="text-center text-muted-foreground">{t('sysIa.common.empty')}</TableCell>
-                        </TableRow>}
-                    </TableFooter>
                 </Table>
-                {loading && (
-                    <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/60 dark:bg-blur-shared">
-                        <LoadingState label={t('loading', { ns: 'bs' })} />
-                    </div>
-                )}
             </div>
         </div>
-        <Pagination locale={paginationLocale}
-            className="mt-4 justify-end"
-            disabled={loading}
-            showTotal
-            current={page}
-            pageSize={PAGE_SIZE}
-            total={total}
-            onChange={(nextPage) => {
-                if (loading) return
-                void loadData(nextPage)
-            }}
-        />
+        <ListPager current={page} pageSize={PAGE_SIZE} total={total} disabled={loading} onChange={(nextPage) => { if (!loading) void loadData(nextPage) }} />
     </div>
 }

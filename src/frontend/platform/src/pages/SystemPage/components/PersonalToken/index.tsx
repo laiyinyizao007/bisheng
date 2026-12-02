@@ -24,11 +24,14 @@ updatePersonalTokenSettingApi,
 } from "@/controllers/API/personalToken";
 import { showApiError } from "@/controllers/request";
 import type { PersonalTokenDataScope,PersonalTokenLedgerItem,PersonalTokenSetting } from "@/types/api/openApi";
-import { useCallback, useContext, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+
+const PAGE_SIZE = 20
 import { locationContext } from "@/contexts/locationContext";
 import { useTranslation } from "react-i18next";
-import { OpenApiListFooter } from "../OpenApiList/OpenApiListFooter";
-import { useOpenApiList } from "../OpenApiList/useOpenApiList";
+import { ColumnResizeHandle, useResizableColumns, type ResizableColumnDef } from "@/components/bs-ui/table/useResizableColumns";
+import { cname } from "@/components/bs-ui/utils";
+import { EmptyRow, ListPager, LoadFailedAlert, LoadingRow, SaveBar } from "../../shell";
 
 function formatDate(value: string | null): string {
   return value ? new Date(value).toLocaleString() : "-"
@@ -52,10 +55,42 @@ export function PersonalToken() {
   const [ttlDays, setTtlDays] = useState(365)
   const [dataScope, setDataScope] = useState<PersonalTokenDataScope>("all_visible")
   const [saving, setSaving] = useState(false)
-  const fetchPage = useCallback((page: number, pageSize: number) =>
-    listPersonalTokensApi({ page, page_size: pageSize }), [])
-  const list = useOpenApiList(fetchPage)
-  const items = list.items
+  const [items, setItems] = useState<PersonalTokenLedgerItem[]>([])
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(1)
+  const [listLoading, setListLoading] = useState(false)
+  const [listFailed, setListFailed] = useState(false)
+  const loadList = useCallback(async (nextPage: number) => {
+    setListLoading(true)
+    setPage(nextPage)
+    try {
+      const res = await listPersonalTokensApi({ page: nextPage, page_size: PAGE_SIZE })
+      setItems(res.data ?? [])
+      setTotal(res.total ?? 0)
+      setListFailed(false)
+    } catch (error) {
+      showApiError(error)
+      setListFailed(true)
+    } finally {
+      setListLoading(false)
+    }
+  }, [])
+  useEffect(() => {
+    void loadList(1)
+  }, [loadList])
+  // Eight columns: wide tables are resizable, the same as the member and role tables.
+  const ledgerCols = useMemo((): ResizableColumnDef[] => [
+    { defaultWidth: 160, minWidth: 120 },
+    { defaultWidth: 180, minWidth: 140 },
+    { defaultWidth: 180, minWidth: 120 },
+    { defaultWidth: 170, minWidth: 130 },
+    { defaultWidth: 170, minWidth: 130 },
+    { defaultWidth: 170, minWidth: 130 },
+    { defaultWidth: 110, minWidth: 90 },
+    { defaultWidth: 100, minWidth: 80 },
+  ], [])
+  const rc = useResizableColumns(ledgerCols)
+  const lastCol = ledgerCols.length - 1
 
   const load = useCallback(async () => {
     const nextSetting = await getPersonalTokenSettingApi()
@@ -124,7 +159,7 @@ export function PersonalToken() {
       okTxt: t("openApiManagement.actions.revoke"),
       onOk: async (close) => {
         await revokePersonalTokenApi(item.id)
-        await list.reload()
+        await loadList(page)
         close()
       },
     })
@@ -170,32 +205,39 @@ export function PersonalToken() {
             </label>
           </RadioGroup>
         </div>
-        <div className="mt-4 flex items-center gap-2">
-          <Button loading={saving} aria-busy={saving} onClick={handleSave} disabled={!dirty || ((String((ttlDays) ?? '') !== '' && (!Number.isFinite(Number(ttlDays)) || Number(ttlDays) < 1 || Number(ttlDays) > 365))) || (Boolean(saving) || (!setting?.deployment_enabled || ttlDays < 1 || ttlDays > 365))}>
-            {t("save")}
-          </Button>
-          {dirty && (
-            <Button variant="outlined" color="default" disabled={saving} onClick={handleCancel}>
-              {t("cancel")}
-            </Button>
-          )}
-        </div>
+        <SaveBar
+          dirty={dirty}
+          saving={saving}
+          disabled={(String((ttlDays) ?? '') !== '' && (!Number.isFinite(Number(ttlDays)) || Number(ttlDays) < 1 || Number(ttlDays) > 365)) || !setting?.deployment_enabled || ttlDays < 1 || ttlDays > 365}
+          onSave={handleSave}
+          onCancel={handleCancel}
+        />
       </section>
-      <Table>
+      {listFailed && <LoadFailedAlert onRetry={() => void loadList(page)} />}
+      <Table noScroll className="!w-auto min-w-full" style={{ tableLayout: "fixed", width: rc.totalWidth }}>
         <TableHeader><TableRow>
-          <TableHead>{t("openApiManagement.personalToken.holder")}</TableHead>
-          <TableHead>{t("openApiManagement.keys.mask")}</TableHead>
-          <TableHead>{t("openApiManagement.keys.permissions")}</TableHead>
-          <TableHead>{t("openApiManagement.fields.createdAt")}</TableHead>
-          <TableHead>{t("openApiManagement.fields.lastUsed")}</TableHead>
-          <TableHead>{t("openApiManagement.fields.expiresAt")}</TableHead>
-          <TableHead>{t("openApiManagement.fields.status")}</TableHead>
-          <TableHead className="text-right">{t("operations")}</TableHead>
+          {([
+            "openApiManagement.personalToken.holder",
+            "openApiManagement.keys.mask",
+            "openApiManagement.keys.permissions",
+            "openApiManagement.fields.createdAt",
+            "openApiManagement.fields.lastUsed",
+            "openApiManagement.fields.expiresAt",
+            "openApiManagement.fields.status",
+          ] as const).map((key, i) => (
+            <TableHead key={key} {...rc.getThProps(i)}>
+              {t(key)}
+              <ColumnResizeHandle columnIndex={i} lastColumn={i === lastCol} startResize={rc.startResize} />
+            </TableHead>
+          ))}
+          <TableHead style={rc.getThProps(lastCol).style} className={cname(rc.getThProps(lastCol).className, "text-right")}>{t("operations")}</TableHead>
         </TableRow></TableHeader>
         <TableBody>
+          {listLoading && items.length === 0 && <LoadingRow colSpan={8} />}
+          {!listLoading && items.length === 0 && <EmptyRow colSpan={8} text={t("openApiManagement.empty")} />}
           {items.map((item) => (
             <TableRow key={item.id}>
-              <TableCell>
+              <TableCell {...rc.getTdProps(0)}>
                 {item.holder_name || item.holder_user_id}
                 {item.holder_is_admin ? (
                   <span title={t("openApiManagement.personalToken.adminHolderTip")}>
@@ -203,39 +245,32 @@ export function PersonalToken() {
                   </span>
                 ) : null}
               </TableCell>
-              <TableCell><code>{item.key_mask}</code></TableCell>
-              <TableCell>
+              <TableCell {...rc.getTdProps(1)}><code>{item.key_mask}</code></TableCell>
+              <TableCell {...rc.getTdProps(2)}>
                 <div className="flex flex-wrap gap-1">
                   {item.scopes.map((scope) => (
-                    <span
-                      key={scope}
-                      className="rounded bg-muted px-1.5 py-0.5 text-xs"
-                    >
-                      {t(
-                        `openApiManagement.scopes.${scope.replace(":", "_")}.label`,
-                        { defaultValue: scope },
-                      )}
-                    </span>
+                    <Tag key={scope} size="small">
+                      {t(`openApiManagement.scopes.${scope.replace(":", "_")}.label`, { defaultValue: scope })}
+                    </Tag>
                   ))}
                 </div>
               </TableCell>
-              <TableCell>{formatDate(item.create_time)}</TableCell>
-              <TableCell>{formatDate(item.last_used_at)}</TableCell>
-              <TableCell>{formatDate(item.expires_at)}</TableCell>
-              <TableCell>
+              <TableCell {...rc.getTdProps(3)}>{formatDate(item.create_time)}</TableCell>
+              <TableCell {...rc.getTdProps(4)}>{formatDate(item.last_used_at)}</TableCell>
+              <TableCell {...rc.getTdProps(5)}>{formatDate(item.expires_at)}</TableCell>
+              <TableCell {...rc.getTdProps(6)}>
                 <Tag size="small" dot color={item.is_valid ? "success" : "danger"}>
                   {t(item.is_valid ? "openApiManagement.status.active" : "openApiManagement.status.revoked")}
                 </Tag>
               </TableCell>
-              <TableCell className="whitespace-nowrap text-right">
+              <TableCell {...rc.getTdProps(7)} className="whitespace-nowrap text-right">
                 <Button size="small" variant="link" color="danger" disabled={!item.is_valid} onClick={() => handleRevoke(item)}>{t("openApiManagement.actions.revoke")}</Button>
               </TableCell>
             </TableRow>
           ))}
-          {list.isEmpty ? <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground">{t("openApiManagement.empty")}</TableCell></TableRow> : null}
         </TableBody>
       </Table>
-      <OpenApiListFooter status={list.status} itemCount={items.length} onLoadMore={list.loadMore} onRetry={list.retry} />
+      <ListPager current={page} pageSize={PAGE_SIZE} total={total} disabled={listLoading} onChange={(nextPage) => void loadList(nextPage)} />
     </div>
   )
 }

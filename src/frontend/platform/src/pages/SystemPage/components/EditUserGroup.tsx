@@ -1,5 +1,6 @@
 // @ts-strict-ignore
 import { Button, Input, toast } from '@bisheng/ui';
+import { DetailFrame, SaveBar } from "../shell";
 import type { DepartmentUserOption } from "@/components/bs-comp/selectComponent/DepartmentUsersSelect";
 import UsersSelect from "@/components/bs-comp/selectComponent/Users";
 
@@ -193,15 +194,21 @@ export default function EditUserGroup({ data, onBeforeChange, onChange }: EditPr
         setMemberPick((prev) => prev.filter((x) => uid(x.value) !== userId))
     }
 
+    const isNew = !(data as UserGroupV2).id
     return (
-        <div className="flex min-h-0 w-full max-w-[800px] flex-1 flex-col">
+        <DetailFrame
+            title={isNew ? t('system.createUserGroup') : t('system.editUserGroup')}
+            onBack={() => onChange()}
+            className="w-full max-w-[800px]"
+            footer={<SaveBar dirty onSave={() => { void handleSave(); }} onCancel={() => onChange()} />}
+        >
         <div className="min-h-0 flex-1 overflow-y-auto px-1 pb-4">
         <div>
-            <h2 className="mb-2 font-semibold">{t('system.groupName')}</h2>
+            <Label className="mb-2 block">{t('system.groupName')}</Label>
             <Input placeholder={t('system.userGroupName')} required value={form.groupName} onChange={(e) => setForm({ ...form, groupName: e.target.value })}></Input>
         </div>
         <div className="mt-6">
-            <h2 className="mb-2 font-semibold">{t('system.groupVisibility')}</h2>
+            <Label className="mb-2 block">{t('system.groupVisibility')}</Label>
             <RadioGroup className="flex flex-wrap gap-6" value={form.visibility}
                 onValueChange={(v: 'public' | 'private') => setForm({ ...form, visibility: v })}>
                 <Label className="flex items-center gap-2 font-normal">
@@ -212,8 +219,8 @@ export default function EditUserGroup({ data, onBeforeChange, onChange }: EditPr
                 </Label>
             </RadioGroup>
         </div>
-        <div className="mt-12">
-            <h2 className="mb-2 font-semibold">{t('system.groupCreator')}</h2>
+        <div className="mt-8">
+            <Label className="mb-2 block">{t('system.groupCreator')}</Label>
             <p className="text-sm text-muted-foreground font-normal mb-2">{t('system.groupCreatorReadonlyHint')}</p>
             <div className="rounded-md border bg-muted/50 px-4 py-3 text-sm text-muted-foreground cursor-not-allowed select-none">
                 {(data as UserGroupV2).id
@@ -224,8 +231,8 @@ export default function EditUserGroup({ data, onBeforeChange, onChange }: EditPr
             </div>
         </div>
 
-        <div className="mt-12">
-            <h2 className="mb-2 font-semibold">{t('system.groupMembers')}</h2>
+        <div className="mt-8">
+            <Label className="mb-2 block">{t('system.groupMembers')}</Label>
             <p className="text-sm text-muted-foreground font-normal mb-1">{t('system.addGroupMembersHint')}</p>
             <p className="text-sm text-muted-foreground font-normal mb-3">{t('system.groupMembersRemoveHint')}</p>
             <UsersSelect
@@ -269,10 +276,6 @@ export default function EditUserGroup({ data, onBeforeChange, onChange }: EditPr
         </div>
 
         </div>
-        <div className="flex shrink-0 items-center justify-end gap-2 border-t py-3">
-            <Button variant="outlined" onClick={() => onChange()} color="default">{t('cancel')}</Button>
-            <Button onClick={() => { void handleSave(); }}>{t('save')}</Button>
-        </div>
-    </div>
+    </DetailFrame>
     )
 }

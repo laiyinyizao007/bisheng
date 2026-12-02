@@ -309,7 +309,7 @@ export function KeyIssueDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-[640px]">
+      <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>
             {t(

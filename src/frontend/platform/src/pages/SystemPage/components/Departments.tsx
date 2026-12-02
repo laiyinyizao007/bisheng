@@ -1,6 +1,7 @@
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Checkbox, Tooltip, toast } from "@bisheng/ui";
+import { SplitPane, SplitPaneCreateAction } from "../shell";
 import { Outlined } from "bisheng-icons";
 import { useTranslation } from "react-i18next";
 import { departmentDisplayName } from "@/components/bs-comp/department/departmentDisplayName";
@@ -85,9 +86,6 @@ function DepartmentDirectory({ onTenantMounted }: DepartmentDirectoryProps) {
   const [memberLocation, setMemberLocation] = useState<MemberLocationRequest>();
   const locateSequence = useRef(0);
   const [treeRevealKey, setTreeRevealKey] = useState(0);
-  const [leftPaneWidth, setLeftPaneWidth] = useState(260);
-  const isResizingRef = useRef(false);
-  const containerRef = useRef<HTMLDivElement | null>(null);
   const selectNode = useCallback((node: DepartmentTreeNode) => {
     setSelectedId(node.id);
     selectedIdRef.current = node.id;
@@ -194,52 +192,10 @@ function DepartmentDirectory({ onTenantMounted }: DepartmentDirectoryProps) {
     setTreeRevealKey((value) => value + 1);
   };
 
-  useEffect(() => {
-    const handleMove = (event: MouseEvent) => {
-      if (!isResizingRef.current || !containerRef.current) return;
-      const rect = containerRef.current.getBoundingClientRect();
-      setLeftPaneWidth(
-        Math.max(
-          240,
-          Math.min(
-            Math.min(520, Math.max(240, rect.width - 360)),
-            event.clientX - rect.left
-          )
-        )
-      );
-    };
-    const handleStop = () => {
-      isResizingRef.current = false;
-      document.body.style.cursor = "";
-      document.body.style.userSelect = "";
-    };
-    window.addEventListener("mousemove", handleMove);
-    window.addEventListener("mouseup", handleStop);
-    return () => {
-      window.removeEventListener("mousemove", handleMove);
-      window.removeEventListener("mouseup", handleStop);
-      handleStop();
-    };
-  }, []);
 
-  return (
-    <div
-      ref={containerRef}
-      className="flex h-full min-h-0 overflow-hidden"
-    >
-      <div
-        className="flex min-h-0 min-w-[240px] shrink-0 flex-col border-r pr-4 pt-4"
-        style={{ width: leftPaneWidth }}
-      >
-        {/* The pane is a fixed width, and the English labels are longer than the
-            Chinese ones: let the controls wrap to a second line as one group
-            instead of spilling into the member panel. */}
-        <div className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <h2 className="shrink-0 font-semibold">
-            {t("bs:department.tree")}
-          </h2>
-          <div className="ml-auto flex shrink-0 items-center gap-2">
-          <Checkbox
+  const paneActions = (
+    <>
+      <Checkbox
             label={t("bs:organization.showArchived")}
             wrapperClassName="whitespace-nowrap"
             checked={includeArchived}
@@ -264,20 +220,56 @@ function DepartmentDirectory({ onTenantMounted }: DepartmentDirectoryProps) {
               setIncludeArchived(include);
             }}
           />
-          <Tooltip content={createDepartmentLabel}>
+      <SplitPaneCreateAction label={createDepartmentLabel} onClick={(trigger) => handleCreateClick(trigger)} />
+    </>
+  );
+
+  return (
+    <>
+    <SplitPane
+      title={t("bs:department.tree")}
+      actions={paneActions}
+      content={selectedDept ? (
+        <MemberTable
+          deptId={selectedDept.dept_id}
+          deptName={departmentDisplayName(
+            selectedDept,
+            t("bs:department.defaultOrganization")
+          )}
+          dept={selectedDept}
+          isArchived={selectedDept.status === "archived"}
+          onChanged={(removedDeptId?: string) =>
+            void handleTreeChange(removedDeptId).catch(showApiError)
+          }
+          membersRefreshSignal={membersRefreshSignal}
+          location={memberLocation}
+          directOnly={directOnly}
+          includeArchived={includeArchived}
+          onDirectOnlyChange={(checked) => {
+            setMemberLocation(undefined);
+            setDirectOnly(checked);
+          }}
+          isPrimaryFilter={memberFilter}
+          onFilterChange={(value) => {
+            setMemberLocation(undefined);
+            setMemberFilter(value);
+          }}
+          toolbarActions={
             <Button
-              type="button"
-              size="small"
-              color="primary"
-              variant="text"
-              iconOnly
-              icon={<Outlined.Plus aria-hidden />}
-              aria-label={createDepartmentLabel}
-              onClick={(event) => handleCreateClick(event.currentTarget)}
-            />
-          </Tooltip>
-          </div>
+              variant="outlined"
+              color="default"
+              onClick={() => setSettingsTarget(selectedDept)}
+            >
+              {t("bs:department.settings")}
+            </Button>
+          }
+        />
+      ) : (
+        <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+          {t("bs:department.selectDept")}
         </div>
+      )}
+    >
         <OrganizationSearchPanel
           includeArchived={includeArchived}
           preferredDepartmentId={selectedDept?.id}
@@ -311,59 +303,7 @@ function DepartmentDirectory({ onTenantMounted }: DepartmentDirectoryProps) {
             )}
           />
         </OrganizationSearchPanel>
-      </div>
-      <div
-        role="separator"
-        aria-orientation="vertical"
-        className="w-1 shrink-0 cursor-col-resize hover:bg-border"
-        onMouseDown={() => {
-          isResizingRef.current = true;
-          document.body.style.cursor = "col-resize";
-          document.body.style.userSelect = "none";
-        }}
-      />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden pb-2 pl-4 pt-4">
-        {selectedDept ? (
-          <MemberTable
-            deptId={selectedDept.dept_id}
-            deptName={departmentDisplayName(
-              selectedDept,
-              t("bs:department.defaultOrganization")
-            )}
-            dept={selectedDept}
-            isArchived={selectedDept.status === "archived"}
-            onChanged={(removedDeptId?: string) =>
-              void handleTreeChange(removedDeptId).catch(showApiError)
-            }
-            membersRefreshSignal={membersRefreshSignal}
-            location={memberLocation}
-            directOnly={directOnly}
-            includeArchived={includeArchived}
-            onDirectOnlyChange={(checked) => {
-              setMemberLocation(undefined);
-              setDirectOnly(checked);
-            }}
-            isPrimaryFilter={memberFilter}
-            onFilterChange={(value) => {
-              setMemberLocation(undefined);
-              setMemberFilter(value);
-            }}
-            toolbarActions={
-              <Button
-                variant="outlined"
-                color="default"
-                onClick={() => setSettingsTarget(selectedDept)}
-              >
-                {t("bs:department.settings")}
-              </Button>
-            }
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-            {t("bs:department.selectDept")}
-          </div>
-        )}
-      </div>
+    </SplitPane>
       {createOpen && (
         <CreateDepartmentDialog
           defaultParentId={createParentId}
@@ -402,6 +342,6 @@ function DepartmentDirectory({ onTenantMounted }: DepartmentDirectoryProps) {
           onMounted={onTenantMounted}
         />
       )}
-    </div>
+    </>
   );
 }

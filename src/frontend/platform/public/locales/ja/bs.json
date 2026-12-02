@@ -204,7 +204,8 @@
     "brandAnimationNone": "なし",
     "brandAnimationSpin": "回転",
     "brandAnimationPulse": "パルス",
-    "brandAnimationBounce": "バウンス"
+    "brandAnimationBounce": "バウンス",
+    "workbenchThemeSection": "テーマカラー"
   },
   "login": {
     "slogen": "便利・柔軟・信頼できるエンタープライズ向け大規模モデルアプリ開発プラットフォーム",
@@ -625,7 +626,9 @@
     "usernameMaxLength": "1～32文字で入力してください",
     "passwordRequirements": "初期パスワードは 8 文字以上で、大文字・小文字・数字・記号の組み合わせが必要です",
     "roleRequired": "少なくとも1つのロールを選択してください",
-    "userCreationSuccess": "ユーザー作成に成功しました！ユーザー名と初期パスワードをクリップボードにコピーしました"
+    "userCreationSuccess": "ユーザー作成に成功しました！ユーザー名と初期パスワードをクリップボードにコピーしました",
+    "createUserGroup": "ユーザーグループを作成",
+    "editUserGroup": "ユーザーグループを編集"
   },
   "skills": {
     "createNew": "新規スキル",
@@ -5001,7 +5004,11 @@
     "common": {
       "empty": "データがありません",
       "leave": "離れる",
-      "unsavedLeave": "このページには未保存の変更があります。破棄して離れますか？"
+      "unsavedLeave": "このページには未保存の変更があります。破棄して離れますか？",
+      "loading": "読み込み中…",
+      "back": "戻る",
+      "detail": "詳細",
+      "total": "全 {{count}} 件"
     },
     "dataLoadFailed": "データの読み込みに失敗しました。再試行してください。"
   }

@@ -1,4 +1,4 @@
-import { Alert, toast } from '@bisheng/ui';
+import { Alert, Tag, toast } from '@bisheng/ui';
 import { Outlined } from "bisheng-icons";
 
 import { LoadingState } from "@/components/bs-icons/loading/LoadingState";
@@ -14,6 +14,7 @@ saveBrandConfigApi,
 import { showApiError } from "@/controllers/request";
 import { useCallback,useEffect,useState } from "react";
 import { useTranslation } from "react-i18next";
+import { SaveBar } from "../shell";
 
 // Preset accent colors must mirror `.theme-green` / default `--primary` in the
 // client app's style.css, so the preview here matches what the workbench renders.
@@ -32,15 +33,18 @@ function toUpdatePayload(config: BrandConfig, workbenchTheme: WorkbenchTheme) {
  * 工作台主题 — admin picks the end-user app's accent preset (blue | green).
  * Stored in the global brand config; the client applies it before first paint
  * via brand-runtime.js, and its loading spinner follows the resulting --primary.
+ * Picking a tile only edits the form; the change lands on save, like every other card.
  */
 export default function WorkbenchThemeSettings() {
     const { t } = useTranslation();
 
     const [config, setConfig] = useState<BrandConfig | null>(null);
+    const [savedTheme, setSavedTheme] = useState<WorkbenchTheme>("blue");
     const [selected, setSelected] = useState<WorkbenchTheme>("blue");
     const [saving, setSaving] = useState(false);
     /** Load failure: an in-page alert with a retry action, not a toast that disappears */
     const [loadFailed, setLoadFailed] = useState(false);
+    const dirty = selected !== savedTheme;
 
     const load = useCallback(async () => {
         try {
@@ -49,8 +53,10 @@ export default function WorkbenchThemeSettings() {
                 setLoadFailed(true);
                 return;
             }
+            const theme: WorkbenchTheme = data.workbenchTheme === "green" ? "green" : "blue";
             setConfig(data);
-            setSelected(data.workbenchTheme === "green" ? "green" : "blue");
+            setSavedTheme(theme);
+            setSelected(theme);
             setLoadFailed(false);
         } catch (error) {
             showApiError(error);
@@ -62,17 +68,15 @@ export default function WorkbenchThemeSettings() {
         void load();
     }, [load]);
 
-    const handleSelect = async (value: WorkbenchTheme) => {
-        if (saving || !config || value === selected) return;
+    const handleSave = async () => {
+        if (saving || !config || !dirty) return;
         setSaving(true);
-        const prev = selected;
-        setSelected(value); // optimistic
         try {
-        const saved = await saveBrandConfigApi(toUpdatePayload(config, value));
-        setConfig(saved);
-        toast.show({ type: "success", message: String(t("theme.workbenchThemeSaved") ?? '') });
+            const saved = await saveBrandConfigApi(toUpdatePayload(config, selected));
+            setConfig(saved);
+            setSavedTheme(selected);
+            toast.show({ type: "success", message: String(t("theme.workbenchThemeSaved") ?? '') });
         } catch (error) {
-            setSelected(prev); // rollback
             showApiError(error);
         } finally {
             setSaving(false);
@@ -84,8 +88,8 @@ export default function WorkbenchThemeSettings() {
             <Alert
                 type="error"
                 live
-                description={t("sysIa.loadFailed", { ns: "bs" })}
-                actions={[{ label: t("sysIa.retry", { ns: "bs" }), onClick: () => void load() }]}
+                description={t("sysIa.loadFailed")}
+                actions={[{ label: t("sysIa.retry"), onClick: () => void load() }]}
             />
         );
     }
@@ -93,14 +97,20 @@ export default function WorkbenchThemeSettings() {
     if (!config) {
         return (
             <p role="status" className="py-4 text-sm text-muted-foreground">
-                <LoadingState label={t("loading", { ns: "bs" })} />
+                <LoadingState label={t("sysIa.common.loading")} />
             </p>
         );
     }
 
     return (
         <section className="rounded-md border p-4">
-            <p className="mb-4 text-sm text-muted-foreground">{t("theme.workbenchThemeDesc")}</p>
+            <div className="mb-4">
+                <div className="flex items-center gap-2">
+                    <h2 className="font-semibold">{t("theme.workbenchThemeSection")}</h2>
+                    {dirty && <Tag size="small" dot color="warning">{t("sysIa.card.unsaved")}</Tag>}
+                </div>
+                <p className="mt-1 text-sm text-muted-foreground">{t("theme.workbenchThemeDesc")}</p>
+            </div>
 
             <div className="flex flex-wrap gap-4">
                 {PRESETS.map((preset) => {
@@ -110,7 +120,8 @@ export default function WorkbenchThemeSettings() {
                             key={preset.value}
                             type="button"
                             disabled={saving}
-                            onClick={() => handleSelect(preset.value)}
+                            aria-pressed={active}
+                            onClick={() => setSelected(preset.value)}
                             className={cname(
                                 "relative flex w-44 flex-col items-center gap-3 rounded-md border p-4 transition-colors",
                                 active ? "border-primary ring-1 ring-primary" : "border-border hover:border-primary/50",
@@ -134,6 +145,8 @@ export default function WorkbenchThemeSettings() {
                     );
                 })}
             </div>
+
+            <SaveBar dirty={dirty} saving={saving} onSave={() => void handleSave()} onCancel={() => setSelected(savedTheme)} />
         </section>
     );
 }

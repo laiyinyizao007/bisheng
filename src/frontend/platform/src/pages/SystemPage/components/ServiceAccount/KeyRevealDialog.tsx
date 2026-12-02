@@ -73,7 +73,7 @@ export function KeyRevealDialog({ issuedKey, onClose }: KeyRevealDialogProps) {
       open={!!issuedKey}
       onOpenChange={(nextOpen) => !nextOpen && handleClose()}
     >
-      <DialogContent className="sm:max-w-[600px] [&>button]:hidden">
+      <DialogContent className="sm:max-w-[560px] [&>button]:hidden">
         <DialogHeader>
           <DialogTitle>{t("openApiManagement.keys.revealTitle")}</DialogTitle>
         </DialogHeader>

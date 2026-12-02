@@ -1,7 +1,8 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/bs-ui/accordion"
-import { Button, Tag, toast } from "@bisheng/ui"
+import { Tag, toast } from "@bisheng/ui"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
+import { SaveBar } from "../shell"
 import { FieldControl } from "./FieldControl"
 import type { FieldDef, GroupDef } from "./fields"
 import { useSysConfigStore } from "./sysConfigStore"
@@ -109,19 +110,14 @@ export function ConfigCard({ group, highlightField, children, trailing, extraPat
         </Accordion>
       )}
 
-      <div className="mt-4 flex items-center gap-2">
-        <Button loading={savingKey === group.key} aria-busy={savingKey === group.key} disabled={!dirty || saving} onClick={() => void handleSave()}>
-          {t("save")}
-        </Button>
-        {dirty && (
-          <Button variant="outlined" color="default" disabled={saving} onClick={() => { revert(paths); clearStatus(group.key) }}>
-            {t("cancel")}
-          </Button>
-        )}
-        {status?.kind === "error" && (
-          <span role="alert" className="text-xs text-destructive">{status.message || t("sysIa.card.saveFailed")}</span>
-        )}
-      </div>
+      <SaveBar
+        dirty={dirty}
+        saving={savingKey === group.key}
+        disabled={saving}
+        onSave={() => void handleSave()}
+        onCancel={() => { revert(paths); clearStatus(group.key) }}
+        error={status?.kind === "error" ? (status.message || t("sysIa.card.saveFailed")) : undefined}
+      />
     </section>
   )
 }

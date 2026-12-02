@@ -46,6 +46,8 @@ export function useRolesController() {
   const isPlatformAdmin = user?.is_global_super === true || user?.role === "admin";
 
   const [roles, setRoles] = useState<ROLE[]>([]);
+  const [listLoading, setListLoading] = useState(false);
+  const [listFailed, setListFailed] = useState(false);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [keyword, setKeyword] = useState("");
@@ -146,10 +148,19 @@ export function useRolesController() {
   };
 
   const loadRoles = async (nextPage = page, nextKeyword = keyword) => {
-    const res = await getRolesPageApi({ page: nextPage, limit: 20, keyword: nextKeyword || undefined });
-    if (res) {
-      setRoles(res.data || []);
-      setTotal(res.total || 0);
+    setListLoading(true);
+    try {
+      const res = await getRolesPageApi({ page: nextPage, limit: 20, keyword: nextKeyword || undefined });
+      if (res) {
+        setRoles(res.data || []);
+        setTotal(res.total || 0);
+      }
+      setListFailed(false);
+    } catch (error) {
+      showApiError(error);
+      setListFailed(true);
+    } finally {
+      setListLoading(false);
     }
   };
 
@@ -459,6 +470,8 @@ export function useRolesController() {
     total,
     setPage,
     loadRoles,
+    listLoading,
+    listFailed,
     keyword,
     editOpen,
     setEditOpen,

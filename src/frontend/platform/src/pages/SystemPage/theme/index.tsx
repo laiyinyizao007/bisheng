@@ -1,16 +1,17 @@
 // @ts-strict-ignore
-import { Button } from '@bisheng/ui';
+import { Button, Tag, toast } from '@bisheng/ui';
 
 import { saveThemeApi } from "@/controllers/API";
 import { RadioGroup, Radio as RadioGroupItem } from "@bisheng/ui";
 import { Outlined } from "bisheng-icons";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Example from "./Example";
 import HSLitem from "./HSLitem";
 
 import { Label } from "@/components/bs-ui/label";
 import { useTranslation } from "react-i18next";
+import { SaveBar } from "../shell";
 import BrandCustomization from "./BrandCustomization";
 import WorkbenchThemeSettings from "./WorkbenchThemeSettings";
 
@@ -64,86 +65,111 @@ const themeKeys = {
   "--black-button": "theme.blackButton",
 };
 
-function ThemeColorSettings() {
-  const [theme, setTheme] = useState(
-    Object.keys(window.ThemeStyle.comp).length ? window.ThemeStyle.comp : { ...defaultTheme },
-  );
-  const [bg, setBg] = useState(window.ThemeStyle.bg || "logo");
-  const { t } = useTranslation();
-  const applyTheme = (theme) => {
-    Object.keys(theme).forEach((key) => {
-      document.documentElement.style.setProperty(key, handleHSLtoStr(theme[key]));
-    });
-    setTheme(theme);
-    window.ThemeStyle = { comp: theme, bg };
-    saveThemeApi(JSON.stringify({ comp: theme }));
-  };
+// hsl -> '220 98% 95%'
+const handleHSLtoStr = (hsl) => `${hsl.h} ${hsl.s * 100}% ${hsl.l * 100}%`;
 
-  // hsl -> '220 98% 95%'
-  const handleHSLtoStr = (hsl) => {
-    return `${hsl.h} ${hsl.s * 100}% ${hsl.l * 100}%`;
-  };
+/** Write the colours into the document so the preview on the right shows them. */
+const previewTheme = (theme) => {
+  Object.keys(theme).forEach((key) => {
+    document.documentElement.style.setProperty(key, handleHSLtoStr(theme[key]));
+  });
+};
+
+/**
+ * 后台主题 — colour variables and the workflow canvas background.
+ * Edits only preview; they land on save and are rolled back on cancel, like every other card.
+ */
+function ThemeColorSettings() {
+  const { t } = useTranslation();
+  const initialTheme = Object.keys(window.ThemeStyle.comp).length ? window.ThemeStyle.comp : { ...defaultTheme };
+  const initialBg = window.ThemeStyle.bg || "logo";
+  const [saved, setSaved] = useState({ theme: initialTheme, bg: initialBg });
+  const [theme, setTheme] = useState(initialTheme);
+  const [bg, setBg] = useState(initialBg);
+  const [saving, setSaving] = useState(false);
+
+  const colorsDirty = useMemo(() => JSON.stringify(theme) !== JSON.stringify(saved.theme), [theme, saved.theme]);
+  const bgDirty = bg !== saved.bg;
+  const dirty = colorsDirty || bgDirty;
 
   const handleHSLChange = (name, hsl) => {
-    const newTheme = {
-      ...theme,
-      [name]: hsl,
-    };
-    setTheme(newTheme);
+    const next = { ...theme, [name]: hsl };
+    setTheme(next);
     document.documentElement.style.setProperty(name, handleHSLtoStr(hsl));
-    // Save the updated theme
-    window.ThemeStyle = { comp: newTheme, bg };
-    saveThemeApi(JSON.stringify({ comp: newTheme }));
   };
 
+  const handleReset = () => {
+    const next = { ...defaultTheme };
+    setTheme(next);
+    previewTheme(next);
+  };
+
+  const handleCancel = () => {
+    setTheme(saved.theme);
+    setBg(saved.bg);
+    previewTheme(saved.theme);
+  };
+
+  const handleSave = async () => {
+    if (saving || !dirty) return;
+    setSaving(true);
+    try {
+      await saveThemeApi(JSON.stringify({ comp: theme, bg }));
+      window.ThemeStyle = { comp: theme, bg };
+      setSaved({ theme, bg });
+      toast.show({ type: "success", message: String(t("saved") ?? "") });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const unsavedTag = <Tag size="small" dot color="warning">{t("sysIa.card.unsaved")}</Tag>;
+
   return (
-    <div className="flex flex-wrap items-start gap-6">
-      <section className="w-96 rounded-md border p-4">
-        <div className="flex justify-between items-center mb-4">
-          <h2 className="font-semibold">{t("theme.colorConfig")}</h2>
-          <Button className="right" variant="link" onClick={(e) => applyTheme({ ...defaultTheme })}>
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_520px]">
+      <div className="min-w-0 space-y-5">
+        <section className="rounded-md border p-4">
+          <div className="mb-4 flex items-center gap-2">
+            <h2 className="font-semibold">{t("theme.colorConfig")}</h2>
+            {colorsDirty && unsavedTag}
+          </div>
+          <div className="grid grid-cols-2 gap-2 gap-x-8 md:grid-cols-3 xl:grid-cols-4">
+            {Object.keys(theme).map((key) => (
+              <HSLitem key={key} label={t(themeKeys[key])} name={key} value={theme[key]} onChange={handleHSLChange} />
+            ))}
+          </div>
+        </section>
+        <section className="rounded-md border p-4">
+          <div className="mb-4 flex items-center gap-2">
+            <h2 className="font-semibold">{t("theme.workflowBackgroundConfig")}</h2>
+            {bgDirty && unsavedTag}
+          </div>
+          <RadioGroup value={bg} onValueChange={(val) => setBg(val)} className="flex space-x-2">
+            <div>
+              <Label className="flex justify-center">
+                <RadioGroupItem className="mr-2" value="logo" />
+                {t("theme.bishengLogo")}
+              </Label>
+            </div>
+            <div>
+              <Label className="flex justify-center">
+                <RadioGroupItem className="mr-2" value="gradient" />
+                {t("theme.themeColorGradientEffect")}
+              </Label>
+            </div>
+          </RadioGroup>
+        </section>
+        <SaveBar className="mt-0" dirty={dirty} saving={saving} onSave={() => void handleSave()} onCancel={handleCancel}>
+          <Button type="button" variant="outlined" color="default" disabled={saving} onClick={handleReset}>
             <Outlined.Refresh className="mr-1 size-4" />
             {t("theme.restoreDefault")}
           </Button>
-        </div>
-        <div className="grid grid-cols-2 gap-2 gap-x-8 my-8">
-          {Object.keys(theme).map((key) => {
-            return (
-              <HSLitem key={key} label={t(themeKeys[key])} name={key} value={theme[key]} onChange={handleHSLChange} />
-            );
-          })}
-        </div>
-        <h2 className="mb-4 font-semibold">{t("theme.workflowBackgroundConfig")}</h2>
-        <RadioGroup
-          value={bg}
-          onValueChange={(val) => {
-            window.ThemeStyle.bg = val;
-            saveThemeApi(JSON.stringify({ comp: theme, bg: val }));
-            setBg(val);
-          }}
-          className="flex space-x-2 h-[20px] mt-4 mb-6"
-        >
-          <div>
-            <Label className="flex justify-center">
-              <RadioGroupItem className="mr-2" value="logo" />
-              {t("theme.bishengLogo")}
-            </Label>
-          </div>
-          <div>
-            <Label className="flex justify-center">
-              <RadioGroupItem className="mr-2" value="gradient" />
-              {t("theme.themeColorGradientEffect")}
-            </Label>
-          </div>
-        </RadioGroup>
-      </section>
-      <section className="min-w-0 flex-1 rounded-md border p-4">
+        </SaveBar>
+      </div>
+      <aside className="min-w-0 rounded-md border p-4 xl:sticky xl:top-5 xl:self-start">
         <h2 className="mb-4 font-semibold">{t("theme.componentPreview")}</h2>
-        <div>
-          {/* Component list */}
-          <Example />
-        </div>
-      </section>
+        <Example />
+      </aside>
     </div>
   );
 }

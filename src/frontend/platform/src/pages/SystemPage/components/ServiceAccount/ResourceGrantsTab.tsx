@@ -1,4 +1,3 @@
-import { LoadingState } from "@/components/bs-icons/loading/LoadingState";
 import { useServiceAccountRequestScope } from "./useServiceAccountManagementScope";
 import { TooltipProvider as SharedTooltipProvider } from '@bisheng/ui';
 import { Button, SearchInput, Select, toast } from '@bisheng/ui';
@@ -31,7 +30,8 @@ ServiceAccountResourceGrant,
 } from "@/types/api/openApi";
 import { copyText } from "@/utils";
 import { useCallback,useEffect,useMemo,useState } from "react";
-import { useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next"
+import { LoadingRow } from "../../shell";
 import { GrantScopeNotice } from "./GrantScopeNotice";
 import { ResourceGrantDialog } from "./ResourceGrantDialog";
 import { ResourceGrantRevokeDialogs } from "./ResourceGrantRevokeDialogs";
@@ -229,7 +229,7 @@ export function ResourceGrantsTab({
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <SearchInput value={keyword} aria-label={t("openApiManagement.grants.resourceSearch")} placeholder={t("openApiManagement.grants.resourceSearch")} onChange={(event) => setKeyword(event.target.value)} className={"w-52"} />
+            <SearchInput value={keyword} aria-label={t("openApiManagement.grants.resourceSearch")} placeholder={t("openApiManagement.grants.resourceSearch")} onChange={(event) => setKeyword(event.target.value)} className={"w-64"} />
             <Select
               {...selectLabels}
               className="w-36"
@@ -264,7 +264,7 @@ export function ResourceGrantsTab({
               </Button>
             ) : null}
             <Button disabled={loading || loadingData} onClick={() => setDialogOpen(true)}>
-              <Outlined.Plus className="mr-1 size-4 text-primary" />
+              <Outlined.Plus aria-hidden="true" className="mr-1 size-4" />
               {t("openApiManagement.grants.add")}
             </Button>
           </div>
@@ -388,27 +388,14 @@ export function ResourceGrantsTab({
                     {formatServiceAccountGrantTime(grant.granted_at)}
                   </TableCell>
                   <TableCell className="text-right">
-                    <SharedTooltip content={t("openApiManagement.actions.revoke")}><Button type="button" variant="text" size="medium" className="size-8" disabled={
-                            loading || !grant.editable || grant.protected
-                          } aria-label={t(
-                            "openApiManagement.grants.revokeResource",
-                            { name: grant.resource_name },
-                          )} onClick={() => setRevokeGrant(grant)} color="default" iconOnly>
-                          <Outlined.Delete className="size-4" />
-                        </Button></SharedTooltip>
+                    <Button type="button" variant="link" size="small" color="danger" disabled={loading || !grant.editable || grant.protected} aria-label={t("openApiManagement.grants.revokeResource", { name: grant.resource_name })} onClick={() => setRevokeGrant(grant)}>
+                      {t("openApiManagement.actions.revoke")}
+                    </Button>
                   </TableCell>
                 </TableRow>
               )
             })}
-            {loadingData ? (
-              <TableRow>
-                <TableCell colSpan={7} className="py-8 text-center">
-                  <span role="status" aria-label={t("loading")}>
-                    <LoadingState size="inline" className="mx-auto" />
-                  </span>
-                </TableCell>
-              </TableRow>
-            ) : null}
+            {loadingData ? <LoadingRow colSpan={7} /> : null}
             {!loadingData && !filteredGrants.length ? (
               <TableRow>
                 <TableCell

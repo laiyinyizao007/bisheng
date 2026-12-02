@@ -1,4 +1,3 @@
-import { LoadingState } from "@/components/bs-icons/loading/LoadingState"
 import { bsConfirm } from "@/components/bs-ui/alertDialog/useConfirm"
 import {
   Dialog,
@@ -23,8 +22,8 @@ import {
   type InviteCodeItem,
 } from "@/controllers/API/inviteCode"
 import { showApiError } from "@/controllers/request"
-import { Alert, Button, Input, InputNumber, Pagination, SearchInput, Textarea, toast } from "@bisheng/ui"
-import { usePaginationLocale } from "@/hooks/usePaginationLocale"
+import { Button, Input, InputNumber, Textarea, toast } from "@bisheng/ui"
+import { EmptyRow, ListPager, LoadFailedAlert, LoadingRow, PageToolbar } from "../shell"
 import { Outlined } from "bisheng-icons"
 import { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -159,43 +158,28 @@ export function InviteCodeTab() {
     })
   }
 
-  const pagerLocale = usePaginationLocale()
-
   return (
     <div className="flex min-h-0 flex-col">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <SearchInput
-          className="w-64"
-          value={keyword}
-          placeholder={t("system.inviteCode.searchPlaceholder")}
-          onChange={(event) => {
-            const value = event.target.value
+      <PageToolbar
+        hint={t("system.inviteCode.hint")}
+        search={{
+          value: keyword,
+          placeholder: t("system.inviteCode.searchPlaceholder"),
+          onChange: (value) => {
             setKeyword(value)
             if (!value.trim()) applySearch("")
-          }}
-          onSearch={applySearch}
-        />
-        <Button type="button" onClick={openCreate}>
-          <Outlined.Plus aria-hidden="true" className="mr-1 size-4" />
-          {t("system.inviteCode.create")}
-        </Button>
-      </div>
-      <p className="mb-4 text-sm text-muted-foreground">{t("system.inviteCode.hint")}</p>
-      {loadFailed && (
-        <Alert
-          type="error"
-          className="mb-4"
-          live
-          description={t("sysIa.dataLoadFailed")}
-          actions={[{ label: t("sysIa.retry"), onClick: () => void load() }]}
-        />
-      )}
+          },
+          onSearch: applySearch,
+        }}
+        actions={(
+          <Button type="button" onClick={openCreate}>
+            <Outlined.Plus aria-hidden="true" className="mr-1 size-4" />
+            {t("system.inviteCode.create")}
+          </Button>
+        )}
+      />
+      {loadFailed && <LoadFailedAlert onRetry={() => void load()} />}
       <div className="min-h-0 flex-1 overflow-auto">
-        {loading && rows.length === 0 ? (
-          <LoadingState size="panel" label={t("system.inviteCode.loading")} className="py-8 text-center text-sm text-muted-foreground" />
-        ) : rows.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">{t("system.inviteCode.empty")}</p>
-        ) : (
           <Table>
             <TableHeader>
               <TableRow>
@@ -210,6 +194,8 @@ export function InviteCodeTab() {
               </TableRow>
             </TableHeader>
             <TableBody>
+              {loading && rows.length === 0 && <LoadingRow colSpan={8} />}
+              {!loading && rows.length === 0 && <EmptyRow colSpan={8} text={t("system.inviteCode.empty")} />}
               {rows.map((row) => (
                 <TableRow key={row.id}>
                   <TableCell className="font-mono">{row.code}</TableCell>
@@ -231,23 +217,11 @@ export function InviteCodeTab() {
               ))}
             </TableBody>
           </Table>
-        )}
       </div>
-      <Pagination
-        className="mt-4 justify-end"
-        total={total}
-        current={page}
-        pageSize={pageSize}
-        showTotal
-        locale={pagerLocale}
-        onChange={(nextPage, nextSize) => {
-          setPage(nextPage)
-          setPageSize(nextSize)
-        }}
-      />
+      <ListPager current={page} pageSize={pageSize} total={total} disabled={loading} onChange={(nextPage, nextSize) => { setPage(nextPage); setPageSize(nextSize) }} />
 
       <Dialog open={creating} onOpenChange={setCreating}>
-        <DialogContent className="sm:max-w-[480px]">
+        <DialogContent className="sm:max-w-[560px]">
           <DialogHeader>
             <DialogTitle>{t("system.inviteCode.createDialog.title")}</DialogTitle>
           </DialogHeader>
@@ -320,7 +294,7 @@ export function InviteCodeTab() {
       </Dialog>
 
       <Dialog open={editing !== null} onOpenChange={(open) => { if (!open) setEditing(null) }}>
-        <DialogContent className="sm:max-w-[480px]">
+        <DialogContent className="sm:max-w-[560px]">
           <DialogHeader>
             <DialogTitle>{t("system.inviteCode.editDialog.title")}</DialogTitle>
           </DialogHeader>

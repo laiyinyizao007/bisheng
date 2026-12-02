@@ -1,5 +1,6 @@
 import { LoadingState } from "@/components/bs-icons/loading/LoadingState";
-import { Pagination, Button, Input, SearchInput, Select } from '@bisheng/ui';
+import { Button, Input, Select } from '@bisheng/ui';
+import { EmptyRow, ListPager, LoadFailedAlert, LoadingRow, PageToolbar } from "../shell";
 import { Switch } from "@bisheng/ui";
 import { Outlined } from "bisheng-icons";
 
@@ -9,7 +10,6 @@ import { TreeDepartmentSelect } from "@/components/bs-comp/department";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/bs-ui/dialog";
 
 import { Label } from "@/components/bs-ui/label";
-import { usePaginationLocale } from "@/hooks/usePaginationLocale";
 import { useSelectLabels } from "@/components/bs-comp/formFields/useSelectLabels";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/bs-ui/table";
 import { ColumnResizeHandle } from "@/components/bs-ui/table/useResizableColumns";
@@ -48,6 +48,8 @@ export function RolesView({ controller }: RolesViewProps) {
     total,
     setPage,
     loadRoles,
+    listLoading,
+    listFailed,
     keyword,
     editOpen,
     setEditOpen,
@@ -77,20 +79,20 @@ export function RolesView({ controller }: RolesViewProps) {
     isSaving,
     submitRole,
   } = controller;
-  const paginationLocale = usePaginationLocale();
   const selectLabels = useSelectLabels();
   return (
     <div>
       <div>
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <div className="w-64">
-            <SearchInput placeholder={t("system.roleSearchPlaceholder")} onChange={(e) => setKeyword(e.target.value)} />
-          </div>
-          <Button onClick={openCreate}>
-            <Outlined.Plus className="mr-1 size-4" />
-            {t("create")}
-          </Button>
-        </div>
+        <PageToolbar
+          search={{ placeholder: t("system.roleSearchPlaceholder"), onChange: setKeyword }}
+          actions={(
+            <Button onClick={openCreate}>
+              <Outlined.Plus className="mr-1 size-4" />
+              {t("create")}
+            </Button>
+          )}
+        />
+        {listFailed && <LoadFailedAlert onRetry={() => void loadRoles(page, keyword)} />}
         <Table noScroll className="!w-auto min-w-full" style={{ tableLayout: "fixed", width: rc.totalWidth }}>
           <TableHeader>
             <TableRow>
@@ -172,12 +174,10 @@ export function RolesView({ controller }: RolesViewProps) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {roles.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={10} className="text-center text-muted-foreground">
-                  {t("sysIa.common.empty")}
-                </TableCell>
-              </TableRow>
+            {listLoading && roles.length === 0 ? (
+              <LoadingRow colSpan={10} />
+            ) : roles.length === 0 ? (
+              <EmptyRow colSpan={10} />
             ) : (
               roles.map((el) => (
                 <TableRow key={el.id}>
@@ -235,17 +235,7 @@ export function RolesView({ controller }: RolesViewProps) {
             )}
           </TableBody>
         </Table>
-        <Pagination locale={paginationLocale}
-          className="mt-4 justify-end"
-          current={page}
-          pageSize={20}
-          total={total}
-          showTotal={true}
-          onChange={(p) => {
-            setPage(p);
-            loadRoles(p, keyword);
-          }}
-        />
+        <ListPager current={page} pageSize={20} total={total} disabled={listLoading} onChange={(p) => { setPage(p); void loadRoles(p, keyword); }} />
       </div>
 
       <Dialog

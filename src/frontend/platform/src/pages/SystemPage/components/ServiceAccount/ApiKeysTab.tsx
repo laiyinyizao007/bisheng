@@ -30,11 +30,13 @@ import type {
 import { formatIsoDateTime } from "@/util/utils"
 import { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { Outlined } from "bisheng-icons"
 import { AccessInfoPanel } from "./AccessInfoPanel"
-import { OpenApiListFooter } from "../OpenApiList/OpenApiListFooter"
-import { useOpenApiList } from "../OpenApiList/useOpenApiList"
+import { EmptyRow, ListPager, LoadFailedAlert, LoadingRow, PageToolbar } from "../../shell"
 import { KeyIssueDialog } from "./KeyIssueDialog"
 import { KeyRevealDialog } from "./KeyRevealDialog"
+
+const PAGE_SIZE = 20
 
 export interface ApiKeysTabProps {
   serviceAccountId: number
@@ -58,13 +60,33 @@ export function ApiKeysTab({
   const [loading, setLoading] = useState(false)
   const [loadingScopes, setLoadingScopes] = useState(true)
 
-  const fetchPage = useCallback((page: number, pageSize: number) =>
-    listServiceAccountKeysPageApi(serviceAccountId, { page, page_size: pageSize }, requestScope),
-  [serviceAccountId, requestScope])
-  const list = useOpenApiList(fetchPage)
-  const keys = list.items
-  const loadKeys = list.reload
-  const loadingData = list.initialLoading
+  const [keys, setKeys] = useState<ApiKeyItem[]>([])
+  const [total, setTotal] = useState(0)
+  const [activeCount, setActiveCount] = useState(0)
+  const [page, setPage] = useState(1)
+  const [listLoading, setListLoading] = useState(false)
+  const [listFailed, setListFailed] = useState(false)
+  const loadList = useCallback(async (nextPage: number) => {
+    setListLoading(true)
+    setPage(nextPage)
+    try {
+      const res = await listServiceAccountKeysPageApi(serviceAccountId, { page: nextPage, page_size: PAGE_SIZE }, requestScope)
+      setKeys(res.data ?? [])
+      setTotal(res.total ?? 0)
+      setActiveCount(res.active_count ?? 0)
+      setListFailed(false)
+    } catch (error) {
+      showApiError(error)
+      setListFailed(true)
+    } finally {
+      setListLoading(false)
+    }
+  }, [serviceAccountId, requestScope])
+  useEffect(() => {
+    void loadList(1)
+  }, [loadList])
+  const loadKeys = () => loadList(page)
+  const loadingData = listLoading && keys.length === 0
 
   useEffect(() => {
     setLoadingScopes(true)
@@ -133,12 +155,9 @@ export function ApiKeysTab({
     return (
       <div className="flex flex-wrap gap-1">
         {key.scopes.map((code) => (
-          <span key={code} className="max-w-full break-words rounded bg-muted px-1.5 py-0.5 text-xs">
-            {t(
-              scopeLabelKeys.get(code) ||
-                `openApiManagement.scopes.${code.replace(":", "_")}.label`,
-            )}
-          </span>
+          <Tag key={code} size="small">
+            {t(scopeLabelKeys.get(code) || `openApiManagement.scopes.${code.replace(":", "_")}.label`)}
+          </Tag>
         ))}
       </div>
     )
@@ -166,37 +185,39 @@ export function ApiKeysTab({
           administrator forwards before any key exists. Absent where the
           open-capability layer is not deployed (the panel decides). */}
       <AccessInfoPanel />
-      <div className="flex justify-end gap-2">
-        <Button variant="outlined" disabled={loading || loadingData || !list.response?.active_count} onClick={handleRevokeAll} color="default">
-          {t("openApiManagement.actions.revokeAll")}
-        </Button>
-        <Button disabled={
-            loading ||
-            loadingData ||
-            loadingScopes ||
-            !scopes.length ||
-            !accountEnabled
-          } onClick={() => {
-            setEditingKey(null)
-            setDialogOpen(true)
-          }}>
-          {t("openApiManagement.keys.issue")}
-        </Button>
-      </div>
-      <Table className="min-w-[1320px] table-fixed">
+      <PageToolbar
+        actions={(
+          <>
+            <Button variant="outlined" disabled={loading || loadingData || !activeCount} onClick={handleRevokeAll} color="default">
+              {t("openApiManagement.actions.revokeAll")}
+            </Button>
+            <Button disabled={loading || loadingData || loadingScopes || !scopes.length || !accountEnabled} onClick={() => {
+                setEditingKey(null)
+                setDialogOpen(true)
+              }}>
+              <Outlined.Plus aria-hidden="true" className="mr-1 size-4" />
+              {t("openApiManagement.keys.issue")}
+            </Button>
+          </>
+        )}
+      />
+      {listFailed && <LoadFailedAlert onRetry={() => void loadList(page)} />}
+      <Table>
         <TableHeader>
           <TableRow>
-            <TableHead className="w-36">{t("openApiManagement.fields.name")}</TableHead>
-            <TableHead className="w-44">{t("openApiManagement.keys.mask")}</TableHead>
-            <TableHead className="w-48">{t("openApiManagement.keys.permissions")}</TableHead>
-            <TableHead className="w-56">{t("openApiManagement.keys.delegateScopes")}</TableHead>
-            <TableHead className="w-40">{t("openApiManagement.fields.lastUsed")}</TableHead>
-            <TableHead className="w-40">{t("openApiManagement.fields.expiresAt")}</TableHead>
-            <TableHead className="w-24">{t("openApiManagement.fields.status")}</TableHead>
-            <TableHead className="w-40 text-right">{t("operations")}</TableHead>
+            <TableHead>{t("openApiManagement.fields.name")}</TableHead>
+            <TableHead>{t("openApiManagement.keys.mask")}</TableHead>
+            <TableHead>{t("openApiManagement.keys.permissions")}</TableHead>
+            <TableHead>{t("openApiManagement.keys.delegateScopes")}</TableHead>
+            <TableHead>{t("openApiManagement.fields.lastUsed")}</TableHead>
+            <TableHead>{t("openApiManagement.fields.expiresAt")}</TableHead>
+            <TableHead>{t("openApiManagement.fields.status")}</TableHead>
+            <TableHead className="text-right">{t("operations")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
+          {loadingData && <LoadingRow colSpan={8} />}
+          {!listLoading && keys.length === 0 && <EmptyRow colSpan={8} text={t("openApiManagement.empty")} />}
           {keys.map((key) => {
             const statusKey = key.is_valid
               ? "active"
@@ -247,19 +268,9 @@ export function ApiKeysTab({
               </TableRow>
             )
           })}
-          {list.isEmpty ? (
-            <TableRow>
-              <TableCell
-                colSpan={8}
-                className="text-center text-muted-foreground"
-              >
-                {t("openApiManagement.empty")}
-              </TableCell>
-            </TableRow>
-          ) : null}
         </TableBody>
       </Table>
-      <OpenApiListFooter status={list.status} itemCount={keys.length} onLoadMore={list.loadMore} onRetry={list.retry} />
+      <ListPager current={page} pageSize={PAGE_SIZE} total={total} disabled={listLoading} onChange={(nextPage) => void loadList(nextPage)} />
       <KeyIssueDialog
         serviceAccountId={serviceAccountId}
         scopes={scopes}

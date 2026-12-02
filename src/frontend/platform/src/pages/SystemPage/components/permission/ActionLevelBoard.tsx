@@ -17,6 +17,7 @@ import { cn } from "@/utils";
 import { useCallback,useEffect,useMemo,useState } from "react";
 import { useTranslation } from "react-i18next";
 import { actionLabel,resourceTypeLabel } from "./actionLabels";
+import { PageToolbar, SaveBar } from "../../shell";
 
 interface ActionLevelBoardProps {
   actions: PermissionCatalogAction[]
@@ -182,25 +183,17 @@ export function ActionLevelBoard({
       aria-label={t("actionLevel.title")}
       className="flex h-full min-h-0 flex-col gap-4"
     >
-      <div className="flex shrink-0 flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-sm leading-6 text-muted-foreground">
-            {t("actionLevel.description")}
-          </p>
-          {/* The page's whole reason for existing: without this, a level is just
-              a column number and nobody knows what dragging a card costs. */}
-          <p className="mt-1 max-w-4xl text-xs leading-5 text-muted-foreground/80">
-            {t("actionLevel.descriptionMore")}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button type="button" variant="outlined" disabled={pendingChanges.length === 0 || submitting} onClick={resetToRelease} color="default">
-            {t("actionLevel.discardChanges")}
-          </Button>
-          <Button type="button" disabled={pendingChanges.length === 0 || submitting} onClick={() => void handlePublishChanges()}>
-            {t("actionLevel.publishChanges")}
-          </Button>
-        </div>
+      {/* The second line is the page's whole reason for existing: without it a level is
+          just a column number and nobody knows what dragging a card costs. */}
+      <div className="shrink-0 [&>p]:mb-0">
+        <PageToolbar
+          hint={(
+            <>
+              <span className="block">{t("actionLevel.description")}</span>
+              <span className="mt-1 block max-w-4xl text-xs leading-5 text-muted-foreground/80">{t("actionLevel.descriptionMore")}</span>
+            </>
+          )}
+        />
       </div>
 
       {pendingChanges.length > 0 && (
@@ -395,6 +388,20 @@ export function ActionLevelBoard({
             )
           })}
         </div></SharedTooltipProvider>
+      {/* Page-level action row: publish first, then discard (组件-Button按钮.md §5). */}
+      <SaveBar
+        className="mt-0 shrink-0"
+        dirty={pendingChanges.length > 0}
+        saving={submitting}
+        onSave={() => void handlePublishChanges()}
+        saveLabel={t("actionLevel.publishChanges")}
+      >
+        {pendingChanges.length > 0 && (
+          <Button type="button" variant="outlined" disabled={submitting} onClick={resetToRelease} color="default">
+            {t("actionLevel.discardChanges")}
+          </Button>
+        )}
+      </SaveBar>
     </section>
   )
 }

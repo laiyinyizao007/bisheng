@@ -205,7 +205,8 @@
     "brandAnimationNone": "无",
     "brandAnimationSpin": "旋转",
     "brandAnimationPulse": "呼吸",
-    "brandAnimationBounce": "弹跳"
+    "brandAnimationBounce": "弹跳",
+    "workbenchThemeSection": "主题配色"
   },
   "login": {
     "slogen": "便捷、灵活、可靠的企业级大模型应用开发平台",
@@ -630,7 +631,9 @@
     "usernameMaxLength": "昵称须为1–32个字符",
     "passwordRequirements": "初始密码至少 8 个字符，必须包含大写字母、小写字母、数字和符号的组合",
     "roleRequired": "至少选择一个角色",
-    "userCreationSuccess": "创建用户成功！已复制用户名和初始密码到剪贴板"
+    "userCreationSuccess": "创建用户成功！已复制用户名和初始密码到剪贴板",
+    "createUserGroup": "新建用户组",
+    "editUserGroup": "编辑用户组"
   },
   "skills": {
     "createNew": "新建技能",
@@ -5001,7 +5004,11 @@
     "common": {
       "empty": "暂无数据",
       "leave": "离开",
-      "unsavedLeave": "当前页有未保存的改动，离开后将丢失，确定离开？"
+      "unsavedLeave": "当前页有未保存的改动，离开后将丢失，确定离开？",
+      "loading": "加载中…",
+      "back": "返回",
+      "detail": "详情",
+      "total": "共 {{count}} 条"
     },
     "dataLoadFailed": "数据读取失败，请重试。"
   }

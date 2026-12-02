@@ -204,7 +204,8 @@
     "brandAnimationNone": "None",
     "brandAnimationSpin": "Spin",
     "brandAnimationPulse": "Pulse",
-    "brandAnimationBounce": "Bounce"
+    "brandAnimationBounce": "Bounce",
+    "workbenchThemeSection": "Theme color"
   },
   "login": {
     "slogen": "Convenient, Flexible, Reliable Enterprise-Level Large Model Application Development Platform",
@@ -630,7 +631,9 @@
     "passwordRequirements": "Initial password must be at least 8 characters, including uppercase letters, lowercase letters, numbers, and symbols",
     "roleRequired": "At least one role must be selected",
     "userCreationSuccess": "User created successfully! Username and initial password have been copied to clipboard",
-    "relationModelNameExists": "This relation model name already exists"
+    "relationModelNameExists": "This relation model name already exists",
+    "createUserGroup": "New user group",
+    "editUserGroup": "Edit user group"
   },
   "skills": {
     "createNew": "Create New Skill",
@@ -5056,7 +5059,11 @@
     "common": {
       "empty": "No data",
       "leave": "Leave",
-      "unsavedLeave": "This page has unsaved changes. Leave and discard them?"
+      "unsavedLeave": "This page has unsaved changes. Leave and discard them?",
+      "loading": "Loading…",
+      "back": "Back",
+      "detail": "Details",
+      "total": "{{count}} in total"
     },
     "dataLoadFailed": "Failed to load the data. Please retry."
   }

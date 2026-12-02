@@ -1,4 +1,5 @@
-import { Alert, Button, Input, Select } from '@bisheng/ui';
+import { Alert, Button, Input, Select, Tag } from '@bisheng/ui';
+import { SaveBar } from "../../shell";
 import { bsConfirm } from "@/components/bs-ui/alertDialog/useConfirm";
 
 
@@ -256,14 +257,8 @@ export function ModelEditor({
             <h2 className="truncate font-semibold">
               {createMode ? t("model.create") : name || model.name}
             </h2>
-            <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-              {t(`model.kind.${model.kind.toLowerCase()}`)}
-            </span>
-            {!createMode && !active && (
-              <span className="rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
-                {t("model.inactive")}
-              </span>
-            )}
+            <Tag size="small">{t(`model.kind.${model.kind.toLowerCase()}`)}</Tag>
+            {!createMode && !active && <Tag size="small" dot color="warning">{t("model.inactive")}</Tag>}
           </div>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">
             {isStandard
@@ -428,13 +423,11 @@ export function ModelEditor({
         </div>
       </div>
 
-      {/* The draft notice used to sit at the end of the scrolling form, so the
-          button that publishes it was below the fold — the author saved and saw
-          nothing happen. It belongs beside the button that produced it. */}
-      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t p-4">
+      {/* The draft notice sits right above the action row that produced it, never below the fold. */}
+      <div className="shrink-0 border-t px-4 pb-4">
         {draft && (
           <Alert
-            className="mr-auto min-w-0 flex-1"
+            className="mt-4"
             description={`${t("impact.unpublished")} · ${t("impact.pending", {
                 resources: draft.impact.resource_count,
                 grants: draft.impact.grant_count,
@@ -446,31 +439,27 @@ export function ModelEditor({
             live
           />
         )}
-        {!isStandard && !createMode && (
-          <div className="mr-auto flex min-w-0 items-center gap-2">
-            <Button type="button" variant="outlined" className="shrink-0" disabled={disabled || saving} onClick={handleDelete} color="danger">
-              {t("model.delete")}
-            </Button>
-            <span
-              className={deleteBlocked ? "text-xs text-destructive" : "text-xs text-muted-foreground"}
-              role={deleteBlocked ? "alert" : undefined}
-            >
-              {deleteBlocked
-                ? t("model.deleteBlocked")
-                : t("model.deleteRequirement")}
-            </span>
-          </div>
-        )}
-        <Button type="button" loading={saving} disabled={
-            disabled ||
-            saving ||
-            (!isStandard &&
-              (name.trim().length === 0 ||
-                effectiveSelectedActions.length === 0 ||
-                hasInvalidSelection))
-          } onClick={() => void handleSave()}>
-          {t("model.save")}
-        </Button>
+        <SaveBar
+          dirty
+          saving={saving}
+          disabled={disabled || (!isStandard && (name.trim().length === 0 || effectiveSelectedActions.length === 0 || hasInvalidSelection))}
+          onSave={() => void handleSave()}
+          saveLabel={t("model.save")}
+        >
+          {!isStandard && !createMode && (
+            <>
+              <Button type="button" variant="outlined" className="shrink-0" disabled={disabled || saving} onClick={handleDelete} color="danger">
+                {t("model.delete")}
+              </Button>
+              <span
+                className={deleteBlocked ? "text-xs text-destructive" : "text-xs text-muted-foreground"}
+                role={deleteBlocked ? "alert" : undefined}
+              >
+                {deleteBlocked ? t("model.deleteBlocked") : t("model.deleteRequirement")}
+              </span>
+            </>
+          )}
+        </SaveBar>
       </div>
     </section>
   )

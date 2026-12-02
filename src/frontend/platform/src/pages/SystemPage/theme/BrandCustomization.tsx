@@ -16,6 +16,7 @@ import { Outlined } from "bisheng-icons";
 
 import { ChangeEvent,useCallback,useContext,useEffect,useMemo,useRef,useState } from "react";
 import { useTranslation } from "react-i18next";
+import { SaveBar } from "../shell";
 import BrandAssetUpload from "./BrandAssetUpload";
 import BrandPreviewPanel from "./BrandPreviewPanel";
 import { BrandAssetKey,BrandPreviewTarget,BrandTextKey,buildDefaultAssetOptions,cloneBrandConfig,DEFAULT_BRAND_CONFIG } from "./brandTypes";
@@ -204,6 +205,13 @@ export default function BrandCustomization() {
     // 以最近一次读取 / 保存的结果为基线，判断有没有未保存改动（同配置卡的脏态）
     const [savedSnapshot, setSavedSnapshot] = useState<string>("");
     const dirty = savedSnapshot !== "" && JSON.stringify(config) !== savedSnapshot;
+    // Each card carries its own unsaved tag, even though the three share one save (one config object).
+    const saved = useMemo<BrandConfig | null>(() => (savedSnapshot ? JSON.parse(savedSnapshot) as BrandConfig : null), [savedSnapshot]);
+    const changed = (pick: (c: BrandConfig) => unknown) => !!saved && JSON.stringify(pick(config)) !== JSON.stringify(pick(saved));
+    const textDirty = changed((c) => TEXT_ROWS.map(({ key }) => c[key]));
+    const assetsDirty = changed((c) => c.assets);
+    const loadingDirty = changed((c) => [c.loading, c.URLLoadingIcon]);
+    const unsavedTag = <Tag size="small" dot color="warning">{t("sysIa.card.unsaved")}</Tag>;
 
     const loadBrandData = useCallback(async () => {
         try {
@@ -478,7 +486,7 @@ export default function BrandCustomization() {
                 <div className="min-w-0 space-y-5">
 
                     <section className="space-y-3 rounded-md border p-4">
-                        <h2 className="flex items-center gap-2 font-semibold">{t("theme.brandTextSection")}{dirty && <Tag size="small" dot color="warning">{t("sysIa.card.unsaved", { ns: "bs" })}</Tag>}</h2>
+                        <h2 className="flex items-center gap-2 font-semibold">{t("theme.brandTextSection")}{textDirty && unsavedTag}</h2>
                         <div className="space-y-3 lg:grid lg:grid-cols-[180px_minmax(0,1fr)_minmax(0,1fr)_max-content] lg:items-center lg:gap-3 lg:space-y-0">
                             <div className="hidden lg:contents">
                                 <span />
@@ -501,7 +509,7 @@ export default function BrandCustomization() {
                     </section>
 
                     <section className="space-y-3 rounded-md border p-4">
-                        <h2 className="font-semibold">{t("theme.brandAssetsSection")}</h2>
+                        <h2 className="flex items-center gap-2 font-semibold">{t("theme.brandAssetsSection")}{assetsDirty && unsavedTag}</h2>
                         <div className="grid gap-3">
                             {ASSET_ROWS.map(({ key, labelKey, specKey }) => (
                                 <BrandAssetUpload
@@ -525,7 +533,7 @@ export default function BrandCustomization() {
                     </section>
 
                     <section className="space-y-3 rounded-md border p-4">
-                        <h2 className="font-semibold">{t("theme.brandLoadingSection")}</h2>
+                        <h2 className="flex items-center gap-2 font-semibold">{t("theme.brandLoadingSection")}{loadingDirty && unsavedTag}</h2>
                         <BrandAssetUpload
                             label={t("theme.brandLoadingIcon")}
                             spec={t("theme.brandLoadingIconSpec")}
@@ -564,21 +572,21 @@ export default function BrandCustomization() {
                             </Button>
                         </div>
                     </section>
-                    {/* Save sits at the bottom left of the form like the config card; cancel appears only when there are changes; restore-default only edits the form and still needs a save */}
-                    <div className="flex items-center gap-2">
-                        <Button type="button" loading={saving} onClick={handleSave} disabled={loadFailed || !dirty || Boolean(saving)}>
-                            {t("theme.brandSave")}
-                        </Button>
-                        {dirty && (
-                            <Button type="button" variant="outlined" loading={canceling} onClick={() => void handleCancel()} disabled={saving || canceling} color="default">
-                                {t("cancel")}
-                            </Button>
-                        )}
+                    {/* One save for the three cards (they are one config object); restore-default only edits the form and still needs a save. */}
+                    <SaveBar
+                        className="mt-0"
+                        dirty={dirty}
+                        saving={saving}
+                        disabled={loadFailed || canceling}
+                        onSave={() => void handleSave()}
+                        onCancel={() => void handleCancel()}
+                        saveLabel={t("theme.brandSave")}
+                    >
                         <Button type="button" variant="outlined" onClick={handleReset} disabled={saving} color="default">
                             <Outlined.Refresh className="mr-1 size-4" />
                             {t("theme.brandResetDefault")}
                         </Button>
-                    </div>
+                    </SaveBar>
                 </div>
 
                 <BrandPreviewPanel config={config} target={previewTarget} dark={Boolean(dark)} />
