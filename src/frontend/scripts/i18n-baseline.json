@@ -69,8 +69,7 @@
         "dailyFullName",
         "system.addGroupMembersHint",
         "system.approvalEntryHint",
-        "system.groupMembersRemoveHint",
-        "system.removeFromGroup"
+        "system.groupMembersRemoveHint"
       ],
       "extra": [
         "tools.apiKeyLabel",
