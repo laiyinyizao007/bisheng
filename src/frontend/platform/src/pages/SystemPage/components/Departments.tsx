@@ -231,13 +231,17 @@ function DepartmentDirectory({ onTenantMounted }: DepartmentDirectoryProps) {
         className="flex min-h-0 min-w-[240px] shrink-0 flex-col border-r pr-4 pt-4"
         style={{ width: leftPaneWidth }}
       >
-        <div className="mb-4 flex items-center justify-between gap-2">
+        {/* The pane is a fixed width, and the English labels are longer than the
+            Chinese ones: let the controls wrap to a second line as one group
+            instead of spilling into the member panel. */}
+        <div className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1">
           <h2 className="shrink-0 font-semibold">
             {t("bs:department.tree")}
           </h2>
+          <div className="ml-auto flex shrink-0 items-center gap-2">
           <Checkbox
             label={t("bs:organization.showArchived")}
-            wrapperClassName="ml-auto whitespace-nowrap"
+            wrapperClassName="whitespace-nowrap"
             checked={includeArchived}
             onCheckedChange={(checked) => {
               const include = checked === true;
@@ -272,6 +276,7 @@ function DepartmentDirectory({ onTenantMounted }: DepartmentDirectoryProps) {
               onClick={(event) => handleCreateClick(event.currentTarget)}
             />
           </Tooltip>
+          </div>
         </div>
         <OrganizationSearchPanel
           includeArchived={includeArchived}
