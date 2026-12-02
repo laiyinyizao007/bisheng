@@ -427,7 +427,7 @@
     "roleCreateTitle": "新建角色",
     "roleScopeHint": "部门范围与角色类型分别设置；全部部门不代表跨租户共享。指定部门按业务归属校验。",
     "treeDepartmentSelectPlaceholder": "请选择部门（树状展开）",
-    "treeDepartmentSelectEmpty": "暂无部门数据，请先在组织与成员中维护架构。",
+    "treeDepartmentSelectEmpty": "暂无部门数据，请先在部门与成员中维护架构。",
     "menuPermissionSection": "菜单权限",
     "menuPermissionHint": "关闭「管理后台」后，工作台中「管理后台」入口将隐藏，其下各业务菜单也不可用；关闭「工作台」则用户无法从入口进入工作台。",
     "workbenchTaskModeHint": "「首页」子能力。关闭后，工作台首页不展示深度研究选择，左上角「新建任务」入口也将隐藏。",
@@ -4782,7 +4782,7 @@
       "brand": "品牌与外观"
     },
     "page": {
-      "organization": "组织与成员",
+      "organization": "部门与成员",
       "userGroup": "用户组",
       "orgSync": "组织同步日志",
       "guest": "访客与免登录身份",

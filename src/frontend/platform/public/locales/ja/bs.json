@@ -426,7 +426,7 @@
     "roleCreateTitle": "ロールを作成",
     "roleScopeHint": "部門範囲とロール種別は別々に設定します。全部門はテナント間共有を意味しません。部門の業務上の所属を検証します。",
     "treeDepartmentSelectPlaceholder": "部門を選択（ツリー）",
-    "treeDepartmentSelectEmpty": "部門データがありません。先に「組織とメンバー」で組織を整備してください。",
+    "treeDepartmentSelectEmpty": "部門データがありません。先に「部門とメンバー」で組織を整備してください。",
     "menuPermissionSection": "メニュー権限",
     "menuPermissionHint": "「管理コンソール」をオフにすると、ワークスペースの「管理コンソール」入口が非表示になり、配下メニューも利用できません。「ワークスペース」をオフにすると入口から入れません。",
     "workbenchTaskModeHint": "「ホーム」のサブ機能。オフにすると、ワークスペースのホームで詳細リサーチの切り替えが非表示になり、左上の「新規タスク」も非表示になります。",
@@ -4783,7 +4783,7 @@
       "brand": "ブランドと外観"
     },
     "page": {
-      "organization": "組織とメンバー",
+      "organization": "部門とメンバー",
       "userGroup": "ユーザーグループ",
       "orgSync": "組織同期ログ",
       "guest": "ゲストと匿名 ID",

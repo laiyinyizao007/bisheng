@@ -425,7 +425,7 @@
     "roleCreateTitle": "Create role",
     "roleScopeHint": "Department scope is separate from role type. All departments does not mean cross-tenant sharing. Department business ownership is validated.",
     "treeDepartmentSelectPlaceholder": "Select a department (tree)",
-    "treeDepartmentSelectEmpty": "No departments yet. Create the org tree under Organization & Members first.",
+    "treeDepartmentSelectEmpty": "No departments yet. Create the org tree under Departments & Members first.",
     "menuPermissionSection": "Menu permissions",
     "menuPermissionHint": "Turning off Admin Console hides its entry in the workspace and disables its child menus; turning off Workspace blocks the workspace entry.",
     "workbenchTaskModeHint": "Sub-capability of Home. When off, the workspace home hides the deep research switch, and the top-left \"New Task\" entry is hidden too.",
@@ -4837,7 +4837,7 @@
       "brand": "Brand & appearance"
     },
     "page": {
-      "organization": "Organization & members",
+      "organization": "Departments & members",
       "userGroup": "User groups",
       "orgSync": "Org sync logs",
       "guest": "Guest & anonymous identity",
