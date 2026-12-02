@@ -124,6 +124,12 @@ const hooks = Reflect.get(previous, 'useToast')?.() ?? {};
 return { ...actual, notification: { ...actual.notification, open: Reflect.get(previous, 'toast') ?? Reflect.get(hooks, 'toast') ?? actual.notification.open }, toast: { ...actual.toast, show: Reflect.get(previous, 'message') ?? Reflect.get(hooks, 'message') ?? actual.toast.show } };
 })
 
+const { confirmSpy } = vi.hoisted(() => ({ confirmSpy: vi.fn() }))
+
+vi.mock("@/components/bs-ui/alertDialog/useConfirm", () => ({
+  bsConfirm: confirmSpy,
+}))
+
 vi.mock("@/controllers/API/permission", () => ({
   createPermissionCatalogDraftApi: vi.fn(),
   getPermissionCatalogApi: vi.fn(),
@@ -159,6 +165,17 @@ const catalog = {
       action_codes: ["edit"],
       version: 3,
     },
+    {
+      key: "collaborator",
+      name: "Collaborator",
+      kind: "CUSTOM" as const,
+      config_scope: "PLATFORM" as const,
+      derived_level: 2 as const,
+      active: true,
+      allow_same_level: false,
+      action_codes: ["edit"],
+      version: 1,
+    },
   ],
   published_at: "2026-07-29T12:00:00Z",
 }
@@ -192,6 +209,9 @@ function renderWithUser(
 describe("F048 RolesAndPermissions", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    confirmSpy.mockImplementation(
+      (params: { onOk?: (next: () => void) => void }) => params.onOk?.(() => {}),
+    )
     vi.mocked(getPermissionCatalogApi).mockResolvedValue(catalog)
     vi.mocked(createPermissionCatalogDraftApi).mockResolvedValue(draft)
     vi.mocked(publishPermissionCatalogDraftApi).mockResolvedValue({
@@ -286,22 +306,17 @@ describe("F048 RolesAndPermissions", () => {
     })
   })
 
-  it("passes the selected server model to the model editor", async () => {
+  it("lists the templates and opens the editor from the row, like the menu roles page", async () => {
     renderWithUser({ role: "admin", is_global_super: true }, <PermissionModelsPage />)
     await waitFor(() => expect(getPermissionCatalogApi).toHaveBeenCalled())
 
-    expect(await screen.findByTestId("model-editor")).toHaveTextContent(
-      "editor",
-    )
-    expect(childCalls.modelEditor).toHaveBeenCalledWith(
-      expect.objectContaining({
-        model: expect.objectContaining({ key: "editor" }),
-        actions: catalog.actions,
-      }),
-    )
+    // 权限模板与菜单角色同一套页型：先看到列表，编辑器在弹窗里才出现。
+    expect(await screen.findByText("Editor")).toBeInTheDocument()
+    expect(screen.queryByTestId("model-editor")).toBeNull()
 
+    // 新建走工具栏的主按钮，编辑器在弹窗里打开。
     fireEvent.click(screen.getByRole("button", { name: "model.create" }))
-    expect(screen.getByTestId("model-editor")).toHaveTextContent("create")
+    expect(await screen.findByTestId("model-editor")).toHaveTextContent("create")
     expect(childCalls.modelEditor).toHaveBeenCalledWith(
       expect.objectContaining({
         createMode: true,
@@ -309,6 +324,21 @@ describe("F048 RolesAndPermissions", () => {
           key: "__new_custom_model__",
           kind: "CUSTOM",
         }),
+      }),
+    )
+
+    // 关掉弹窗再从列表行进入编辑。
+    fireEvent.click(screen.getByRole("button", { name: "Close" }))
+    await waitFor(() => expect(screen.queryByTestId("model-editor")).toBeNull())
+
+    fireEvent.click(screen.getAllByRole("button", { name: "edit" })[0])
+    expect(await screen.findByTestId("model-editor")).toHaveTextContent(
+      "editor",
+    )
+    expect(childCalls.modelEditor).toHaveBeenCalledWith(
+      expect.objectContaining({
+        model: expect.objectContaining({ key: "editor" }),
+        actions: catalog.actions,
       }),
     )
   })
@@ -328,7 +358,7 @@ describe("F048 RolesAndPermissions", () => {
     renderWithUser({ role: "admin", is_global_super: true }, <PermissionModelsPage />)
     await waitFor(() => expect(getPermissionCatalogApi).toHaveBeenCalled())
 
-    fireEvent.click(await screen.findByText("model-editor.delete"))
+    fireEvent.click((await screen.findAllByRole("button", { name: "delete" }))[0])
 
     await waitFor(() => {
       expect(childCalls.message).toHaveBeenCalledWith({
@@ -346,7 +376,7 @@ describe("F048 RolesAndPermissions", () => {
     renderWithUser({ role: "admin", is_global_super: true }, <PermissionModelsPage />)
     await waitFor(() => expect(getPermissionCatalogApi).toHaveBeenCalled())
 
-    fireEvent.click(await screen.findByText("model-editor.delete"))
+    fireEvent.click((await screen.findAllByRole("button", { name: "delete" }))[0])
 
     await waitFor(() => {
       expect(childCalls.message).toHaveBeenCalledWith({

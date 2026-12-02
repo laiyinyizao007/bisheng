@@ -109,26 +109,14 @@ const draft = {
   },
 }
 
-const { confirmSpy } = vi.hoisted(() => ({ confirmSpy: vi.fn() }))
-
-vi.mock("@/components/bs-ui/alertDialog/useConfirm", () => ({
-  bsConfirm: confirmSpy,
-}))
-
 describe("ModelEditor", () => {
   const onCreateDraft = vi.fn()
-  const onDeleteModel = vi.fn()
   const onReviewImpact = vi.fn()
   const onInitializePreset = vi.fn()
 
   beforeEach(() => {
     vi.clearAllMocks()
     onCreateDraft.mockResolvedValue(draft)
-    onDeleteModel.mockResolvedValue(draft)
-    confirmSpy.mockImplementation(
-      (params: { onOk?: (next: () => void) => void }) =>
-        params.onOk?.(() => {}),
-    )
   })
 
   it("keeps standard fields read-only but allows eligible same-level policy", async () => {
@@ -137,7 +125,6 @@ describe("ModelEditor", () => {
         model={standardModel}
         actions={actions}
         onCreateDraft={onCreateDraft}
-        onDeleteModel={onDeleteModel}
         onReviewImpact={onReviewImpact}
       />,
     )
@@ -167,7 +154,6 @@ describe("ModelEditor", () => {
         model={customModel}
         actions={actions}
         onCreateDraft={onCreateDraft}
-        onDeleteModel={onDeleteModel}
         onReviewImpact={onReviewImpact}
       />,
     )
@@ -217,7 +203,6 @@ describe("ModelEditor", () => {
         ]}
         onInitializePreset={onInitializePreset}
         onCreateDraft={onCreateDraft}
-        onDeleteModel={onDeleteModel}
         onReviewImpact={onReviewImpact}
       />,
     )
@@ -252,7 +237,6 @@ describe("ModelEditor", () => {
         ]}
         onInitializePreset={onInitializePreset}
         onCreateDraft={onCreateDraft}
-        onDeleteModel={onDeleteModel}
         onReviewImpact={onReviewImpact}
       />,
     )
@@ -279,7 +263,6 @@ describe("ModelEditor", () => {
         presets={[]}
         onInitializePreset={onInitializePreset}
         onCreateDraft={onCreateDraft}
-        onDeleteModel={onDeleteModel}
         onReviewImpact={onReviewImpact}
       />,
     )
@@ -304,7 +287,6 @@ describe("ModelEditor", () => {
         }}
         actions={actions}
         onCreateDraft={onCreateDraft}
-        onDeleteModel={onDeleteModel}
         onReviewImpact={onReviewImpact}
       />,
     )
@@ -340,7 +322,6 @@ describe("ModelEditor", () => {
         model={{ ...customModel, active: false }}
         actions={actions}
         onCreateDraft={onCreateDraft}
-        onDeleteModel={onDeleteModel}
         onReviewImpact={onReviewImpact}
       />,
     )
@@ -355,52 +336,19 @@ describe("ModelEditor", () => {
     ).toBeInTheDocument()
   })
 
-  it("keeps active as an assignability switch rather than a deletion precondition", async () => {
+  it("leaves deletion to the list row rather than to the editor", () => {
+    // 删除是列表行上的操作（与菜单角色同一套），编辑器里不再有删除按钮。
     render(
       <ModelEditor
         model={customModel}
         actions={actions}
         onCreateDraft={onCreateDraft}
-        onDeleteModel={onDeleteModel}
         onReviewImpact={onReviewImpact}
       />,
     )
 
-    const button = screen.getByRole("button", { name: "model.delete" })
     expect(screen.getByText("model.activeHint")).toBeInTheDocument()
-    expect(screen.getByText("model.deleteRequirement")).toBeInTheDocument()
-    expect(button).toBeEnabled()
-    fireEvent.click(button)
-
-    await waitFor(() => {
-      expect(onDeleteModel).toHaveBeenCalledWith(customModel.key)
-      expect(onReviewImpact).toHaveBeenCalledWith(draft)
-    })
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "impact.pending",
-    )
-    expect(onCreateDraft).not.toHaveBeenCalled()
-  })
-
-  it("shows the zero-reference guidance when deletion draft creation is blocked", async () => {
-    onDeleteModel.mockRejectedValueOnce(new Error("25004"))
-    render(
-      <ModelEditor
-        model={{ ...customModel, active: false }}
-        actions={actions}
-        onCreateDraft={onCreateDraft}
-        onDeleteModel={onDeleteModel}
-        onReviewImpact={onReviewImpact}
-      />,
-    )
-
-    const button = screen.getByRole("button", { name: "model.delete" })
-    fireEvent.click(button)
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "model.deleteBlocked",
-    )
-    expect(onReviewImpact).not.toHaveBeenCalled()
+    expect(screen.queryByRole("button", { name: "model.delete" })).toBeNull()
   })
 
   it("blocks invalid custom selections until unavailable actions are removed", () => {
@@ -413,7 +361,6 @@ describe("ModelEditor", () => {
         }}
         actions={actions}
         onCreateDraft={onCreateDraft}
-        onDeleteModel={onDeleteModel}
         onReviewImpact={onReviewImpact}
       />,
     )

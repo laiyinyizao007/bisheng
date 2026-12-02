@@ -392,7 +392,7 @@ export function ActionLevelBoard({
             )
           })}
         </div></SharedTooltipProvider>
-      {/* Page-level action row: publish first, then discard (组件-Button按钮.md §5). */}
+      {/* Page-level action row: publish first, then discard (Button spec §5). */}
       <SaveBar
         className="mt-0 shrink-0"
         dirty={pendingChanges.length > 0}

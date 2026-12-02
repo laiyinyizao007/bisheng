@@ -1,6 +1,5 @@
 import { Alert, Button, Input, Select, Tag } from '@bisheng/ui';
 import { SaveBar } from "../../shell";
-import { bsConfirm } from "@/components/bs-ui/alertDialog/useConfirm";
 
 
 import { useSelectLabels } from "@/components/bs-comp/formFields/useSelectLabels";
@@ -29,11 +28,14 @@ interface ModelEditorProps {
   presets?: PermissionModelPreset[]
   createMode?: boolean
   disabled?: boolean
+  /** Dialog form: no card border, the host scrolls the form and keeps the action row visible. */
+  embedded?: boolean
+  /** Closes the host (dialog) and drops the edits. */
+  onCancel?: () => void
   onInitializePreset?: (preset: PermissionModelPreset) => void
   onCreateDraft: (
     changes: PermissionCatalogChange[],
   ) => Promise<PermissionCatalogDraft>
-  onDeleteModel: (modelKey: string) => Promise<PermissionCatalogDraft>
   onReviewImpact: (draft: PermissionCatalogDraft) => void
 }
 
@@ -53,9 +55,10 @@ export function ModelEditor({
   presets = [],
   createMode = false,
   disabled = false,
+  embedded = false,
+  onCancel,
   onInitializePreset,
   onCreateDraft,
-  onDeleteModel,
   onReviewImpact,
 }: ModelEditorProps) {
   const { t } = useTranslation("permission")
@@ -71,7 +74,6 @@ export function ModelEditor({
   const [selectedPreset, setSelectedPreset] = useState("")
   const [draft, setDraft] = useState<PermissionCatalogDraft | null>(null)
   const [saving, setSaving] = useState(false)
-  const [deleteBlocked, setDeleteBlocked] = useState(false)
 
   const isStandard = model.kind === "STANDARD"
   const eligibleActions = useMemo(
@@ -152,7 +154,6 @@ export function ModelEditor({
     setSelected(new Set(model.action_codes))
     setSelectedPreset("")
     setDraft(null)
-    setDeleteBlocked(false)
   }, [model])
 
   const handleActionChange = (actionCode: string, checked: boolean) => {
@@ -224,32 +225,14 @@ export function ModelEditor({
     onInitializePreset?.(initializedPreset)
   }
 
-  const handleDelete = () => {
-    if (disabled || saving || createMode || isStandard) return
-    bsConfirm({
-      desc: t("model.confirmDelete", { name: model.name }),
-      okTxt: t("model.delete"),
-      async onOk(next) {
-        setSaving(true)
-        setDeleteBlocked(false)
-        try {
-          const deleteDraft = await onDeleteModel(model.key)
-          setDraft(deleteDraft)
-          onReviewImpact(deleteDraft)
-        } catch {
-          setDeleteBlocked(true)
-        } finally {
-          setSaving(false)
-          next()
-        }
-      },
-    })
-  }
-
   return (
     <section
       aria-label={t("model.title")}
-      className="flex h-full min-h-0 flex-col rounded-md border bg-background"
+      className={
+        embedded
+          ? "flex min-h-0 flex-1 flex-col"
+          : "flex h-full min-h-0 flex-col rounded-md border bg-background"
+      }
     >
       <div className="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b p-5">
         <div className="min-w-0">
@@ -444,22 +427,9 @@ export function ModelEditor({
           saving={saving}
           disabled={disabled || (!isStandard && (name.trim().length === 0 || effectiveSelectedActions.length === 0 || hasInvalidSelection))}
           onSave={() => void handleSave()}
+          onCancel={onCancel}
           saveLabel={t("model.save")}
-        >
-          {!isStandard && !createMode && (
-            <>
-              <Button type="button" variant="outlined" className="shrink-0" disabled={disabled || saving} onClick={handleDelete} color="danger">
-                {t("model.delete")}
-              </Button>
-              <span
-                className={deleteBlocked ? "text-xs text-destructive" : "text-xs text-muted-foreground"}
-                role={deleteBlocked ? "alert" : undefined}
-              >
-                {deleteBlocked ? t("model.deleteBlocked") : t("model.deleteRequirement")}
-              </span>
-            </>
-          )}
-        </SaveBar>
+        />
       </div>
     </section>
   )

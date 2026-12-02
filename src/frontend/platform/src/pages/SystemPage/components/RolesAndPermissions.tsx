@@ -9,20 +9,17 @@ import {
   publishPermissionCatalogDraftApi,
   type PermissionCatalogChange,
   type PermissionCatalogDraft,
-  type PermissionCatalogModel,
   type PermissionCatalogRelease,
   type PublishPermissionCatalogDraftRequest,
 } from "@/controllers/API/permission";
-import { Alert, TreeNavigation, TreeNavigationList, TreeNavigationNode } from "@bisheng/ui";
-import { Outlined } from "bisheng-icons";
-import { SplitPane, SplitPaneCreateAction } from "../shell";
+import { Alert } from "@bisheng/ui";
 
 import { useCallback, useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Roles from "./Roles";
 import { ActionLevelBoard } from "./permission/ActionLevelBoard";
 import { ImpactDialog } from "./permission/ImpactDialog";
-import { ModelEditor } from "./permission/ModelEditor";
+import { PermissionModelsView } from "./permission/PermissionModelsView";
 
 function createIdempotencyKey(prefix: string): string {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
@@ -50,101 +47,11 @@ function CatalogState({ loading, error, onRetry }: CatalogStateProps) {
   return null;
 }
 
-interface ModelCatalogPanelProps {
-  catalog: PermissionCatalogRelease;
-  hint?: string;
-  selectedModelKey: string | null;
-  onSelectModel: (modelKey: string) => void;
-  onCreateDraft: (changes: PermissionCatalogChange[]) => Promise<PermissionCatalogDraft>;
-  onDeleteModel: (modelKey: string) => Promise<PermissionCatalogDraft>;
-  onReviewImpact: (draft: PermissionCatalogDraft) => void;
-}
-
-const NEW_CUSTOM_MODEL: PermissionCatalogModel = {
-  key: "__new_custom_model__",
-  name: "",
-  kind: "CUSTOM",
-  config_scope: "PLATFORM",
-  derived_level: null,
-  active: true,
-  allow_same_level: false,
-  action_codes: [],
-  version: 0,
-};
-
-function ModelCatalogPanel({
-  catalog,
-  hint,
-  selectedModelKey,
-  onSelectModel,
-  onCreateDraft,
-  onDeleteModel,
-  onReviewImpact,
-}: ModelCatalogPanelProps) {
-  const { t } = useTranslation("permission");
-  const [creating, setCreating] = useState(false);
-  const selectedModel = creating
-    ? NEW_CUSTOM_MODEL
-    : (catalog.models.find((model) => model.key === selectedModelKey) ?? catalog.models[0] ?? null);
-
-  useEffect(() => {
-    setCreating(false);
-  }, [catalog.id]);
-
-  const levelText = (model: PermissionCatalogModel) =>
-    model.derived_level === null ? t("actionLevel.unassigned") : t("actionLevel.level", { level: model.derived_level });
-
-  return (
-    <SplitPane
-      title={t("model.list")}
-      hint={hint}
-      actions={<SplitPaneCreateAction label={t("model.create")} onClick={() => setCreating(true)} />}
-      content={selectedModel ? (
-        <ModelEditor
-          model={selectedModel}
-          actions={catalog.actions}
-          presets={catalog.presets ?? []}
-          createMode={creating}
-          onCreateDraft={onCreateDraft}
-          onDeleteModel={onDeleteModel}
-          onReviewImpact={onReviewImpact}
-        />
-      ) : (
-        <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-          {t("model.empty")}
-        </div>
-      )}
-    >
-      {/* Same navigation rows as the department tree, so the selected template reads the same way. */}
-      <TreeNavigation aria-label={t("model.list")} size="medium" className="min-h-0 flex-1">
-        <TreeNavigationList>
-          {catalog.models.map((model: PermissionCatalogModel) => (
-            <TreeNavigationNode
-              key={model.key}
-              name={model.name}
-              icon={<Outlined.Setting aria-hidden />}
-              hideLeafArrow
-              current={!creating && selectedModel?.key === model.key}
-              marker={(
-                <span className="ml-2 text-xs text-muted-foreground">
-                  {t(`model.kind.${model.kind.toLowerCase()}`)} · {levelText(model)}{!model.active && ` · ${t("model.inactive")}`}
-                </span>
-              )}
-              onSelect={() => {
-                setCreating(false);
-                onSelectModel(model.key);
-              }}
-            />
-          ))}
-        </TreeNavigationList>
-      </TreeNavigation>
-    </SplitPane>
-  );
-}
-
 /**
- * 三页共用同一份权限目录：菜单角色决定能进哪些页，操作等级与权限模板决定能对资源做什么。
- * 每页自己加载目录（切页重新读取一次，代价小），草稿、影响评估与发布在页内闭环。
+ * The three pages share one permission catalog: menu roles decide which pages a
+ * user can open, operation levels and permission templates decide what they can
+ * do to a resource. Each page loads the catalog itself (one extra read per tab
+ * switch, cheap); drafting, impact review and publishing close inside the page.
  */
 function usePermissionCatalog() {
   const { t } = useTranslation("permission");
@@ -258,7 +165,7 @@ function usePermissionCatalog() {
   };
 }
 
-/** 已发布目录的概况 + 三页共用的发布说明（同邀请码页的提示行，不画状态条）。 */
+/** Status of the published catalog plus the publish flow shared by the three pages. */
 function useCatalogHint(catalog: PermissionCatalogRelease | null): string {
   const { t } = useTranslation("permission");
   const status = catalog
@@ -267,7 +174,7 @@ function useCatalogHint(catalog: PermissionCatalogRelease | null): string {
   return `${status}${t("bs:sysIa.catalog.publishFlow")}`;
 }
 
-/** 菜单角色：所有管理员可见；超管额外看到目录概况 */
+/** Menu roles: visible to every admin; the catalog status goes to the super admin only. */
 export function MenuRolesPage() {
   const { isPlatformSuperAdmin, catalog } = usePermissionCatalog();
   const hint = useCatalogHint(catalog);
@@ -278,7 +185,7 @@ export function MenuRolesPage() {
   );
 }
 
-/** 操作等级看板（仅超管） */
+/** Operation level board (super admin only). */
 export function ActionLevelsPage() {
   const c = usePermissionCatalog();
   const hint = useCatalogHint(c.catalog);
@@ -293,7 +200,7 @@ export function ActionLevelsPage() {
   );
 }
 
-/** 权限模板目录 + 编辑器（仅超管） */
+/** Permission template list and editor (super admin only). */
 export function PermissionModelsPage() {
   const c = usePermissionCatalog();
   const hint = useCatalogHint(c.catalog);
@@ -301,11 +208,9 @@ export function PermissionModelsPage() {
     <div className="flex min-h-0 flex-1 flex-col">
       <CatalogState loading={c.loading} error={c.loadFailed} onRetry={() => void c.loadCatalog()} />
       {!c.loading && !c.loadFailed && c.catalog && (
-        <ModelCatalogPanel
+        <PermissionModelsView
           hint={hint}
           catalog={c.catalog}
-          selectedModelKey={c.selectedModelKey}
-          onSelectModel={c.setSelectedModelKey}
           onCreateDraft={c.handleCreateDraft}
           onDeleteModel={c.handleDeleteModel}
           onReviewImpact={c.handleReviewImpact}

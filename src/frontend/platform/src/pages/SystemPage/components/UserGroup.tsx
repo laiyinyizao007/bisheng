@@ -116,6 +116,15 @@ export default function UserGroups() {
         void loadMembers(selectedId, 1)
     }, [selectedId, loadMembers])
 
+    // 打开即选中第一个用户组，右栏不留空白：与组织架构打开就选中第一个部门一致。
+    // 列表换了一批（搜索、删除）而选中项已不在其中时，同样落到第一个。
+    useEffect(() => {
+        if (groups.length === 0) return
+        if (selectedId == null || !groups.some((ug) => ug.id === selectedId)) {
+            setSelectedId(groups[0].id)
+        }
+    }, [groups, selectedId])
+
     const handleSelect = (group: UserGroupV2) => {
         setSelectedId(group.id)
         setMemberPage(1)
@@ -196,7 +205,7 @@ export default function UserGroups() {
         </div>
     ) : (
         <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-            {t("system.selectGroup")}
+            {groups.length === 0 ? t("system.groupListEmpty") : t("system.selectGroup")}
         </div>
     )
 
@@ -241,6 +250,8 @@ export default function UserGroups() {
                         setGroups((current) => current.map((ug) => (ug.id === updated.id ? updated : ug)))
                     }}
                     onDeleted={() => {
+                        // 先把它从列表里去掉，选中项随即落到列表里的第一个，不会停在空白页。
+                        setGroups((current) => current.filter((ug) => ug.id !== selected.id))
                         setSelectedId(null)
                         void loadData()
                     }}

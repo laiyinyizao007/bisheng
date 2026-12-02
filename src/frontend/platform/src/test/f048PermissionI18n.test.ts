@@ -9,6 +9,7 @@ const COMPONENTS = [
   "src/pages/SystemPage/components/permission/ActionLevelBoard.tsx",
   "src/pages/SystemPage/components/permission/ImpactDialog.tsx",
   "src/pages/SystemPage/components/permission/ModelEditor.tsx",
+  "src/pages/SystemPage/components/permission/PermissionModelsView.tsx",
   "src/components/bs-comp/permission/ModeHeader.tsx",
   "src/components/bs-comp/permission/PermissionDialog.tsx",
   "src/components/bs-comp/permission/PermissionGrantTab.tsx",
