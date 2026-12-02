@@ -156,7 +156,7 @@ describe("系统设置：顶栏职责域胶囊切换器 + 页内二级页签", (
       expect(tab(p)).toBeInTheDocument();
     }
     // 全局搜索与导入导出只给超管（放在页签行的 extra 插槽）
-    expect(screen.getByText("sysIa.escape.button")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "sysIa.escape.button" })).toBeInTheDocument();
   });
 
   it("engine domain hides the resource-tier section when the app-factory runtime layer is not deployed", () => {
@@ -176,7 +176,7 @@ describe("系统设置：顶栏职责域胶囊切换器 + 页内二级页签", (
     renderWithUser({ role: "user", is_child_admin: true, user_id: 2 }, true, true, "?tab=security");
     expect(tab(PAGE_SERVICE_ACCOUNT)).toBeInTheDocument();
     expect(tab(PAGE_LOGIN)).toBeNull();
-    expect(screen.queryByText("sysIa.escape.button")).toBeNull();
+    expect(screen.queryByRole("button", { name: "sysIa.escape.button" })).toBeNull();
   });
 
   it("hides the whole security domain from a Child Admin when the deployment has not opted in to Open API", () => {

@@ -1,22 +1,33 @@
-import { Button, Modal } from "@bisheng/ui"
+import { Button, Modal, Tooltip } from "@bisheng/ui"
+import { Outlined } from "bisheng-icons"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import Config from "../components/Config"
 import { useSysConfigStore } from "./sysConfigStore"
 
 /**
- * 高级：导入 / 导出整份配置。
- * 原型阶段直接复用原 YAML 编辑器；关闭后让结构化表单重新加载。
+ * Import / export the whole configuration text.
+ * The prototype reuses the original YAML editor; the structured forms reload after the dialog closes.
+ * It is a low-frequency operator entry, so it is an icon button with a tooltip rather than a labelled one.
  */
 export function YamlEscapeHatch() {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const reload = useSysConfigStore((s) => s.load)
+  const label = t("sysIa.escape.button")
   return (
     <>
-      <Button variant="outlined" color="default" onClick={() => setOpen(true)}>
-        {t("sysIa.escape.button")}
-      </Button>
+      <Tooltip content={label}>
+        <Button
+          type="button"
+          variant="outlined"
+          color="default"
+          iconOnly
+          icon={<Outlined.FileExport aria-hidden />}
+          aria-label={label}
+          onClick={() => setOpen(true)}
+        />
+      </Tooltip>
       <Modal
         open={open}
         size="large"

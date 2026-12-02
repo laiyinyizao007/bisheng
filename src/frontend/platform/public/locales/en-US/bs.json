@@ -4852,7 +4852,7 @@
       "empty": "No matching setting"
     },
     "escape": {
-      "button": "Advanced: import / export full config",
+      "button": "Import / export full config",
       "title": "Full configuration text",
       "desc": "Bulk-edit entry for operators. It is the same configuration as the forms on each page; the forms reload after you close this."
     },
