@@ -61,7 +61,7 @@ export default function UserGroups() {
     const [total, setTotal] = useState(0)
     const [page, setPage] = useState(1)
     const [keyword, setKeyword] = useState("")
-    const [loading, setLoading] = useState(false)
+    const [loading, setLoading] = useState(true)
     /** Load failure: an in-page alert with a retry action, not a toast that disappears */
     const [loadFailed, setLoadFailed] = useState(false)
     const [userGroup, setUserGroup] = useState<UserGroupV2 | Record<string, never> | null>(null)

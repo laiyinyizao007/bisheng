@@ -1,3 +1,4 @@
+import { cname } from "@/components/bs-ui/utils"
 import { Button } from "@bisheng/ui"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
@@ -25,7 +26,7 @@ interface Props {
 export function SaveBar({ dirty, saving = false, disabled = false, onSave, onCancel, error, saveLabel, children, className }: Props) {
   const { t } = useTranslation()
   return (
-    <div className={["mt-4 flex flex-wrap items-center gap-2", className].filter(Boolean).join(" ")}>
+    <div className={cname("mt-4 flex flex-wrap items-center gap-2", className)}>
       <Button loading={saving} aria-busy={saving} disabled={!dirty || saving || disabled} onClick={onSave}>
         {saveLabel ?? t("save")}
       </Button>

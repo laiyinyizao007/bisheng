@@ -58,7 +58,7 @@ export function PersonalToken() {
   const [items, setItems] = useState<PersonalTokenLedgerItem[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
-  const [listLoading, setListLoading] = useState(false)
+  const [listLoading, setListLoading] = useState(true)
   const [listFailed, setListFailed] = useState(false)
   const loadList = useCallback(async (nextPage: number) => {
     setListLoading(true)

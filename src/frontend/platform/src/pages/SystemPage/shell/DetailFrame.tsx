@@ -1,3 +1,4 @@
+import { cname } from "@/components/bs-ui/utils"
 import { Button } from "@bisheng/ui"
 import { Outlined } from "bisheng-icons"
 import type { ReactNode } from "react"
@@ -18,7 +19,7 @@ interface Props {
 export function DetailFrame({ title, marker, onBack, children, footer, className }: Props) {
   const { t } = useTranslation()
   return (
-    <div className={["flex min-h-0 flex-1 flex-col", className].filter(Boolean).join(" ")}>
+    <div className={cname("flex min-h-0 flex-1 flex-col", className)}>
       <div className="mb-4 flex shrink-0 items-center gap-2">
         <Button variant="text" size="small" color="default" className="px-1" onClick={onBack}>
           <Outlined.Left aria-hidden="true" className="mr-1 size-4" />

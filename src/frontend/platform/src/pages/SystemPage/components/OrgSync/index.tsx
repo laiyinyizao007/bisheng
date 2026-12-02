@@ -44,7 +44,7 @@ export default function OrgSync() {
   // Page-local server data — fetched here per C7 (stores must not call HTTP).
   const [gatewayLogs, setGatewayLogs] = useState<OrgSyncLog[]>([])
   const [gatewayTotal, setGatewayTotal] = useState(0)
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   /** Load failure: an in-page alert with a retry action, not a toast that disappears */
   const [loadFailed, setLoadFailed] = useState(false)
   const [page, setPage] = useState(1)

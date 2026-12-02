@@ -46,7 +46,7 @@ export function useRolesController() {
   const isPlatformAdmin = user?.is_global_super === true || user?.role === "admin";
 
   const [roles, setRoles] = useState<ROLE[]>([]);
-  const [listLoading, setListLoading] = useState(false);
+  const [listLoading, setListLoading] = useState(true);
   const [listFailed, setListFailed] = useState(false);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
