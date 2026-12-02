@@ -136,13 +136,13 @@ const PAGE_WORKBENCH_THEME = "sysIa.page.workbenchTheme";
 const PAGE_ADMIN_THEME = "sysIa.page.adminTheme";
 const LEGACY = "system.userManagement";
 
-describe("系统设置：顶栏职责域胶囊切换器 + 页内二级页签", () => {
+describe("System settings: domain pills in the header and second-level tabs in the page", () => {
   it("keeps DSH management out of system settings", () => {
     renderWithUser({ role: "admin", user_id: 1 });
     expect(tab("dsh.title")).toBeNull();
   });
 
-  it("顶栏胶囊切换器给出 5 个职责域，旧用户表已下线", () => {
+  it("offers the 5 domains in the header pills and no longer shows the legacy user table", () => {
     renderHeader({ role: "admin", user_id: 1 });
     for (const d of [DOMAIN_ORG, DOMAIN_ROLES, DOMAIN_SECURITY, DOMAIN_ENGINE, DOMAIN_BRAND]) {
       expect(segment(d)).toBeInTheDocument();
@@ -150,7 +150,7 @@ describe("系统设置：顶栏职责域胶囊切换器 + 页内二级页签", (
     expect(screen.queryByText(LEGACY)).toBeNull();
   });
 
-  it("页内页签给出当前域下的二级页", () => {
+  it("lists the second-level pages of the current domain as in-page tabs", () => {
     renderWithUser({ role: "admin", user_id: 1 });
     for (const p of [PAGE_ORG, PAGE_USER_GROUP, PAGE_ORG_SYNC]) {
       expect(tab(p)).toBeInTheDocument();
@@ -198,7 +198,7 @@ describe("系统设置：顶栏职责域胶囊切换器 + 页内二级页签", (
     expect(screen.getByTestId("org")).toBeInTheDocument();
   });
 
-  it("角色与权限域：三个视图是三个二级页签，样式与其它域一致；部门管理员只见菜单角色但仍有页签行", () => {
+  it("roles domain: the three views are three tabs like every other domain; a department admin sees only menu roles but still gets the tab row", () => {
     const first = renderWithUser({ role: "admin", user_id: 1 }, true, true, "?tab=roles");
     for (const p of [PAGE_MENU_ROLES, PAGE_ACTION_LEVELS, PAGE_PERMISSION_MODELS]) {
       expect(tab(p)).toBeInTheDocument();
@@ -211,7 +211,7 @@ describe("系统设置：顶栏职责域胶囊切换器 + 页内二级页签", (
     expect(screen.getByTestId("roles")).toBeInTheDocument();
   });
 
-  it("品牌与外观域：外观的三个子页提升为二级页签，不再嵌套页签", () => {
+  it("brand domain: the three appearance pages are second-level tabs, no nested tabs", () => {
     renderWithUser({ role: "admin", user_id: 1 }, true, true, "?tab=brand&section=workbenchTheme");
     for (const p of [PAGE_BRAND_CUSTOM, PAGE_WORKBENCH_THEME, PAGE_ADMIN_THEME, "sysIa.page.copy"]) {
       expect(tab(p)).toBeInTheDocument();
@@ -220,7 +220,7 @@ describe("系统设置：顶栏职责域胶囊切换器 + 页内二级页签", (
     expect(screen.getAllByRole("tablist")).toHaveLength(1);
   });
 
-  it("深链 ?tab=roles&section=actionLevels 直达操作等级页", () => {
+  it("deep link ?tab=roles&section=actionLevels opens the action levels page", () => {
     renderWithUser({ role: "admin", user_id: 1 }, true, true, "?tab=roles&section=actionLevels");
     expect(screen.getByTestId("action-levels")).toBeInTheDocument();
   });
