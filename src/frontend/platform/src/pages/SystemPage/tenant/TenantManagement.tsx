@@ -2,17 +2,16 @@ import { Button, Select, Tag } from "@bisheng/ui"
 import { Outlined } from "bisheng-icons"
 import { useCallback, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { useSearchParams } from "react-router-dom"
+import { useNavigate } from "react-router-dom"
 import { useSelectLabels } from "@/components/bs-comp/formFields/useSelectLabels"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/bs-ui/table"
-import { getTenantsApi } from "@/controllers/API/tenant"
+import { getTenantApi, getTenantsApi } from "@/controllers/API/tenant"
 import { showApiError } from "@/controllers/request"
 import type { Tenant } from "@/types/api/tenant"
 import { formatIsoDateTime } from "@/util/utils"
 import { displayTenantName } from "@/utils/tenantDisplayName"
 import { EmptyRow, ListPager, LoadFailedAlert, LoadingRow, PageToolbar } from "../shell"
-import { CreateSubTenantDialog } from "./CreateSubTenantDialog"
-import { TenantDetail } from "./TenantDetail"
+import { UpgradeToTenantDialog } from "./UpgradeToTenantDialog"
 import { isRootTenant, TENANT_STATUS_COLORS } from "./tenantShared"
 
 const PAGE_SIZE = 20
@@ -53,15 +52,14 @@ function storageText(tenant: Tenant) {
 }
 
 /**
- * Tenant management (root super admin only): a list page whose rows open a detail page,
- * the same shape as service accounts. `?tenant=<id>` opens a detail directly so the
- * sub-tenant badge on the department tree can link here.
+ * Sub-tenant overview (root super admin only): compares status, admins, users and storage across
+ * sub-tenants. It is read-only on purpose: a sub-tenant is a department upgraded in place, so each
+ * row jumps to that department on the org page, where the "tenant" tab holds the details.
  */
 export function TenantManagement() {
   const { t } = useTranslation("bs")
   const selectLabels = useSelectLabels()
-  const [searchParams, setSearchParams] = useSearchParams()
-  const selectedId = Number(searchParams.get("tenant")) || null
+  const navigate = useNavigate()
 
   const [keyword, setKeyword] = useState("")
   const [searchKeyword, setSearchKeyword] = useState("")
@@ -101,28 +99,18 @@ export function TenantManagement() {
     void load(1)
   }, [load])
 
-  const openDetail = (id: number) => {
-    const next = new URLSearchParams(searchParams)
-    next.set("tenant", String(id))
-    setSearchParams(next)
-  }
-  const closeDetail = () => {
-    const next = new URLSearchParams(searchParams)
-    next.delete("tenant")
-    setSearchParams(next)
-  }
-
-  if (selectedId) {
-    return (
-      <TenantDetail
-        tenantId={selectedId}
-        onBack={() => {
-          closeDetail()
-          void load(page)
-        }}
-        onChanged={() => void load(page)}
-      />
-    )
+  // The list rows carry no department id, so resolve it from the tenant detail first.
+  const openOnOrgPage = async (id: number) => {
+    try {
+      const detail = await getTenantApi(id)
+      if (detail.root_dept_id == null) {
+        showApiError(new Error(t("tenant.notFound")))
+        return
+      }
+      navigate(`/sys?tab=org&section=organization&dept=${detail.root_dept_id}&panel=tenant`)
+    } catch (error) {
+      showApiError(error)
+    }
   }
 
   return (
@@ -204,21 +192,24 @@ export function TenantManagement() {
                 {tenant.create_time ? formatIsoDateTime(tenant.create_time) : "-"}
               </TableCell>
               <TableCell className="whitespace-nowrap text-right">
-                <Button size="small" variant="link" onClick={() => openDetail(tenant.id)}>
-                  {t("tenant.detail")}
-                </Button>
+                {/* The root tenant is the whole organization, not an upgraded department: nothing to open. */}
+                {!isRootTenant(tenant) && (
+                  <Button size="small" variant="link" onClick={() => void openOnOrgPage(tenant.id)}>
+                    {t("tenant.manage")}
+                  </Button>
+                )}
               </TableCell>
             </TableRow>
           ))}
         </TableBody>
       </Table>
       <ListPager current={page} pageSize={PAGE_SIZE} total={total} disabled={loading} onChange={(next) => void load(next)} />
-      <CreateSubTenantDialog
+      <UpgradeToTenantDialog
         open={createOpen}
         onOpenChange={setCreateOpen}
         onSettled={(createdId) => {
           void load(1)
-          if (createdId) openDetail(createdId)
+          if (createdId) void openOnOrgPage(createdId)
         }}
       />
     </div>

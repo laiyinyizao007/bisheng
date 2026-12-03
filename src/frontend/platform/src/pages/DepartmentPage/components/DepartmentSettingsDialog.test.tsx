@@ -213,36 +213,31 @@ it("opens the traffic tab and blocks saving when a limit draft is invalid", asyn
   await waitFor(() => expect(input).toHaveFocus());
 });
 
-it("links a sub-tenant mount point to its tenant instead of mounting or releasing it here", async () => {
-  const onViewTenant = vi.fn();
-  const onClose = vi.fn();
+it("replaces the admin field of a sub-tenant with a pointer when the tenant tab owns it", async () => {
   render(
     <DepartmentSettingsDialog
       dept={{ ...department, is_tenant_root: true, mounted_tenant_id: 7 }}
       showTrafficControl={false}
       onChanged={vi.fn()}
-      onClose={onClose}
-      onViewTenant={onViewTenant}
+      onClose={vi.fn()}
+      tenantAdminsOnTab
     />
   );
-  const view = await screen.findByRole("button", { name: "bs:tenant.goTenant" });
+  expect(await screen.findByText("bs:tenant.deptAdminPointer")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "bs:tenant.markAsTenant" })).toBeNull();
   expect(screen.queryByRole("button", { name: "bs:tenant.unmount" })).toBeNull();
-  fireEvent.click(view);
-  await waitFor(() => expect(onViewTenant).toHaveBeenCalledWith(7));
-  expect(onClose).toHaveBeenCalled();
 });
 
-it("shows no tenant entry for a department that is not a mount point", async () => {
+it("keeps the admin field for a department that is not a sub-tenant", async () => {
   render(
     <DepartmentSettingsDialog
       dept={department}
       showTrafficControl={false}
       onChanged={vi.fn()}
       onClose={vi.fn()}
-      onViewTenant={vi.fn()}
+      tenantAdminsOnTab
     />
   );
   await screen.findByRole("button", { name: "save" });
-  expect(screen.queryByRole("button", { name: "bs:tenant.goTenant" })).toBeNull();
+  expect(screen.queryByText("bs:tenant.deptAdminPointer")).toBeNull();
 });

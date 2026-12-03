@@ -103,7 +103,7 @@ export default function WorkbenchThemeSettings() {
     }
 
     return (
-        <section className="rounded-md border p-4">
+        <section className="border-t pt-6 first:border-t-0 first:pt-0">
             <div className="mb-4">
                 <div className="flex items-center gap-2">
                     <h2 className="font-semibold">{t("theme.workbenchThemeSection")}</h2>

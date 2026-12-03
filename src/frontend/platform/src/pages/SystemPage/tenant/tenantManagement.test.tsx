@@ -5,8 +5,9 @@ import { fireEvent, render, screen, waitFor, within } from "@/test/test-utils"
 import * as departmentApi from "@/controllers/API/department"
 import * as api from "@/controllers/API/tenant"
 import type { Tenant } from "@/types/api/tenant"
-import { CreateSubTenantDialog } from "./CreateSubTenantDialog"
 import { TenantManagement } from "./TenantManagement"
+import { TenantPanel } from "./TenantPanel"
+import { UpgradeToTenantDialog } from "./UpgradeToTenantDialog"
 
 vi.mock("@bisheng/ui", async () => {
   const actual = await vi.importActual<typeof import("@bisheng/ui")>("@bisheng/ui")
@@ -80,14 +81,24 @@ function setup(rows: Tenant[], detail?: ReturnType<typeof detailOf>) {
   vi.mocked(api.getTenantApi).mockResolvedValue(detail ?? detailOf(rows[0]))
 }
 
-async function openDetailOf(name: string) {
+async function manageRowOf(name: string) {
   const row = (await screen.findByText(name)).closest("tr")!
-  await userEvent.click(within(row).getByRole("button", { name: "tenant.detail" }))
+  await userEvent.click(within(row).getByRole("button", { name: "tenant.manage" }))
+}
+
+/** Save buttons exist in more than one section of the tenant tab; address them by section heading. */
+const sectionOf = (heading: string) => within(screen.getByRole("heading", { name: heading }).closest("section")!)
+
+const onChanged = vi.fn()
+const onGone = vi.fn()
+/** The tenant tab of a department: every section is on one page, no inner tabs. */
+async function renderPanel(tenantId = 2) {
+  render(<TenantPanel tenantId={tenantId} onChanged={onChanged} onGone={onGone} />)
 }
 
 beforeEach(() => {
   vi.clearAllMocks()
-  window.history.pushState({}, "", "/sys?tab=tenant&section=tenantList")
+  window.history.pushState({}, "", "/sys?tab=org&section=tenantList")
   pickedDept = { id: 12, name: "Engineering", parent_id: 1, is_tenant_root: false }
   vi.mocked(api.getTenantQuotaApi).mockResolvedValue({ quota_config: { storage_gb: 50 }, usage: { storage_gb: 12.4 } })
   vi.mocked(api.getTenantUsersApi).mockResolvedValue({
@@ -110,7 +121,7 @@ beforeEach(() => {
 })
 
 describe("tenant list", () => {
-  it("shows one row per tenant with only a detail entry; no dangerous action sits in the row", async () => {
+  it("shows one row per tenant with only a manage entry; no dangerous action sits in the row", async () => {
     setup([
       { ...base, id: 1, tenant_name: "RootCo", tenant_code: "root", admin_users: [] },
       base,
@@ -119,7 +130,8 @@ describe("tenant list", () => {
     ])
     render(<TenantManagement />)
     await screen.findByText("RootCo")
-    expect(screen.getAllByRole("button", { name: "tenant.detail" })).toHaveLength(4)
+    // the root tenant is the whole organization and has no department to open
+    expect(screen.getAllByRole("button", { name: "tenant.manage" })).toHaveLength(3)
     expect(screen.queryByRole("button", { name: "tenant.disable" })).toBeNull()
     expect(screen.queryByRole("button", { name: "delete" })).toBeNull()
     // the root tenant is run by super admins; the others show who administers them or that nobody does
@@ -141,39 +153,39 @@ describe("tenant list", () => {
     await waitFor(() => expect(api.getTenantsApi).toHaveBeenCalledTimes(3))
   })
 
-  it("opens a tenant detail from the list and from the ?tenant= deep link", async () => {
-    setup([base])
-    const first = render(<TenantManagement />)
-    await openDetailOf("Engineering")
-    expect(await screen.findByRole("tab", { name: "tenant.tab.members" })).toBeInTheDocument()
-    expect(api.getTenantApi).toHaveBeenCalledWith(2)
-    first.unmount()
-    vi.mocked(api.getTenantApi).mockClear()
-    window.history.pushState({}, "", "/sys?tab=tenant&section=tenantList&tenant=2")
+  it("sends a row to its department on the org page, on the tenant tab", async () => {
+    setup([base], detailOf(base, 44))
     render(<TenantManagement />)
-    expect(await screen.findByRole("tab", { name: "tenant.tab.quota" })).toBeInTheDocument()
-    expect(api.getTenantApi).toHaveBeenCalledWith(2)
+    await manageRowOf("Engineering")
+    await waitFor(() => expect(api.getTenantApi).toHaveBeenCalledWith(2))
+    await waitFor(() => expect(window.location.search).toBe("?tab=org&section=organization&dept=44&panel=tenant"))
+  })
+
+  it("stays on the list when the tenant has no department to open", async () => {
+    setup([base], detailOf(base, null))
+    render(<TenantManagement />)
+    await manageRowOf("Engineering")
+    await waitFor(() => expect(api.getTenantApi).toHaveBeenCalledWith(2))
+    expect(window.location.search).toBe("?tab=org&section=tenantList")
   })
 })
 
-describe("tenant detail: overview and danger zone", () => {
+describe("tenant tab: overview and danger zone", () => {
   it("renames with the name only and leaves the code and contact fields out", async () => {
     setup([base])
-    render(<TenantManagement />)
-    await openDetailOf("Engineering")
+    await renderPanel()
     const name = await screen.findByRole("textbox", { name: /tenant\.name/ })
     expect(screen.getByRole("textbox", { name: "tenant.code" })).toBeDisabled()
     await userEvent.clear(name)
     await userEvent.type(name, "Engineering Two")
-    await userEvent.click(screen.getByRole("button", { name: "save" }))
+    await userEvent.click(sectionOf("tenant.tab.overview").getByRole("button", { name: "save" }))
     await waitFor(() => expect(api.updateTenantApi).toHaveBeenCalledWith(2, { tenant_name: "Engineering Two" }))
   })
 
   it("protects the root tenant: no disable, release or delete, only the explanation", async () => {
     const root = { ...base, id: 1, tenant_name: "RootCo", tenant_code: "root" }
     setup([root], detailOf(root, 1))
-    render(<TenantManagement />)
-    await openDetailOf("RootCo")
+    await renderPanel()
     expect(await screen.findByText("tenant.rootProtected")).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "tenant.disable" })).toBeNull()
     expect(screen.queryByRole("button", { name: "tenant.unmount" })).toBeNull()
@@ -182,8 +194,7 @@ describe("tenant detail: overview and danger zone", () => {
 
   it("disables an active tenant after the confirmation spells out the consequence", async () => {
     setup([base])
-    render(<TenantManagement />)
-    await openDetailOf("Engineering")
+    await renderPanel()
     await userEvent.click(await screen.findByRole("button", { name: "tenant.disable" }))
     await waitFor(() => expect(api.updateTenantStatusApi).toHaveBeenCalledWith(2, "disabled"))
   })
@@ -194,20 +205,20 @@ describe("tenant detail: overview and danger zone", () => {
       tenant_id: 2,
       migrated_counts: { knowledge: 4, flow: 7 },
     })
-    render(<TenantManagement />)
-    await openDetailOf("Engineering")
+    await renderPanel()
     await userEvent.click(await screen.findByRole("button", { name: "tenant.unmount" }))
     await waitFor(() => expect(departmentApi.unmountTenantApi).toHaveBeenCalledWith(12))
     await waitFor(() =>
       expect(toast.show).toHaveBeenCalledWith(expect.objectContaining({ type: "success", message: "tenant.unmountResult" })),
     )
+    // the department stops being a sub-tenant, so the tenant tab hands control back
+    await waitFor(() => expect(onGone).toHaveBeenCalled())
   })
 
   it("keeps delete locked while the tenant is active and asks for the exact code once it is not", async () => {
     const disabled = { ...base, id: 4, tenant_name: "Cold", tenant_code: "t4", status: "disabled" as const }
     setup([disabled], detailOf(disabled))
-    render(<TenantManagement />)
-    await openDetailOf("Cold")
+    await renderPanel()
     await userEvent.click(await screen.findByRole("button", { name: "delete" }))
     const input = await screen.findByPlaceholderText("tenant.enterCodeToConfirm")
     const confirm = within(screen.getByRole("dialog")).getByRole("button", { name: "delete" })
@@ -218,20 +229,19 @@ describe("tenant detail: overview and danger zone", () => {
     await userEvent.type(input, "t4")
     await userEvent.click(confirm)
     await waitFor(() => expect(api.deleteTenantApi).toHaveBeenCalledWith(4))
+    await waitFor(() => expect(onGone).toHaveBeenCalled())
   })
 
   it("locks delete for an active tenant", async () => {
     setup([base])
-    render(<TenantManagement />)
-    await openDetailOf("Engineering")
+    await renderPanel()
     expect(await screen.findByRole("button", { name: "delete" })).toBeDisabled()
   })
 
   it("treats an archived tenant as terminal: read-only, no enable or release, delete only", async () => {
     const archived = { ...base, id: 5, tenant_name: "Old", tenant_code: "t5", status: "archived" as const }
     setup([archived], detailOf(archived, null))
-    render(<TenantManagement />)
-    await openDetailOf("Old")
+    await renderPanel()
     expect(await screen.findByText("tenant.archivedReadonly")).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "tenant.enable" })).toBeNull()
     expect(screen.queryByRole("button", { name: "tenant.unmount" })).toBeNull()
@@ -240,24 +250,10 @@ describe("tenant detail: overview and danger zone", () => {
   })
 })
 
-describe("tenant detail: members, admins, quota", () => {
-  it("lists members read-only with email and joined time and marks the admins", async () => {
+describe("tenant tab: admins and quota", () => {
+  it("grants and revokes admins from the admins section", async () => {
     setup([base])
-    render(<TenantManagement />)
-    await openDetailOf("Engineering")
-    await userEvent.click(await screen.findByRole("tab", { name: "tenant.tab.members" }))
-    expect(await screen.findByText("liming@example.com")).toBeInTheDocument()
-    expect(screen.getByText("tenant.colEmail")).toBeInTheDocument()
-    expect(screen.getByText("tenant.colJoinTime")).toBeInTheDocument()
-    expect(screen.getByText("tenant.adminBadge")).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: "tenant.promoteAdmin" })).toBeNull()
-  })
-
-  it("grants and revokes admins from the admins tab", async () => {
-    setup([base])
-    render(<TenantManagement />)
-    await openDetailOf("Engineering")
-    await userEvent.click(await screen.findByRole("tab", { name: "tenant.tab.admins" }))
+    await renderPanel()
     await userEvent.click(await screen.findByRole("button", { name: "tenant.revokeAdmin" }))
     await waitFor(() => expect(api.revokeTenantAdminApi).toHaveBeenCalledWith(2, 21))
     await userEvent.click(screen.getByRole("button", { name: "tenant.addAdmin" }))
@@ -269,18 +265,14 @@ describe("tenant detail: members, admins, quota", () => {
   it("gives the root tenant no admin controls", async () => {
     const root = { ...base, id: 1, tenant_name: "RootCo", tenant_code: "root" }
     setup([root], detailOf(root, 1))
-    render(<TenantManagement />)
-    await openDetailOf("RootCo")
-    await userEvent.click(await screen.findByRole("tab", { name: "tenant.tab.admins" }))
+    await renderPanel()
     expect((await screen.findAllByText("tenant.adminRootManaged")).length).toBeGreaterThan(0)
     expect(screen.queryByRole("button", { name: "tenant.addAdmin" })).toBeNull()
   })
 
   async function openQuota() {
     setup([base])
-    render(<TenantManagement />)
-    await openDetailOf("Engineering")
-    await userEvent.click(await screen.findByRole("tab", { name: "tenant.tab.quota" }))
+    await renderPanel()
     return screen.findByRole("spinbutton")
   }
 
@@ -292,17 +284,17 @@ describe("tenant detail: members, admins, quota", () => {
     const input = await openQuota()
     fireEvent.change(input, { target: { value } })
     expect(screen.getByText(error)).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "save" })).toBeDisabled()
+    expect(sectionOf("tenant.tab.quota").getByRole("button", { name: "save" })).toBeDisabled()
     expect(api.setTenantQuotaApi).not.toHaveBeenCalled()
   })
 
   it("saves decimals as sent, and a blank box as unlimited", async () => {
     const input = await openQuota()
     fireEvent.change(input, { target: { value: "1.1" } })
-    await userEvent.click(screen.getByRole("button", { name: "save" }))
+    await userEvent.click(sectionOf("tenant.tab.quota").getByRole("button", { name: "save" }))
     await waitFor(() => expect(api.setTenantQuotaApi).toHaveBeenCalledWith(2, { storage_gb: 1.1 }))
     fireEvent.change(await screen.findByRole("spinbutton"), { target: { value: "" } })
-    await userEvent.click(screen.getByRole("button", { name: "save" }))
+    await userEvent.click(sectionOf("tenant.tab.quota").getByRole("button", { name: "save" }))
     await waitFor(() => expect(api.setTenantQuotaApi).toHaveBeenLastCalledWith(2, {}))
   })
 
@@ -312,11 +304,11 @@ describe("tenant detail: members, admins, quota", () => {
   })
 })
 
-describe("create sub-tenant", () => {
+describe("upgrade a department to a sub-tenant", () => {
   function renderDialog() {
     const onSettled = vi.fn()
     const onOpenChange = vi.fn()
-    render(<CreateSubTenantDialog open onOpenChange={onOpenChange} onSettled={onSettled} />)
+    render(<UpgradeToTenantDialog open onOpenChange={onOpenChange} onSettled={onSettled} />)
     return { onSettled, onOpenChange }
   }
   const confirm = () => screen.getByRole("button", { name: "tenant.mountConfirm" })
@@ -330,6 +322,24 @@ describe("create sub-tenant", () => {
     expect(confirm()).toBeDisabled()
     await userEvent.click(screen.getByRole("button", { name: "pick-admin" }))
     expect(confirm()).toBeEnabled()
+  })
+
+  it("fixes the department when upgrading from a department node and defaults the name to it", async () => {
+    const onSettled = vi.fn()
+    render(
+      <UpgradeToTenantDialog
+        open
+        onOpenChange={vi.fn()}
+        presetDept={{ id: 12, name: "Engineering", parent_id: 1, is_tenant_root: false } as never}
+        onSettled={onSettled}
+      />,
+    )
+    expect(screen.queryByRole("button", { name: "pick-dept" })).toBeNull()
+    expect(screen.getByText("Engineering")).toBeInTheDocument()
+    expect(screen.getByRole("textbox")).toHaveValue("Engineering")
+    await userEvent.click(screen.getByRole("button", { name: "pick-admin" }))
+    await userEvent.click(confirm())
+    await waitFor(() => expect(departmentApi.mountTenantApi).toHaveBeenCalledWith(12, { tenant_name: "Engineering" }))
   })
 
   it("does not accept the root department or a department that already is a sub-tenant", async () => {

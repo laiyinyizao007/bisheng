@@ -2417,9 +2417,9 @@
   "tenant.mountTitle": "サブテナントを作成",
   "tenant.mountHint": "この部門とサブツリーを独立したサブテナントにします。配下のリソース・クォータ・権限はルートテナントから独立します。後でテナント詳細から解除でき、解除するとリソースはルートテナントへ戻ります。",
   "tenant.mountDeptLabel": "対象部署",
-  "tenant.mountSuccess": "サブテナントを作成しました",
-  "tenant.mounting": "作成中...",
-  "tenant.mountConfirm": "作成する",
+  "tenant.mountSuccess": "サブテナントに昇格しました",
+  "tenant.mounting": "昇格中...",
+  "tenant.mountConfirm": "昇格する",
   "tenant.code": "テナントコード",
   "tenant.create": "テナント作成",
   "tenant.edit": "テナント編集",
@@ -4780,8 +4780,7 @@
       "roles": "ロールと権限",
       "security": "セキュリティとアクセス",
       "engine": "機能とエンジン",
-      "brand": "ブランドと外観",
-      "tenant": "テナント"
+      "brand": "ブランドと外観"
     },
     "page": {
       "organization": "組織構造",
@@ -4804,7 +4803,7 @@
       "brandCustom": "ブランド設定",
       "workbenchTheme": "ワークベンチテーマ",
       "adminTheme": "管理画面テーマ",
-      "tenantList": "テナント一覧"
+      "tenantList": "サブテナント"
     },
     "card": {
       "unsaved": "未保存",
@@ -5032,17 +5031,21 @@
     "dataLoadFailed": "データの読み込みに失敗しました。再試行してください。"
   },
   "tenant.newSub": "サブテナントを作成",
-  "tenant.listHint": "テナントはデータ・クォータ・権限の分離単位です。サブテナントは部門から作成され、ここで作成・確認・解除します。ルートテナントは保護されており、無効化・削除・コード変更はできません。",
+  "tenant.upgrade": "サブテナントに昇格",
+  "tenant.upgradeHint": "この部門をサブテナントに昇格します。データ・クォータ・権限が独立し、部門のサブツリーのユーザーがメンバーになります",
+  "tenant.upgradeDisabledNested": "この部門はすでにサブテナント内にあります。階層は 2 段までのため昇格できません",
+  "tenant.tab.tenant": "テナント",
+  "tenant.manage": "管理",
+  "tenant.deptAdminPointer": "この部門はサブテナントです。管理者は「テナント」タブで設定してください",
+  "tenant.listHint": "サブテナントは部門から昇格したものです。ここで状態・管理者・ストレージ使用量を比較し、「管理」で該当部門の「テナント」タブを開きます。ルートテナントは保護されており、無効化・削除・コード変更はできません。",
   "tenant.empty": "テナントがありません",
   "tenant.statusAll": "すべての状態",
-  "tenant.detail": "詳細",
   "tenant.tab.overview": "概要",
   "tenant.tab.members": "メンバー",
   "tenant.tab.admins": "管理者",
   "tenant.tab.quota": "クォータ",
   "tenant.colEmail": "メールアドレス",
   "tenant.colJoinTime": "参加日時",
-  "tenant.membersHint": "メンバーは主所属部門がこのテナントのサブツリーにあるユーザーです。増減は組織図で部門を調整してください。ここは閲覧専用です。",
   "tenant.overviewHint": "変更できるのは名称のみです。コードは作成後に変更できません。",
   "tenant.dangerZone": "危険な操作",
   "tenant.dangerDisableDesc": "無効化すると、このテナントの全メンバーが強制的にログアウトされ、ログインできなくなります。いつでも再有効化できます。",
@@ -5057,10 +5060,9 @@
   "tenant.wizardImpactTitle": "影響の確認",
   "tenant.wizardImpact1": "この部門とサブツリー配下のリソース・クォータ・権限は、ルートテナントから独立します。",
   "tenant.wizardImpact2": "プリセットツールを複製して権限を再計算します。数秒かかる場合があります。",
-  "tenant.wizardImpact3": "後からテナント詳細で解除できます。リソースはルートテナントへ戻り、サブテナントは読み取り専用でアーカイブされます。",
-  "tenant.createFailedRefresh": "作成中にエラーが発生しました。テナントは作成済みでも初期化が未完了の可能性があります。一覧を更新しました。確認のうえ再試行するか、開発担当へ連絡してください。",
+  "tenant.wizardImpact3": "後から、この部門の「テナント」タブで解除できます。リソースはルートテナントへ戻り、サブテナントは読み取り専用でアーカイブされます。",
+  "tenant.createFailedRefresh": "昇格中にエラーが発生しました。テナントは作成済みでも初期化が未完了の可能性があります。表示を更新しました。確認のうえ再試行するか、開発に連絡してください。",
   "tenant.loadFailed": "テナントの読み込みに失敗しました",
   "tenant.notFound": "このテナントは存在しないか削除されました",
-  "tenant.goTenant": "テナントを表示",
   "tenant.colStatus": "状態"
 }

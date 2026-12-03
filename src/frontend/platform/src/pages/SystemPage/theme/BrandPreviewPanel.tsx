@@ -275,7 +275,7 @@ export default function BrandPreviewPanel({ config, target, dark }: BrandPreview
     };
 
     return (
-        <aside className="h-fit space-y-4 rounded-md border border-border bg-background p-4 xl:sticky xl:top-5">
+        <aside className="h-fit space-y-4 rounded-lg border border-border bg-background p-4 xl:sticky xl:top-5">
             <div className="flex min-h-6 items-center justify-between gap-3">
                 <h3 className="text-base font-medium">{t("theme.brandPreview")}</h3>
                 {resolvedTarget && (

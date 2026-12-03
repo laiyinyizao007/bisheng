@@ -225,7 +225,8 @@ describe("F048 RolesAndPermissions", () => {
   const rolesPages = (v: Partial<Parameters<typeof resolveVisibleDomains>[0]>) =>
     resolveVisibleDomains({
       isSuperAdmin: false, isDeptAdmin: false, isChildAdmin: false, canManageUserGroups: false,
-      openApiManagementEnabled: true, appRuntimeEnabled: true, ...v,
+      openApiManagementEnabled: true, appRuntimeEnabled: true,
+      isGlobalSuper: false, multiTenantEnabled: false, ...v,
     }).find((d) => d.key === "roles")?.pages.map((p) => p.key)
 
   it("shows menu roles plus Catalog configuration only to platform super admins", async () => {

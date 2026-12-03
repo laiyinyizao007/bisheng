@@ -26,7 +26,7 @@ function QuotaCountField({
 }: QuotaCountFieldProps) {
   const { t } = useTranslation()
   return (
-    <div className="rounded-md border p-3">
+    <div className="border-t pt-4">
       <Label>{label}</Label>
       {description && <p className="mt-1 text-xs text-muted-foreground">{description}</p>}
       <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -55,7 +55,7 @@ export function RoleQuotaFields({ value, onChange }: RoleQuotaFieldsProps) {
 
   return (
     <>
-      <div className="rounded-md border p-3">
+      <div className="border-t pt-4">
         <Label>{t("system.knowledgeSpaceFileUploadLimit")}</Label>
         <p className="mt-1 text-xs text-muted-foreground">{t("system.knowledgeSpaceFileLimitDesc")}</p>
         <div className="mt-2 flex flex-wrap items-center gap-3">

@@ -24,7 +24,7 @@ interface DepartmentSettingsDialogProps {
   showTrafficControl: boolean;
   onChanged: (removedDeptId?: string) => void;
   onClose: () => void;
-  onViewTenant?: (tenantId: number) => void;
+  tenantAdminsOnTab?: boolean;
 }
 
 export function DepartmentSettingsDialog({
@@ -32,12 +32,12 @@ export function DepartmentSettingsDialog({
   showTrafficControl,
   onChanged,
   onClose,
-  onViewTenant,
+  tenantAdminsOnTab,
 }: DepartmentSettingsDialogProps) {
   const settings = useDepartmentSettingsController({
     dept,
     onChanged,
-    onViewTenant,
+    tenantAdminsOnTab,
   });
   const traffic = useDepartmentTrafficController(
     dept,
@@ -125,8 +125,6 @@ export function DepartmentSettingsDialog({
     !settings.isSynced &&
     dept.parent_id !== null &&
     !isGuestDepartmentDeptId(dept.dept_id);
-  const canViewTenant =
-    !!onViewTenant && dept.is_tenant_root && dept.mounted_tenant_id != null;
   return (
     <Dialog
       open
@@ -217,23 +215,7 @@ export function DepartmentSettingsDialog({
                 )}
               </>
             ) : (
-              <>
-                {canViewTenant && (
-                  <Button
-                    variant="outlined"
-                    color="default"
-                    disabled={saving}
-                    onClick={() =>
-                      handleLeave(() => {
-                        onClose();
-                        onViewTenant?.(dept.mounted_tenant_id as number);
-                      })
-                    }
-                  >
-                    {t("bs:tenant.goTenant")}
-                  </Button>
-                )}
-              </>
+              null
             )}
           </div>
           <div className="flex gap-2">

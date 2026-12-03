@@ -43,7 +43,7 @@ function ConfigPageFrame({ pageKey, children }: { pageKey: string; children: Rea
     )
   }
   return (
-    <div className="space-y-5" data-config-page={pageKey}>
+    <div className="space-y-6 [&>section+section]:border-t [&>section+section]:pt-6" data-config-page={pageKey}>
       {children}
     </div>
   )
@@ -69,7 +69,7 @@ export function LoginPage({ highlightField }: PageProps) {
       {PAGE_GROUPS.login.map((g) => (
         <ConfigCard key={g.key} group={g} highlightField={highlightField} />
       ))}
-      <section className="rounded-md border p-4" aria-labelledby="grp-invite">
+      <section aria-labelledby="grp-invite">
         <div className="mb-4">
           <h2 id="grp-invite" className="font-semibold">{t("system.inviteCode.tab")}</h2>
           <p className="mt-1 text-sm text-muted-foreground">{t("sysIa.group.inviteCodeDesc")}</p>

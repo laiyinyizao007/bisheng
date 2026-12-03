@@ -167,7 +167,7 @@ export function PersonalToken() {
 
   return (
     <div className="space-y-5">
-      <section className="rounded-md border p-4">
+      <section className="border-t pt-6 first:border-t-0 first:pt-0">
         <div className="mb-4">
           <h2 className="flex items-center gap-2 font-semibold">{t(settingsTitleKey)}{dirty && <Tag size="small" dot color="warning">{t("sysIa.card.unsaved")}</Tag>}</h2>
           {!setting?.deployment_enabled ? (

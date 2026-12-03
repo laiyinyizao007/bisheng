@@ -195,12 +195,11 @@ export function DepartmentTree({
                 <span className="block h-3.5 w-3.5" aria-hidden />
               )}
             </span>
-            <Outlined.City
-              className={cn(
-                "mr-1.5 h-4 w-4 shrink-0",
-                node.is_tenant_root ? "text-primary" : "text-muted-foreground",
-              )}
-            />
+            {node.is_tenant_root ? (
+              <Outlined.Home className="mr-1.5 h-4 w-4 shrink-0 text-primary" />
+            ) : (
+              <Outlined.City className="mr-1.5 h-4 w-4 shrink-0 text-muted-foreground" />
+            )}
             <SharedTooltipProvider delayDuration={250}><SharedTooltip content={node.is_tenant_root ? `${node.name} · ${t("bs:tenant.mountedBadge")}` : node.name}><span className="flex-1 truncate">
                     {node.name}
                     {isArchived ? ` ${t("bs:department.archivedTag")}` : ""}

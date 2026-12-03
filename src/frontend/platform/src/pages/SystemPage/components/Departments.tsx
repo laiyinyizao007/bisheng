@@ -1,9 +1,9 @@
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { Button, Checkbox, Tooltip, toast } from "@bisheng/ui";
+import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { Button, Checkbox, Tabs, Tooltip, toast } from "@bisheng/ui";
 import { SplitPane, SplitPaneCreateAction } from "../shell";
 import { Outlined } from "bisheng-icons";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { departmentDisplayName } from "@/components/bs-comp/department/departmentDisplayName";
 import {
   LazyDepartmentTree,
@@ -12,6 +12,7 @@ import {
 import { locationContext } from "@/contexts/locationContext";
 import { userContext } from "@/contexts/userContext";
 import { getDepartmentChildrenApi } from "@/controllers/API/department";
+import { getTenantsApi } from "@/controllers/API/tenant";
 import {
   locateOrganizationMemberApi,
   type OrganizationDepartmentResult,
@@ -26,18 +27,22 @@ import {
 } from "@/pages/DepartmentPage/components/MemberTable";
 import { OrganizationSearchPanel } from "@/pages/DepartmentPage/components/OrganizationSearchPanel";
 import type { DepartmentTreeNode } from "@/types/api/department";
+import { TenantPanel } from "../tenant/TenantPanel";
+import { UpgradeToTenantDialog } from "../tenant/UpgradeToTenantDialog";
 
 export default function Departments() {
   return <DepartmentDirectory />;
 }
 
 function DepartmentDirectory() {
-  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { t } = useTranslation();
   const createDepartmentLabel = t("bs:department.create");
   const createChildDepartmentLabel = t("bs:organization.createChildDepartment");
   const { appConfig } = useContext(locationContext);
   const { user } = useContext(userContext);
+  // A sub-tenant is a department upgraded in place: only the global super admin manages that face of it.
+  const canManageTenants = !!appConfig.multiTenantEnabled && !!user?.is_global_super;
   const [includeArchived, setIncludeArchived] = useState(false);
   const tree = useLazyDepartmentTree({
     includeArchived,
@@ -63,19 +68,39 @@ function DepartmentDirectory() {
   const [memberLocation, setMemberLocation] = useState<MemberLocationRequest>();
   const locateSequence = useRef(0);
   const [treeRevealKey, setTreeRevealKey] = useState(0);
+  const [panel, setPanel] = useState<"members" | "tenant">("members");
+  const [upgradeTarget, setUpgradeTarget] = useState<DepartmentTreeNode | null>(null);
+  const [tenantStatusById, setTenantStatusById] = useState<Record<number, string>>({});
+  // Deep link from the sub-tenant overview: ?dept=<department id>&panel=tenant
+  const deepLinkDept = Number(searchParams.get("dept")) || null;
+  const deepLinkPanel = searchParams.get("panel");
+  const deepLinkHandled = useRef(false);
+  const loadTenantStatuses = useCallback(async () => {
+    if (!canManageTenants) return;
+    try {
+      const res = await getTenantsApi({ page: 1, page_size: 200 });
+      setTenantStatusById(Object.fromEntries((res.data ?? []).map((item) => [item.id, item.status])));
+    } catch {
+      // Markers are an enhancement; the tree works without them.
+    }
+  }, [canManageTenants]);
+  useEffect(() => {
+    void loadTenantStatuses();
+  }, [loadTenantStatuses]);
   const selectNode = useCallback((node: DepartmentTreeNode) => {
     setSelectedId(node.id);
     selectedIdRef.current = node.id;
     setSelectedSnapshot(node);
     setMemberLocation(undefined);
+    setPanel("members");
   }, []);
 
   useEffect(() => {
-    if (selectedId == null && tree.rootIds.length > 0) {
+    if (selectedId == null && tree.rootIds.length > 0 && !deepLinkDept) {
       const first = tree.getNode(tree.rootIds[0]);
       if (first) selectNode(first);
     }
-  }, [tree, selectedId, selectNode]);
+  }, [tree, selectedId, selectNode, deepLinkDept]);
 
   const handleCreateClick = (trigger: HTMLButtonElement, parentId: number | null = null) => {
     createTriggerRef.current = trigger;
@@ -126,6 +151,25 @@ function DepartmentDirectory() {
       currentTree.toggle(node);
     return node;
   };
+  useEffect(() => {
+    if (!deepLinkDept || deepLinkHandled.current || tree.rootIds.length === 0) return;
+    deepLinkHandled.current = true;
+    void revealDepartment(deepLinkDept)
+      .then((node) => {
+        selectNode(node);
+        if (deepLinkPanel === "tenant") setPanel("tenant");
+        setTreeRevealKey((value) => value + 1);
+      })
+      .catch(showApiError)
+      .finally(() => {
+        const next = new URLSearchParams(searchParams);
+        next.delete("dept");
+        next.delete("panel");
+        setSearchParams(next, { replace: true });
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once when the first layer is in
+  }, [deepLinkDept, tree.rootIds.length]);
+
   const handleSelectDepartment = async (
     result: OrganizationDepartmentResult
   ) => {
@@ -170,6 +214,55 @@ function DepartmentDirectory() {
   };
 
 
+  const isTenantNode =
+    canManageTenants && !!selectedDept?.is_tenant_root && selectedDept.mounted_tenant_id != null;
+  // The backend allows two levels only (Root + sub-tenants): a department under a sub-tenant cannot be upgraded.
+  const insideTenant = (() => {
+    let cursor = selectedDept?.parent_id == null ? undefined : tree.getNode(selectedDept.parent_id);
+    while (cursor) {
+      if (cursor.is_tenant_root) return true;
+      cursor = cursor.parent_id == null ? undefined : tree.getNode(cursor.parent_id);
+    }
+    return false;
+  })();
+  const canShowUpgrade =
+    canManageTenants && !!selectedDept && selectedDept.parent_id != null && !selectedDept.is_tenant_root &&
+    selectedDept.status !== "archived";
+  const refreshTenantViews = async () => {
+    await Promise.all([tree.refreshAll(), loadTenantStatuses()]);
+  };
+  const wrapPane = (members: ReactNode) =>
+    !isTenantNode || !selectedDept ? (
+      members
+    ) : (
+      <div className="flex h-full min-h-0 flex-col">
+        <Tabs
+          aria-label={t("bs:tenant.tab.tenant")}
+          activeKey={panel}
+          onChange={(key) => setPanel(key === "tenant" ? "tenant" : "members")}
+          className="shrink-0"
+          items={[
+            { key: "members", label: t("bs:tenant.tab.members") },
+            { key: "tenant", label: t("bs:tenant.tab.tenant"), icon: <Outlined.Home aria-hidden="true" /> },
+          ]}
+        />
+        {panel === "tenant" ? (
+          <div className="min-h-0 flex-1 overflow-y-auto pb-8 pt-4">
+            <TenantPanel
+              tenantId={selectedDept.mounted_tenant_id as number}
+              onChanged={() => void refreshTenantViews().catch(showApiError)}
+              onGone={() => {
+                setPanel("members");
+                void refreshTenantViews().catch(showApiError);
+              }}
+            />
+          </div>
+        ) : (
+          <div className="min-h-0 flex-1 pt-2">{members}</div>
+        )}
+      </div>
+    );
+
   const paneActions = (
     <>
       <Checkbox
@@ -206,7 +299,7 @@ function DepartmentDirectory() {
     <SplitPane
       title={t("bs:department.tree")}
       actions={paneActions}
-      content={selectedDept ? (
+      content={selectedDept ? wrapPane(
         <MemberTable
           deptId={selectedDept.dept_id}
           deptName={departmentDisplayName(
@@ -232,13 +325,29 @@ function DepartmentDirectory() {
             setMemberFilter(value);
           }}
           toolbarActions={
-            <Button
-              variant="outlined"
-              color="default"
-              onClick={() => setSettingsTarget(selectedDept)}
-            >
-              {t("bs:department.settings")}
-            </Button>
+            <>
+              {canShowUpgrade && (
+                <Tooltip content={insideTenant ? t("bs:tenant.upgradeDisabledNested") : t("bs:tenant.upgradeHint")}>
+                  <span className="inline-flex">
+                    <Button
+                      variant="outlined"
+                      color="default"
+                      disabled={insideTenant}
+                      onClick={() => setUpgradeTarget(selectedDept)}
+                    >
+                      {t("bs:tenant.upgrade")}
+                    </Button>
+                  </span>
+                </Tooltip>
+              )}
+              <Button
+                variant="outlined"
+                color="default"
+                onClick={() => setSettingsTarget(selectedDept)}
+              >
+                {t("bs:department.settings")}
+              </Button>
+            </>
           }
         />
       ) : (
@@ -258,6 +367,7 @@ function DepartmentDirectory() {
             variant="navigation"
             showSearch={false}
             revealKey={treeRevealKey}
+            tenantStatusById={tenantStatusById}
             selectedDeptId={selectedDept?.dept_id}
             onSelect={selectNode}
             renderRowSuffix={(node) => node.status !== "archived" && (
@@ -304,14 +414,22 @@ function DepartmentDirectory() {
             setSettingsTarget(null);
             void handleTreeChange(removed).catch(showApiError);
           }}
-          onViewTenant={
-            appConfig.multiTenantEnabled && user?.is_global_super
-              ? (tenantId) =>
-                  navigate(`/sys?tab=tenant&section=tenantList&tenant=${tenantId}`)
-              : undefined
-          }
+          tenantAdminsOnTab={isTenantNode}
         />
       )}
+      <UpgradeToTenantDialog
+        open={!!upgradeTarget}
+        onOpenChange={(open) => !open && setUpgradeTarget(null)}
+        presetDept={upgradeTarget}
+        onSettled={(createdId) => {
+          setUpgradeTarget(null);
+          void refreshTenantViews()
+            .then(() => {
+              if (createdId) setPanel("tenant");
+            })
+            .catch(showApiError);
+        }}
+      />
     </>
   );
 }

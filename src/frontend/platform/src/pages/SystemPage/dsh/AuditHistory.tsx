@@ -118,7 +118,7 @@ export function AuditHistory({ revision = 0 }: AuditHistoryProps) {
       ) : loading ? (
         <LoadingState size="panel" label={t("dsh.loading")} />
       ) : (
-        <div className="overflow-x-auto rounded-lg border">
+        <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow>

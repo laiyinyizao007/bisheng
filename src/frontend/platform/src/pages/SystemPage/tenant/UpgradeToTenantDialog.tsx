@@ -13,16 +13,18 @@ import type { DepartmentTreeNode } from "@/types/api/department"
 interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Upgrading from a department: the department is fixed and the picker is hidden. */
+  presetDept?: DepartmentTreeNode | null
   /** Called once the attempt is over; `createdId` is set when the tenant was created. */
   onSettled: (createdId?: number) => void
 }
 
 /**
- * Create a sub-tenant: choose a department, name the tenant, pick the initial admins, read what will
- * happen, confirm. This used to live at the bottom of the department settings, where nobody looked
- * for it; the department is now chosen here so the entry sits where tenants are managed.
+ * Upgrade a department to a sub-tenant: name the tenant, pick the initial admins, read what will
+ * happen, confirm. Opened from a department node (department fixed) or from the sub-tenant overview
+ * list (the department is chosen first).
  */
-export function CreateSubTenantDialog({ open, onOpenChange, onSettled }: Props) {
+export function UpgradeToTenantDialog({ open, onOpenChange, presetDept, onSettled }: Props) {
   const { t } = useTranslation("bs")
   const [deptId, setDeptId] = useState<number | null>(null)
   const [dept, setDept] = useState<DepartmentTreeNode | null>(null)
@@ -31,13 +33,19 @@ export function CreateSubTenantDialog({ open, onOpenChange, onSettled }: Props) 
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
+    if (open && presetDept) {
+      setDeptId(presetDept.id)
+      setDept(presetDept)
+      setTenantName(presetDept.name)
+      return
+    }
     if (open) return
     setDeptId(null)
     setDept(null)
     setTenantName("")
     setAdmins([])
     setSubmitting(false)
-  }, [open])
+  }, [open, presetDept])
 
   // The root department and departments that already are a tenant mount point cannot be chosen.
   const deptInvalid = !!dept && (dept.parent_id == null || dept.is_tenant_root)
@@ -86,10 +94,16 @@ export function CreateSubTenantDialog({ open, onOpenChange, onSettled }: Props) 
     <Dialog open={open} onOpenChange={(next) => !submitting && onOpenChange(next)}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{t("tenant.mountTitle")}</DialogTitle>
+          <DialogTitle>{t("tenant.upgrade")}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
+          {presetDept ? (
+            <div>
+              <Label className="text-sm">{t("tenant.mountDeptLabel")}</Label>
+              <p className="mt-1 text-sm font-medium">{presetDept.name}</p>
+            </div>
+          ) : (
           <div>
             <Label className="text-sm">
               {t("tenant.mountDeptLabel")} <span className="text-red-500">*</span>
@@ -110,6 +124,7 @@ export function CreateSubTenantDialog({ open, onOpenChange, onSettled }: Props) 
               {t("tenant.wizardDeptHint")}
             </p>
           </div>
+          )}
 
           <div>
             <Label htmlFor="sub-tenant-name" className="text-sm">

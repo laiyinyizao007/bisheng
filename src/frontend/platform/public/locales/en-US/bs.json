@@ -2466,9 +2466,9 @@
   "tenant.mountTitle": "New sub-tenant",
   "tenant.mountHint": "Turn this department and its subtree into an independent sub-tenant: resources, quotas and permissions under it become independent of the root tenant. You can release it later from the tenant detail page, and resources move back to the root tenant.",
   "tenant.mountDeptLabel": "Target department",
-  "tenant.mountSuccess": "Sub-tenant created",
-  "tenant.mounting": "Creating...",
-  "tenant.mountConfirm": "Create",
+  "tenant.mountSuccess": "Department upgraded to a sub-tenant",
+  "tenant.mounting": "Upgrading...",
+  "tenant.mountConfirm": "Upgrade",
   "tenant.code": "Tenant Code",
   "tenant.create": "Create Tenant",
   "tenant.edit": "Edit Tenant",
@@ -4834,8 +4834,7 @@
       "roles": "Roles & permissions",
       "security": "Security & access",
       "engine": "Capabilities & engines",
-      "brand": "Brand & appearance",
-      "tenant": "Tenants"
+      "brand": "Brand & appearance"
     },
     "page": {
       "organization": "Organization",
@@ -4858,7 +4857,7 @@
       "brandCustom": "Brand customization",
       "workbenchTheme": "Workbench theme",
       "adminTheme": "Admin theme",
-      "tenantList": "Tenant list"
+      "tenantList": "Sub-tenants"
     },
     "card": {
       "unsaved": "Unsaved",
@@ -5086,17 +5085,21 @@
     "dataLoadFailed": "Failed to load the data. Please retry."
   },
   "tenant.newSub": "New sub-tenant",
-  "tenant.listHint": "A tenant is the isolation boundary for data, quotas and permissions. Sub-tenants come from departments: create, view and release them here. The root tenant is protected and cannot be disabled, deleted or have its code changed.",
+  "tenant.upgrade": "Upgrade to sub-tenant",
+  "tenant.upgradeHint": "Upgrade this department to a sub-tenant: data, quotas and permissions become independent, and users in the department subtree are its members",
+  "tenant.upgradeDisabledNested": "This department is already inside a sub-tenant. Only two levels are supported, so it cannot be upgraded.",
+  "tenant.tab.tenant": "Tenant",
+  "tenant.manage": "Manage",
+  "tenant.deptAdminPointer": "This department is a sub-tenant. Set its admins on the “Tenant” tab.",
+  "tenant.listHint": "Sub-tenants are departments upgraded in place. Compare status, admins and storage here; “Manage” opens the department’s Tenant tab. The root tenant is protected and cannot be disabled, deleted or have its code changed.",
   "tenant.empty": "No tenants yet",
   "tenant.statusAll": "All statuses",
-  "tenant.detail": "Details",
   "tenant.tab.overview": "Overview",
   "tenant.tab.members": "Members",
   "tenant.tab.admins": "Admins",
   "tenant.tab.quota": "Quota",
   "tenant.colEmail": "Email",
   "tenant.colJoinTime": "Joined at",
-  "tenant.membersHint": "Members are users whose primary department is in this tenant's subtree. Change membership by moving people between departments in the organization chart; this list is read-only.",
   "tenant.overviewHint": "Only the name can be changed; the code is fixed once created.",
   "tenant.dangerZone": "Danger zone",
   "tenant.dangerDisableDesc": "Disabling signs out every member of this tenant and blocks sign-in. You can enable it again at any time.",
@@ -5111,10 +5114,9 @@
   "tenant.wizardImpactTitle": "What will happen",
   "tenant.wizardImpact1": "Resources, quotas and permissions under this department and its subtree become independent of the root tenant.",
   "tenant.wizardImpact2": "The system copies the preset tools and recalculates permissions; this can take a few seconds.",
-  "tenant.wizardImpact3": "You can release the sub-tenant later from its detail page: resources move back to the root tenant and it is archived as read-only.",
-  "tenant.createFailedRefresh": "Something failed during creation. The tenant may exist but not be fully initialized. The list has been refreshed; please check it and retry or contact engineering.",
+  "tenant.wizardImpact3": "You can release the sub-tenant later from the department’s Tenant tab: resources move back to the root tenant and it is archived as read-only.",
+  "tenant.createFailedRefresh": "Something failed during the upgrade. The tenant may exist but not be fully initialized. The view has been refreshed; please check it and retry or contact engineering.",
   "tenant.loadFailed": "Failed to load tenants",
   "tenant.notFound": "This tenant no longer exists",
-  "tenant.goTenant": "View tenant",
   "tenant.colStatus": "Status"
 }

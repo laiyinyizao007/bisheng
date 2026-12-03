@@ -127,7 +127,6 @@ const DOMAIN_ROLES = "sysIa.domain.roles";
 const DOMAIN_SECURITY = "sysIa.domain.security";
 const DOMAIN_ENGINE = "sysIa.domain.engine";
 const DOMAIN_BRAND = "sysIa.domain.brand";
-const DOMAIN_TENANT = "sysIa.domain.tenant";
 const PAGE_TENANT_LIST = "sysIa.page.tenantList";
 const PAGE_ORG = "sysIa.page.organization";
 const PAGE_USER_GROUP = "sysIa.page.userGroup";
@@ -154,41 +153,34 @@ describe("System settings: domain pills in the header and second-level tabs in t
     for (const d of [DOMAIN_ORG, DOMAIN_ROLES, DOMAIN_SECURITY, DOMAIN_ENGINE, DOMAIN_BRAND]) {
       expect(segment(d)).toBeInTheDocument();
     }
-    // a single-tenant deployment has no tenants to manage
-    expect(segment(DOMAIN_TENANT)).toBeNull();
     expect(screen.queryByText(LEGACY)).toBeNull();
   });
 
-  describe("tenant domain", () => {
-    it("shows up as the 6th domain for a global super admin on a multi-tenant deployment", () => {
+  describe("sub-tenant overview page (inside the org domain)", () => {
+    it("adds no domain: a sub-tenant is a department, so there is no separate tenant domain", () => {
       renderHeader({ role: "admin", user_id: 1 }, true, true, "", true);
-      for (const d of [DOMAIN_ORG, DOMAIN_ROLES, DOMAIN_SECURITY, DOMAIN_ENGINE, DOMAIN_BRAND, DOMAIN_TENANT]) {
-        expect(segment(d)).toBeInTheDocument();
-      }
+      expect(screen.getAllByRole("radio")).toHaveLength(5);
     });
 
-    it("opens the tenant list from the deep link and keeps the tab row with its single page", () => {
-      renderWithUser({ role: "admin", user_id: 1 }, true, true, "?tab=tenant&section=tenantList", true);
+    it("shows the page for a global super admin on a multi-tenant deployment", () => {
+      renderWithUser({ role: "admin", user_id: 1 }, true, true, "?tab=org&section=tenantList", true);
       expect(tab(PAGE_TENANT_LIST)).toBeInTheDocument();
       expect(screen.getByTestId("tenant-management")).toBeInTheDocument();
     });
 
-    it("is never offered to child admins or department admins, even on a multi-tenant deployment", () => {
-      const child = renderHeader({ role: "user", is_child_admin: true, user_id: 2 }, true, true, "", true);
-      expect(segment(DOMAIN_TENANT)).toBeNull();
-      child.unmount();
-      renderHeader({ role: "user", is_department_admin: true, user_id: 3 }, true, true, "", true);
-      expect(segment(DOMAIN_TENANT)).toBeNull();
-    });
-
-    it("falls back to the first visible page when a child admin deep-links to it", () => {
-      renderWithUser({ role: "user", is_child_admin: true, user_id: 2 }, true, true, "?tab=tenant&section=tenantList", true);
+    it("is hidden from child admins and department admins, and falls back to the first page", () => {
+      const child = renderWithUser({ role: "user", is_child_admin: true, user_id: 2 }, true, true, "?tab=org&section=tenantList", true);
+      expect(tab(PAGE_TENANT_LIST)).toBeNull();
       expect(screen.queryByTestId("tenant-management")).toBeNull();
       expect(screen.getByTestId("org")).toBeInTheDocument();
+      child.unmount();
+      renderWithUser({ role: "user", is_department_admin: true, user_id: 3 }, true, true, "", true);
+      expect(tab(PAGE_TENANT_LIST)).toBeNull();
     });
 
     it("stays hidden from a super admin when the deployment is single-tenant", () => {
-      renderWithUser({ role: "admin", user_id: 1 }, true, true, "?tab=tenant&section=tenantList", false);
+      renderWithUser({ role: "admin", user_id: 1 }, true, true, "?tab=org&section=tenantList", false);
+      expect(tab(PAGE_TENANT_LIST)).toBeNull();
       expect(screen.queryByTestId("tenant-management")).toBeNull();
     });
   });

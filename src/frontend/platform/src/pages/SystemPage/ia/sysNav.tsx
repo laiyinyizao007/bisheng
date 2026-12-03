@@ -29,7 +29,6 @@ export const DOMAIN_ICONS: Record<SysDomainKey, ReactNode> = {
   security: <ShieldCheck aria-hidden="true" />,
   engine: <Outlined.Layer aria-hidden="true" />,
   brand: <Palette aria-hidden="true" />,
-  tenant: <Outlined.BlocksAndArrows aria-hidden="true" />,
 }
 
 export const PAGE_ICONS: Record<string, ReactNode> = {

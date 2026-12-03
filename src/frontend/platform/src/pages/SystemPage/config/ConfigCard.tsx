@@ -44,7 +44,7 @@ function FieldRuns({ fields, highlightField }: { fields: FieldDef[]; highlightFi
         const items = run.fields.map((f) => (
           <FieldControl key={f.path} field={f} highlighted={highlightField === f.path} />
         ))
-        if (run.kind === "switch") return <div key={i} className="space-y-4 rounded-md border p-4">{items}</div>
+        if (run.kind === "switch") return <div key={i} className="divide-y">{items}</div>
         if (run.kind === "note") return <div key={i} className="space-y-2 border-t pt-3">{items}</div>
         return <div key={i} className="flex flex-wrap items-start gap-6">{items}</div>
       })}
@@ -78,7 +78,7 @@ export function ConfigCard({ group, highlightField, children, trailing, extraPat
   }
 
   return (
-    <section data-group={group.key} className="rounded-md border p-4" aria-labelledby={`grp-${group.key}`}>
+    <section data-group={group.key} aria-labelledby={`grp-${group.key}`}>
       <div className="mb-4">
         <div className="flex items-center gap-2">
           <h2 id={`grp-${group.key}`} className="font-semibold">{t(group.titleKey)}</h2>

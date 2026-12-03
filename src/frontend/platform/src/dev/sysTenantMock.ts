@@ -5,8 +5,10 @@
  * The local 3.1 instance runs single-tenant, so the tenant domain would be hidden and its APIs
  * would answer 4xx. Setting SYS_IA_MOCK_TENANT=1 makes the dev server (a) report
  * `multi_tenant_enabled: true` from /api/v1/env and (b) serve the tenant endpoints from memory,
- * so the list, detail, create and danger flows can be exercised and photographed without
- * touching the instance's configuration. Off by default; nothing here ships.
+ * so the sub-tenant list, the org-page tenant tab, the upgrade and danger flows can be exercised and
+ * photographed without touching the instance's configuration. The department tree answers are
+ * patched too, so departments that are a mock tenant's root show up as sub-tenant roots.
+ * Off by default; nothing here ships.
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Plugin } from "vite";
@@ -59,7 +61,7 @@ function seed(): MockTenant[] {
       storage_used_gb: 12.4,
       storage_quota_gb: 50,
       create_time: "2026-11-02T09:00:00",
-      root_dept_id: 12,
+      root_dept_id: 44,
       admins: [
         { user_id: 21, user_name: "李明" },
         { user_id: 22, user_name: "王芳" },
@@ -67,7 +69,7 @@ function seed(): MockTenant[] {
     },
     {
       id: 3,
-      tenant_name: "华东销售部",
+      tenant_name: "产品事业部",
       tenant_code: "t3",
       logo: null,
       status: "active",
@@ -75,7 +77,7 @@ function seed(): MockTenant[] {
       storage_used_gb: 2.1,
       storage_quota_gb: null,
       create_time: "2026-11-15T10:30:00",
-      root_dept_id: 13,
+      root_dept_id: 45,
       admins: [],
     },
     {
@@ -88,7 +90,7 @@ function seed(): MockTenant[] {
       storage_used_gb: 0.8,
       storage_quota_gb: 10,
       create_time: "2026-11-18T15:00:00",
-      root_dept_id: 14,
+      root_dept_id: 9999, // not in the demo tree: a stopped sub-tenant whose department is elsewhere
       admins: [{ user_id: 25, user_name: "刘洋" }],
     },
     {
@@ -134,8 +136,8 @@ function send(res: ServerResponse, data: unknown) {
   res.end(JSON.stringify({ status_code: 200, status_message: "SUCCESS", data }));
 }
 
-/** Rewrites the proxied /api/v1/env answer so the app believes multi-tenant is on. */
-function patchEnv(res: ServerResponse) {
+/** Rewrites a proxied JSON answer: `transform` receives the parsed body and mutates it in place. */
+function patchJson(res: ServerResponse, transform: (json: { data?: unknown }) => void) {
   type Chunk = Buffer | string;
   const chunks: Buffer[] = [];
   const write = res.write.bind(res) as (chunk: Chunk) => boolean;
@@ -150,7 +152,7 @@ function patchEnv(res: ServerResponse) {
     const body = Buffer.concat(chunks).toString("utf-8");
     try {
       const json = JSON.parse(body);
-      if (json?.data) json.data.multi_tenant_enabled = true;
+      transform(json);
       const out = Buffer.from(JSON.stringify(json));
       res.removeHeader("content-length");
       res.removeHeader("content-encoding");
@@ -179,7 +181,28 @@ export function sysTenantMockPlugin(enabled: boolean): Plugin {
         const method = req.method || "GET";
 
         if (path === "/api/v1/env") {
-          patchEnv(res);
+          patchJson(res, (json) => {
+            if (json?.data) (json.data as { multi_tenant_enabled?: boolean }).multi_tenant_enabled = true;
+          });
+          next();
+          return;
+        }
+        if (/^\/api\/v1\/departments\/(children|search|\d+\/path-tree)\/?$/.test(path) && method === "GET") {
+          const rootOf = new Map(tenants.filter((t) => t.id !== 1 && t.root_dept_id != null).map((t) => [t.root_dept_id as number, t.id]));
+          type DeptNode = { id?: unknown; dept_id?: unknown; is_tenant_root?: boolean; mounted_tenant_id?: number | null; children?: unknown; roots?: unknown };
+          const mark = (node: unknown): void => {
+            if (!node || typeof node !== "object") return;
+            if (Array.isArray(node)) return node.forEach(mark);
+            const dept = node as DeptNode;
+            if (typeof dept.id === "number" && typeof dept.dept_id === "string") {
+              const tenantId = rootOf.get(dept.id);
+              dept.is_tenant_root = tenantId != null;
+              dept.mounted_tenant_id = tenantId ?? null;
+            }
+            mark(dept.children);
+            mark(dept.roots);
+          };
+          patchJson(res, (json) => mark(json?.data));
           next();
           return;
         }

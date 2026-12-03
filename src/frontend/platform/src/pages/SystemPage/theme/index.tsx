@@ -128,7 +128,7 @@ function ThemeColorSettings() {
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_520px]">
       <div className="min-w-0 space-y-5">
-        <section className="rounded-md border p-4">
+        <section className="border-t pt-6 first:border-t-0 first:pt-0">
           <div className="mb-4 flex items-center gap-2">
             <h2 className="font-semibold">{t("theme.colorConfig")}</h2>
             {colorsDirty && unsavedTag}
@@ -139,7 +139,7 @@ function ThemeColorSettings() {
             ))}
           </div>
         </section>
-        <section className="rounded-md border p-4">
+        <section className="border-t pt-6 first:border-t-0 first:pt-0">
           <div className="mb-4 flex items-center gap-2">
             <h2 className="font-semibold">{t("theme.workflowBackgroundConfig")}</h2>
             {bgDirty && unsavedTag}
@@ -166,7 +166,7 @@ function ThemeColorSettings() {
           </Button>
         </SaveBar>
       </div>
-      <aside className="min-w-0 rounded-md border p-4 xl:sticky xl:top-5 xl:self-start">
+      <aside className="min-w-0 rounded-lg border p-4 xl:sticky xl:top-5 xl:self-start">
         <h2 className="mb-4 font-semibold">{t("theme.componentPreview")}</h2>
         <Example />
       </aside>

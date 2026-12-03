@@ -50,7 +50,7 @@ export function DepartmentSettingsView({
     handlePurge,
     handleGlobalSave,
     saving,
-    onViewTenant,
+    tenantAdminsOnTab,
     handleDelete,
   } = controller;
   const selectLabels = useSelectLabels();
@@ -121,6 +121,12 @@ export function DepartmentSettingsView({
               <Separator />
             </div>
           )}
+          {tenantAdminsOnTab && dept.is_tenant_root ? (
+            <div className="space-y-1.5">
+              <Label>{t("bs:department.admins")}</Label>
+              <p className="max-w-md text-xs leading-snug text-muted-foreground">{t("bs:tenant.deptAdminPointer")}</p>
+            </div>
+          ) : (
           <div className="space-y-1.5">
             <Label>{t("bs:department.admins")}</Label>
             <DepartmentUsersSelect
@@ -151,6 +157,7 @@ export function DepartmentSettingsView({
               </p>
             ) : null}
           </div>
+          )}
           <div className="space-y-1.5">
             <Label>{t("bs:department.defaultRoles")}</Label>
             <Select
@@ -233,17 +240,6 @@ export function DepartmentSettingsView({
               )}
             </div>
             <div className="min-w-[1rem] flex-1" />
-            {onViewTenant && dept.is_tenant_root && dept.mounted_tenant_id != null && (
-              <Button
-                variant="outlined"
-                onClick={() => onViewTenant(dept.mounted_tenant_id as number)}
-                className="shrink-0"
-                color="default"
-              >
-                <Outlined.City className="mr-1.5 h-4 w-4" />
-                {t("bs:tenant.goTenant")}
-              </Button>
-            )}
             {!isSynced &&
               dept.parent_id !== null &&
               !isGuestDepartmentDeptId(dept.dept_id) && (

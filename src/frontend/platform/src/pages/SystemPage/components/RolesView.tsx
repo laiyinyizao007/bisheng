@@ -299,7 +299,7 @@ export function RolesView({ controller, hint }: RolesViewProps) {
 
             <RoleQuotaFields value={quota} onChange={setQuota} />
 
-            <div className="rounded-md border p-3">
+            <div className="border-t pt-4">
               <Label>{t("system.menuPermissionSection")}</Label>
               <p className="mt-1 text-xs text-muted-foreground">{t("system.menuPermissionHint")}</p>
               {isMenuLoading && <LoadingState size="panel" label={t("system.roleMenuLoading")} className="mt-2 text-xs text-muted-foreground" />}
@@ -312,13 +312,13 @@ export function RolesView({ controller, hint }: RolesViewProps) {
                 </div>
               )}
               <div className="mt-3 space-y-4">
-                <div className="rounded-md border bg-muted/20 p-3">
+                <div className="rounded-lg bg-muted/30 p-3">
                   <div className="mb-2 flex items-center justify-between">
                     <div className="text-xs font-medium text-muted-foreground">
                       {t("system.workbenchMenuAuthorization")}
                     </div>
                   </div>
-                  <label className="mb-3 flex cursor-pointer items-center gap-2 rounded-md border bg-background px-3 py-2">
+                  <label className="mb-3 flex cursor-pointer items-center gap-2 py-1">
                     <Switch
                       checked={workbenchApprovalMode}
                       onCheckedChange={(v) => setWorkbenchApprovalMode(Boolean(v))}
@@ -387,13 +387,13 @@ export function RolesView({ controller, hint }: RolesViewProps) {
                   </div>
                 </div>
 
-                <div className="rounded-md border bg-muted/20 p-3">
+                <div className="rounded-lg bg-muted/30 p-3">
                   <div className="mb-2 flex items-center justify-between">
                     <div className="text-xs font-medium text-muted-foreground">
                       {t("system.adminMenuAuthorization")}
                     </div>
                   </div>
-                  <label className="mb-3 flex cursor-pointer items-center gap-2 rounded-md border bg-background px-3 py-2">
+                  <label className="mb-3 flex cursor-pointer items-center gap-2 py-1">
                     <Switch
                       checked={adminApprovalMode}
                       onCheckedChange={(v) => setAdminApprovalMode(Boolean(v))}

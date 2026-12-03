@@ -125,7 +125,7 @@ export function AccessInfoPanel() {
   return (
     <section
       aria-label={t("openApiManagement.accessInfo.title")}
-      className="rounded-md border bg-muted/30 p-4"
+      className="rounded-lg bg-muted/30 p-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">

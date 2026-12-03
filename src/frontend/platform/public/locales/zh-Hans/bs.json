@@ -2416,9 +2416,9 @@
   "tenant.mountTitle": "新建子租户",
   "tenant.mountHint": "把该部门及其子树设为独立子租户：子树下的资源、配额与权限独立于根租户。之后可在租户详情里解除，解除后资源迁回根租户。",
   "tenant.mountDeptLabel": "目标部门",
-  "tenant.mountSuccess": "子租户已创建",
-  "tenant.mounting": "创建中...",
-  "tenant.mountConfirm": "确认新建",
+  "tenant.mountSuccess": "已升级为子租户",
+  "tenant.mounting": "升级中...",
+  "tenant.mountConfirm": "确认升级",
   "tenant.code": "租户编码",
   "tenant.create": "创建租户",
   "tenant.edit": "编辑租户",
@@ -4779,8 +4779,7 @@
       "roles": "角色与权限",
       "security": "安全与访问控制",
       "engine": "能力与引擎",
-      "brand": "品牌与外观",
-      "tenant": "租户"
+      "brand": "品牌与外观"
     },
     "page": {
       "organization": "组织架构",
@@ -4803,7 +4802,7 @@
       "brandCustom": "品牌定制",
       "workbenchTheme": "工作台主题",
       "adminTheme": "后台主题",
-      "tenantList": "租户列表"
+      "tenantList": "子租户"
     },
     "card": {
       "unsaved": "未保存",
@@ -5031,17 +5030,21 @@
     "dataLoadFailed": "数据读取失败，请重试。"
   },
   "tenant.newSub": "新建子租户",
-  "tenant.listHint": "租户是数据、配额与权限的隔离边界。子租户由部门设置而来，在这里新建、查看和解除；根租户受系统保护，不能停用、删除或修改编码。",
+  "tenant.upgrade": "升级为子租户",
+  "tenant.upgradeHint": "把这个部门升级为子租户：数据、配额与权限独立，部门子树里的用户就是租户成员",
+  "tenant.upgradeDisabledNested": "该部门已在子租户内，最多支持两层，不能再升级",
+  "tenant.tab.tenant": "租户",
+  "tenant.manage": "管理",
+  "tenant.deptAdminPointer": "该部门是子租户，管理员请在“租户”页签里设置",
+  "tenant.listHint": "子租户由部门升级而来，这里用来比较各子租户的状态、管理员与存储用量。点“管理”进入该部门的“租户”页签；根租户受系统保护，不能停用、删除或修改编码。",
   "tenant.empty": "暂无租户",
   "tenant.statusAll": "全部状态",
-  "tenant.detail": "详情",
   "tenant.tab.overview": "概览",
   "tenant.tab.members": "成员",
   "tenant.tab.admins": "管理员",
   "tenant.tab.quota": "配额",
   "tenant.colEmail": "邮箱",
   "tenant.colJoinTime": "加入时间",
-  "tenant.membersHint": "成员是主部门在该租户子树下的用户。增删成员请到组织架构页调整部门，这里只读。",
   "tenant.overviewHint": "只有名称可以修改，编码创建后不可更改。",
   "tenant.dangerZone": "危险操作",
   "tenant.dangerDisableDesc": "停用后该租户下所有成员将被强制下线，无法登录。可随时重新启用。",
@@ -5056,10 +5059,9 @@
   "tenant.wizardImpactTitle": "影响预览",
   "tenant.wizardImpact1": "该部门及其子树下的资源、配额与权限独立于根租户。",
   "tenant.wizardImpact2": "系统会复制预设工具并重新计算权限，过程可能需要几秒。",
-  "tenant.wizardImpact3": "之后可在租户详情里解除子租户：资源迁回根租户，子租户归档为只读。",
-  "tenant.createFailedRefresh": "创建过程中出错，租户可能已建成但初始化未完成，列表已刷新，请核对后重试或联系研发。",
+  "tenant.wizardImpact3": "之后可在该部门的“租户”页签里解除子租户：资源迁回根租户，子租户归档为只读。",
+  "tenant.createFailedRefresh": "升级过程中出错，租户可能已建成但初始化未完成，列表已刷新，请核对后重试或联系研发。",
   "tenant.loadFailed": "租户数据加载失败",
   "tenant.notFound": "租户不存在或已被删除",
-  "tenant.goTenant": "查看租户",
   "tenant.colStatus": "状态"
 }

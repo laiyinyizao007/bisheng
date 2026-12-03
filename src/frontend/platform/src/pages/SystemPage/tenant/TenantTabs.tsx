@@ -18,9 +18,10 @@ import {
 import { usePaginationLocale } from "@/hooks/usePaginationLocale"
 import { showApiError } from "@/controllers/request"
 import type { TenantAdminUser, TenantQuota, TenantUser } from "@/types/api/tenant"
-import { formatIsoDateTime } from "@/util/utils"
-import { EmptyRow, ListPager, LoadFailedAlert, LoadingRow, PageToolbar, SaveBar } from "../shell"
+import { EmptyRow, LoadFailedAlert, LoadingRow, PageToolbar, SaveBar } from "../shell"
 import { validateGbFloat } from "./tenantShared"
+
+type Member = TenantUser & { external_id?: string | null }
 
 function Initial({ name }: { name: string }) {
   return (
@@ -30,113 +31,6 @@ function Initial({ name }: { name: string }) {
   )
 }
 
-const MEMBER_PAGE_SIZE = 20
-
-type Member = TenantUser & { external_id?: string | null }
-
-/** Members: read-only. Membership follows the primary department (F024), so edits happen in the organization chart. */
-export function MembersTab({ tenantId, root }: { tenantId: number; root: boolean }) {
-  const { t } = useTranslation("bs")
-  const [keyword, setKeyword] = useState("")
-  const [searchKeyword, setSearchKeyword] = useState("")
-  const [members, setMembers] = useState<Member[]>([])
-  const [total, setTotal] = useState(0)
-  const [page, setPage] = useState(1)
-  const [loading, setLoading] = useState(true)
-  const [failed, setFailed] = useState(false)
-  const [adminIds, setAdminIds] = useState<Set<number>>(new Set())
-
-  const load = useCallback(
-    async (nextPage: number) => {
-      setLoading(true)
-      setPage(nextPage)
-      try {
-        const res = await getTenantUsersApi(tenantId, {
-          page: nextPage,
-          page_size: MEMBER_PAGE_SIZE,
-          keyword: searchKeyword || undefined,
-        })
-        setMembers(res.data ?? [])
-        setTotal(res.total ?? 0)
-        setFailed(false)
-      } catch (error) {
-        showApiError(error)
-        setFailed(true)
-      } finally {
-        setLoading(false)
-      }
-    },
-    [tenantId, searchKeyword],
-  )
-
-  useEffect(() => {
-    void load(1)
-  }, [load])
-
-  useEffect(() => {
-    if (root) return
-    listTenantAdminsApi(tenantId)
-      .then((res) => setAdminIds(new Set(res?.user_ids ?? [])))
-      .catch(showApiError)
-  }, [tenantId, root])
-
-  return (
-    <div>
-      <PageToolbar
-        hint={t("tenant.membersHint")}
-        search={{
-          value: keyword,
-          placeholder: t("tenant.searchUser"),
-          onChange: setKeyword,
-          onSearch: (value) => {
-            if (value.trim() === searchKeyword) void load(1)
-            else setSearchKeyword(value.trim())
-          },
-        }}
-      />
-      {failed && <LoadFailedAlert onRetry={() => void load(page)} />}
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>{t("system.username")}</TableHead>
-            <TableHead>{t("tenant.colEmail")}</TableHead>
-            <TableHead>{t("tenant.colJoinTime")}</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {loading && members.length === 0 && <LoadingRow colSpan={3} />}
-          {!loading && !failed && members.length === 0 && <EmptyRow colSpan={3} text={t("tenant.noData")} />}
-          {members.map((member) => (
-            <TableRow key={member.user_id}>
-              <TableCell>
-                <div className="flex items-center gap-2">
-                  <Initial name={member.user_name} />
-                  <span>{member.user_name}</span>
-                  {adminIds.has(member.user_id) && (
-                    <Tag size="small" className="shrink-0 whitespace-nowrap">
-                      {t("tenant.adminBadge")}
-                    </Tag>
-                  )}
-                </div>
-              </TableCell>
-              <TableCell className="text-muted-foreground">{member.external_id || "-"}</TableCell>
-              <TableCell className="whitespace-nowrap text-muted-foreground">
-                {member.join_time ? formatIsoDateTime(member.join_time) : "-"}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-      <ListPager
-        current={page}
-        pageSize={MEMBER_PAGE_SIZE}
-        total={total}
-        disabled={loading}
-        onChange={(next) => void load(next)}
-      />
-    </div>
-  )
-}
 
 /** Pick one of the tenant's own members and make them an admin; every grant takes effect at once. */
 function AddAdminDialog({
@@ -404,9 +298,8 @@ export function QuotaTab({ tenantId, onChanged }: { tenantId: number; onChanged:
 
   const used = quota?.usage?.storage_gb
   return (
-    <section className="max-w-xl rounded-md border p-4">
-      <h2 className="font-semibold">{t("tenant.quota")}</h2>
-      <div className="mt-4">
+    <section className="max-w-xl">
+      <div>
         <label htmlFor="tenant-quota-storage" className="text-sm font-medium">
           {t("tenant.knowledgeStorageUsage")} (GB)
           {used != null && <span className="ml-2 text-xs font-normal text-muted-foreground">({used})</span>}

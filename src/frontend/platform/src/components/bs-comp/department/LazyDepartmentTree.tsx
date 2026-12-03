@@ -34,6 +34,8 @@ interface LazyDepartmentTreeProps {
   isRowDisabled?: (node: DepartmentTreeNode) => boolean
   /** Scroll to the current navigation node again after an external locate action. */
   revealKey?: number
+  /** Tenant status by tenant id (only known to a global super admin); marks stopped sub-tenants in the tree. */
+  tenantStatusById?: Record<number, string>
   className?: string
   emptyHint?: ReactNode
   /** Drive scrollTop from wheel deltas. Needed when nested in a Radix Popover/
@@ -73,6 +75,9 @@ function Row({ node, depth, searchMode, props }: RowProps) {
     <Row key={child.id} node={child} depth={depth + 1} searchMode={searchMode} props={props} />
   ))
 
+  const tenantStatus = node.mounted_tenant_id != null ? props.tenantStatusById?.[node.mounted_tenant_id] : undefined
+  const tenantStopped = tenantStatus === "disabled" || tenantStatus === "archived"
+
   if (variant === "navigation") {
     const failed = !searchMode && controller.hasLayerError(node.id)
     const canExpand = !searchMode && node.has_children &&
@@ -84,8 +89,13 @@ function Row({ node, depth, searchMode, props }: RowProps) {
         current={isSelected}
         disabled={disabled}
         hideLeafArrow
-        icon={<Outlined.City />}
-        marker={node.is_tenant_root && <Tag size="small" color="brand">{t("bs:tenant.mountedTag")}</Tag>}
+        icon={node.is_tenant_root ? <Outlined.Home className="text-primary" /> : <Outlined.City />}
+        marker={node.is_tenant_root && (
+          <>
+            <Tag size="small" color="brand">{t("bs:tenant.mountedTag")}</Tag>
+            {tenantStopped && <Tag size="small" color="default">{t(`bs:tenant.status.${tenantStatus}`)}</Tag>}
+          </>
+        )}
         disclosure={canExpand ? {
           expanded: isExpanded,
           label: t(isExpanded ? "bs:organization.collapseDepartment" : "bs:organization.expandDepartment", { name }),
@@ -144,12 +154,11 @@ function Row({ node, depth, searchMode, props }: RowProps) {
           )}
         </span>
         {renderRowPrefix?.(node)}
-        <Outlined.City
-          className={cn(
-            "mr-1.5 h-4 w-4 shrink-0",
-            node.is_tenant_root ? "text-primary" : "text-muted-foreground"
-          )}
-        />
+        {node.is_tenant_root ? (
+          <Outlined.Home className="mr-1.5 h-4 w-4 shrink-0 text-primary" />
+        ) : (
+          <Outlined.City className="mr-1.5 h-4 w-4 shrink-0 text-muted-foreground" />
+        )}
         <span className="flex-1 truncate">
           {label}
         </span>

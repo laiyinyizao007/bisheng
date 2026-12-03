@@ -1,17 +1,18 @@
 import { type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { locationContext } from "@/contexts/locationContext";
 import { userContext } from "@/contexts/userContext";
 import Departments from "@/pages/SystemPage/components/Departments";
 import { getDepartmentChildrenApi } from "@/controllers/API/department";
+import { getTenantsApi } from "@/controllers/API/tenant";
 import type { DepartmentTreeNode } from "@/types/api/department";
 import type { LazyDepartmentTree } from "@/components/bs-comp/department/useLazyDepartmentTree";
 
-// Mounting a department as a sub-tenant moved to the tenant domain; the organization chart only
-// links to the tenant, and only for a global super admin on a multi-tenant deployment.
+// A sub-tenant is a department upgraded in place: the org page gets a "tenant" tab on the upgraded
+// node and an "upgrade" button on the others, both for a global super admin on a multi-tenant deployment.
 vi.mock("@/contexts/locationContext", async () => {
   const { createContext } = await import("react");
   return { locationContext: createContext({ appConfig: {} }) };
@@ -25,6 +26,7 @@ vi.mock("@/controllers/API/department", () => ({
   getDepartmentPathTreeApi: vi.fn(),
   searchDepartmentsApi: vi.fn(),
 }));
+vi.mock("@/controllers/API/tenant", () => ({ getTenantsApi: vi.fn() }));
 vi.mock("@/controllers/request", () => ({ showApiError: vi.fn() }));
 vi.mock("@/pages/DepartmentPage/components/CreateDepartmentDialog", () => ({
   CreateDepartmentDialog: () => null,
@@ -37,72 +39,115 @@ vi.mock("@/pages/DepartmentPage/components/MemberTable", () => ({
     <div data-testid="members">{deptId}{toolbarActions}</div>
   ),
 }));
+vi.mock("@/pages/SystemPage/tenant/TenantPanel", () => ({
+  TenantPanel: ({ tenantId }: { tenantId: number }) => <div data-testid="tenant-panel">tenant {tenantId}</div>,
+}));
+vi.mock("@/pages/SystemPage/tenant/UpgradeToTenantDialog", () => ({
+  UpgradeToTenantDialog: ({ open, presetDept }: { open: boolean; presetDept?: { name: string } | null }) =>
+    open ? <div data-testid="upgrade-dialog">upgrade {presetDept?.name}</div> : null,
+}));
+vi.mock("@/pages/DepartmentPage/components/DepartmentSettingsDialog", () => ({
+  DepartmentSettingsDialog: () => null,
+}));
+
+function department(id: number, parentId: number | null, tenant = false): DepartmentTreeNode {
+  return {
+    id, dept_id: `BS@${id}`, name: `Department ${id}`, parent_id: parentId,
+    path: `/1/${id}/`, sort_order: 0, source: "local", status: "active",
+    is_tenant_root: tenant, mounted_tenant_id: tenant ? 7 : null, has_children: id === 1, children: [],
+  };
+}
+const NODES: Record<string, DepartmentTreeNode> = {
+  tenant: department(95, 1, true),
+  plain: department(96, 1),
+  nested: department(97, 95),
+};
+
 vi.mock("@/components/bs-comp/department", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/components/bs-comp/department")>();
   return {
     ...actual,
-    LazyDepartmentTree: ({ controller, onSelect }: {
-      controller: LazyDepartmentTree;
-      onSelect: (node: DepartmentTreeNode) => void;
-    }) => {
-      const node = controller.getNode(95);
-      return node ? <button onClick={() => onSelect(node)}>select 95</button> : null;
-    },
+    LazyDepartmentTree: ({ onSelect }: { controller: LazyDepartmentTree; onSelect: (node: DepartmentTreeNode) => void }) => (
+      <>
+        {Object.entries(NODES).map(([key, node]) => (
+          <button key={key} onClick={() => onSelect(node)}>{`select ${key}`}</button>
+        ))}
+      </>
+    ),
   };
 });
-vi.mock("@/pages/DepartmentPage/components/DepartmentSettingsDialog", () => ({
-  DepartmentSettingsDialog: ({ onViewTenant }: { onViewTenant?: (tenantId: number) => void }) =>
-    onViewTenant ? <button onClick={() => onViewTenant(7)}>view tenant</button> : <span>no tenant entry</span>,
-}));
 
-function department(id: number, parentId: number | null): DepartmentTreeNode {
-  return {
-    id, dept_id: `BS@${id}`, name: `Department ${id}`, parent_id: parentId,
-    path: id === 1 ? "/1/" : "/1/95/",
-    sort_order: 0, source: "local", status: "active", is_tenant_root: id === 95,
-    mounted_tenant_id: id === 95 ? 7 : null, has_children: id === 1, children: [],
-  };
-}
-
-function LocationProbe() {
-  const location = useLocation();
-  return <div data-testid="location">{location.pathname + location.search}</div>;
-}
-
-async function openSettings(multiTenantEnabled = true) {
+async function renderOrg(opts: { multiTenantEnabled?: boolean; isGlobalSuper?: boolean } = {}) {
+  const { multiTenantEnabled = true, isGlobalSuper = true } = opts;
   render(
     <locationContext.Provider value={{ appConfig: { multiTenantEnabled } } as never}>
-      <userContext.Provider value={{ user: { role: "admin", is_global_super: true } } as never}>
+      <userContext.Provider value={{ user: { role: "admin", is_global_super: isGlobalSuper } } as never}>
         <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
           <MemoryRouter>
             <Departments />
-            <LocationProbe />
           </MemoryRouter>
         </QueryClientProvider>
       </userContext.Provider>
     </locationContext.Provider>,
   );
-  fireEvent.click(await screen.findByRole("button", { name: "select 95" }, { timeout: 8000 }));
-  await waitFor(() => expect(screen.getByTestId("members")).toHaveTextContent("BS@95"), { timeout: 8000 });
-  fireEvent.click(screen.getByRole("button", { name: "bs:department.settings" }));
+  await screen.findByRole("button", { name: "select tenant" }, { timeout: 20000 });
+  // The tree auto-selects the first root once its first layer arrives; wait for that before picking a node.
+  await waitFor(() => expect(screen.getByTestId("members")).toHaveTextContent("BS@1"), { timeout: 20000 });
+}
+async function select(key: keyof typeof NODES) {
+  fireEvent.click(screen.getByRole("button", { name: `select ${key}` }));
+  await waitFor(() => expect(screen.getByTestId("members")).toHaveTextContent(`BS@${NODES[key].id}`), { timeout: 20000 });
 }
 
-describe("System organization chart: link to the sub-tenant", () => {
+describe("System organization chart: a department upgraded to a sub-tenant", () => {
+  // The first render pulls in the whole department stack; allow for a cold, loaded machine.
+  vi.setConfig({ testTimeout: 30000 });
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(getDepartmentChildrenApi).mockImplementation(async (parentId) =>
-      parentId == null ? [department(1, null)] : parentId === 1 ? [department(95, 1)] : [],
+      parentId == null ? [department(1, null)] : parentId === 1 ? [NODES.tenant, NODES.plain] : [],
     );
+    vi.mocked(getTenantsApi).mockResolvedValue({ data: [{ id: 7, status: "disabled" }], total: 1 } as never);
   });
 
-  it("opens the sub-tenant's detail in the tenant domain", async () => {
-    await openSettings();
-    fireEvent.click(await screen.findByRole("button", { name: "view tenant" }, { timeout: 8000 }));
-    expect(screen.getByTestId("location")).toHaveTextContent("/sys?tab=tenant&section=tenantList&tenant=7");
+  it("adds a members / tenant tab pair to the upgraded node and shows the tenant tab content on demand", async () => {
+    await renderOrg();
+    await select("tenant");
+    expect(await screen.findByRole("tab", { name: "bs:tenant.tab.members" }, { timeout: 20000 })).toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "bs:tenant.tab.tenant" }), { button: 0, ctrlKey: false });
+    expect(await screen.findByTestId("tenant-panel", {}, { timeout: 20000 })).toHaveTextContent("tenant 7");
+    // an upgraded node is not offered the upgrade again
+    expect(screen.queryByRole("button", { name: "bs:tenant.upgrade" })).toBeNull();
   });
 
-  it("offers no tenant entry on a single-tenant deployment", async () => {
-    await openSettings(false);
-    expect(await screen.findByText("no tenant entry", {}, { timeout: 8000 })).toBeInTheDocument();
+  it("offers the upgrade on an ordinary department and opens it with that department fixed", async () => {
+    await renderOrg();
+    await select("plain");
+    expect(screen.queryByRole("tab", { name: "bs:tenant.tab.tenant" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "bs:tenant.upgrade" }));
+    expect(await screen.findByTestId("upgrade-dialog", {}, { timeout: 20000 })).toHaveTextContent("upgrade Department 96");
+  });
+
+  it("greys the upgrade out below a sub-tenant: only two levels exist", async () => {
+    await renderOrg();
+    await select("nested");
+    expect(screen.getByRole("button", { name: "bs:tenant.upgrade" })).toBeDisabled();
+  });
+
+  it("shows neither the tab nor the upgrade on a single-tenant deployment", async () => {
+    await renderOrg({ multiTenantEnabled: false });
+    await select("tenant");
+    expect(screen.queryByRole("tab", { name: "bs:tenant.tab.tenant" })).toBeNull();
+    await select("plain");
+    expect(screen.queryByRole("button", { name: "bs:tenant.upgrade" })).toBeNull();
+    expect(getTenantsApi).not.toHaveBeenCalled();
+  });
+
+  it("shows neither the tab nor the upgrade to someone who is not a global super admin", async () => {
+    await renderOrg({ isGlobalSuper: false });
+    await select("tenant");
+    expect(screen.queryByRole("tab", { name: "bs:tenant.tab.tenant" })).toBeNull();
+    await select("plain");
+    expect(screen.queryByRole("button", { name: "bs:tenant.upgrade" })).toBeNull();
   });
 });

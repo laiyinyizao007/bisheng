@@ -150,7 +150,7 @@ export function FieldControl({ field, highlighted }: Props) {
       setValue(field.path, next)
     }
     return (
-      <div ref={ref as React.RefObject<HTMLDivElement>} data-field={field.path} className={cn("flex items-center justify-between gap-6", hl)}>
+      <div ref={ref as React.RefObject<HTMLDivElement>} data-field={field.path} className={cn("flex items-center justify-between gap-6 py-3", hl)}>
         <div className="min-w-0">
           <label htmlFor={id} className="text-sm">{label}</label>
           {field.stateKeys ? (

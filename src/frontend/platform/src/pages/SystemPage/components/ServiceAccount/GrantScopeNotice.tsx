@@ -25,7 +25,7 @@ export function GrantScopeNotice({ keys }: GrantScopeNoticeProps) {
   }
 
   return (
-    <dl className="grid grid-cols-[auto_1fr] items-start gap-x-4 gap-y-2 rounded-md border bg-muted/30 px-4 py-3 text-sm">
+    <dl className="grid grid-cols-[auto_1fr] items-start gap-x-4 gap-y-2 rounded-lg bg-muted/30 px-4 py-3 text-sm">
       <dt className="leading-6 text-muted-foreground">
         {t("openApiManagement.grants.notice.appliesTo")}
       </dt>

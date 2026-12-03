@@ -4,7 +4,7 @@
  * 域内所有页都不可见时整个域隐藏（域级隐藏，不做项级隐藏）。
  * 一级域的切换器在顶栏（HeaderMenu 的胶囊切换器），二级在页内（Tabs 行）。
  */
-export type SysDomainKey = "org" | "roles" | "security" | "engine" | "brand" | "tenant"
+export type SysDomainKey = "org" | "roles" | "security" | "engine" | "brand"
 
 export interface SysVisibility {
   isSuperAdmin: boolean
@@ -56,6 +56,8 @@ export const SYS_DOMAINS: SysDomainDef[] = [
         labelKey: "sysIa.page.userGroup",
         visible: (v) => v.isSuperAdmin || v.canManageUserGroups || v.isChildAdmin,
       },
+      // Cross-tenant overview: a sub-tenant is a department upgraded in place, so the detail lives on the org page
+      { key: "tenantList", labelKey: "sysIa.page.tenantList", visible: tenantOnly },
       { key: "orgSync", labelKey: "sysIa.page.orgSync", visible: superOnly },
     ],
   },
@@ -100,12 +102,6 @@ export const SYS_DOMAINS: SysDomainDef[] = [
       { key: "adminTheme", labelKey: "sysIa.page.adminTheme", visible: superOnly },
       { key: "copy", labelKey: "sysIa.page.copy", visible: superOnly, config: true },
     ],
-  },
-  {
-    key: "tenant",
-    labelKey: "sysIa.domain.tenant",
-    // One page to start with: the tenant list (a row opens its detail). Later pages such as sharing policy belong here.
-    pages: [{ key: "tenantList", labelKey: "sysIa.page.tenantList", visible: tenantOnly }],
   },
 ]
 

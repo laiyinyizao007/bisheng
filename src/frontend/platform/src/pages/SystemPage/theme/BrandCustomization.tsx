@@ -485,7 +485,7 @@ export default function BrandCustomization() {
             <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_520px]">
                 <div className="min-w-0 space-y-5">
 
-                    <section className="space-y-3 rounded-md border p-4">
+                    <section className="space-y-3 border-t pt-6 first:border-t-0 first:pt-0">
                         <h2 className="flex items-center gap-2 font-semibold">{t("theme.brandTextSection")}{textDirty && unsavedTag}</h2>
                         <div className="space-y-3 lg:grid lg:grid-cols-[180px_minmax(0,1fr)_minmax(0,1fr)_max-content] lg:items-center lg:gap-3 lg:space-y-0">
                             <div className="hidden lg:contents">
@@ -508,7 +508,7 @@ export default function BrandCustomization() {
                         </div>
                     </section>
 
-                    <section className="space-y-3 rounded-md border p-4">
+                    <section className="space-y-3 border-t pt-6 first:border-t-0 first:pt-0">
                         <h2 className="flex items-center gap-2 font-semibold">{t("theme.brandAssetsSection")}{assetsDirty && unsavedTag}</h2>
                         <div className="grid gap-3">
                             {ASSET_ROWS.map(({ key, labelKey, specKey }) => (
@@ -532,7 +532,7 @@ export default function BrandCustomization() {
                         </div>
                     </section>
 
-                    <section className="space-y-3 rounded-md border p-4">
+                    <section className="space-y-3 border-t pt-6 first:border-t-0 first:pt-0">
                         <h2 className="flex items-center gap-2 font-semibold">{t("theme.brandLoadingSection")}{loadingDirty && unsavedTag}</h2>
                         <BrandAssetUpload
                             label={t("theme.brandLoadingIcon")}

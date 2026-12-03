@@ -118,7 +118,7 @@ const privateRouter = [
       { path: "label/:id", element: <TaskApps />, permission: 'mark_task' },
       { path: "label/chat/:id/:fid/:cid/:type", element: <TaskAppChats />, permission: 'mark_task' },
       { path: "dashboard", element: <Dashboard />, permission: 'board' },
-      { path: "tenant", element: <Navigate to="/sys?tab=tenant&section=tenantList" replace />, permission: 'sys' },
+      { path: "tenant", element: <Navigate to="/sys?tab=org&section=tenantList" replace />, permission: 'sys' },
       { path: "department", element: <Navigate to="/sys" replace /> },
       { path: "menu-pending", element: <MenuPermissionPlaceholder /> },
     ],
