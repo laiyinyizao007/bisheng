@@ -44,7 +44,6 @@ vi.mock("@/controllers/API/department", () => ({
   deleteDepartmentApi: vi.fn(),
   purgeDepartmentApi: vi.fn(),
   restoreDepartmentApi: vi.fn(),
-  unmountTenantApi: vi.fn(),
 }));
 vi.mock("@/controllers/API/pro", () => ({
   getDepartmentLimitDetailApi: vi.fn(async () => ({ dept_limit: 0 })),
@@ -212,4 +211,38 @@ it("opens the traffic tab and blocks saving when a limit draft is invalid", asyn
   expect(callbacks.onClose).not.toHaveBeenCalled();
   expect(screen.getByRole("tab", { name: "bs:department.trafficControl" })).toHaveAttribute("aria-selected", "true");
   await waitFor(() => expect(input).toHaveFocus());
+});
+
+it("links a sub-tenant mount point to its tenant instead of mounting or releasing it here", async () => {
+  const onViewTenant = vi.fn();
+  const onClose = vi.fn();
+  render(
+    <DepartmentSettingsDialog
+      dept={{ ...department, is_tenant_root: true, mounted_tenant_id: 7 }}
+      showTrafficControl={false}
+      onChanged={vi.fn()}
+      onClose={onClose}
+      onViewTenant={onViewTenant}
+    />
+  );
+  const view = await screen.findByRole("button", { name: "bs:tenant.goTenant" });
+  expect(screen.queryByRole("button", { name: "bs:tenant.markAsTenant" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "bs:tenant.unmount" })).toBeNull();
+  fireEvent.click(view);
+  await waitFor(() => expect(onViewTenant).toHaveBeenCalledWith(7));
+  expect(onClose).toHaveBeenCalled();
+});
+
+it("shows no tenant entry for a department that is not a mount point", async () => {
+  render(
+    <DepartmentSettingsDialog
+      dept={department}
+      showTrafficControl={false}
+      onChanged={vi.fn()}
+      onClose={vi.fn()}
+      onViewTenant={vi.fn()}
+    />
+  );
+  await screen.findByRole("button", { name: "save" });
+  expect(screen.queryByRole("button", { name: "bs:tenant.goTenant" })).toBeNull();
 });

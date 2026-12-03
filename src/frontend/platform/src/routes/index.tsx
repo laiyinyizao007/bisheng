@@ -49,7 +49,6 @@ const SystemPage = lazy(() => import("@/pages/SystemPage"));
 const ApprovalPage = lazy(() => import("@/pages/ApprovalPage"));
 const ResoucePage = lazy(() => import("@/pages/resoucePage"));
 const Dashboard = lazy(() => import("@/pages/Dashboard"));
-const TenantPage = lazy(() => import("@/pages/TenantPage"));
 const TenantSelect = lazy(() => import("@/pages/LoginPage/TenantSelect"));
 const DshPage = lazy(() => import("@/pages/DshPage"));
 
@@ -119,7 +118,7 @@ const privateRouter = [
       { path: "label/:id", element: <TaskApps />, permission: 'mark_task' },
       { path: "label/chat/:id/:fid/:cid/:type", element: <TaskAppChats />, permission: 'mark_task' },
       { path: "dashboard", element: <Dashboard />, permission: 'board' },
-      { path: "tenant", element: <TenantPage />, permission: 'sys' },
+      { path: "tenant", element: <Navigate to="/sys?tab=tenant&section=tenantList" replace />, permission: 'sys' },
       { path: "department", element: <Navigate to="/sys" replace /> },
       { path: "menu-pending", element: <MenuPermissionPlaceholder /> },
     ],

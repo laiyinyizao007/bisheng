@@ -1,5 +1,6 @@
 import { diagramAssetTargets } from '../config/diagramAssets';
 import { sysIaMockPlugin } from './src/dev/sysMock';
+import { sysTenantMockPlugin } from './src/dev/sysTenantMock';
 import { createFrontendProxy, frontendEnvDefinitions, loadFrontendEnv, resolveApiTarget } from '../config/vite';
 import react from "@vitejs/plugin-react";
 import fs from "fs";
@@ -345,6 +346,8 @@ export default defineConfig(({ command, mode }) => {
       objectBucketGate(target),
       // 原型专用的开发态假数据，默认启用；SYS_IA_MOCK=0 可关掉，见 src/dev/sysMock.ts
       sysIaMockPlugin(process.env.SYS_IA_MOCK !== '0'),
+      // The local instance is single-tenant; SYS_IA_MOCK_TENANT=1 serves in-memory tenant data, see src/dev/sysTenantMock.ts
+      sysTenantMockPlugin(process.env.SYS_IA_MOCK_TENANT === '1'),
       dshContentSafetyStyles(),
       react(),
       svgr(),

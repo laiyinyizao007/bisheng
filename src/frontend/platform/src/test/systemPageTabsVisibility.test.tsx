@@ -41,6 +41,9 @@ vi.mock("@/pages/SystemPage/components/PersonalToken", () => ({
 vi.mock("@/pages/SystemPage/components/ResourceTierTab", () => ({
   ResourceTierTab: () => <div data-testid="resource-tiers" />,
 }));
+vi.mock("@/pages/SystemPage/tenant/TenantManagement", () => ({
+  TenantManagement: () => <div data-testid="tenant-management" />,
+}));
 vi.mock("@/pages/SystemPage/components/InviteCodeTab", () => ({
   InviteCodeTab: () => <div data-testid="invite-code" />,
 }));
@@ -67,6 +70,7 @@ const renderWithUser = (
   openApiManagementEnabled = true,
   appRuntimeEnabled = true,
   search = "",
+  multiTenantEnabled = false,
 ) => {
   const value = {
     user,
@@ -75,7 +79,7 @@ const renderWithUser = (
     setContextOpen: () => {},
   } as unknown as React.ContextType<typeof userContext>;
   const location = {
-    appConfig: { openApiManagementEnabled, appRuntimeEnabled },
+    appConfig: { openApiManagementEnabled, appRuntimeEnabled, multiTenantEnabled },
   } as unknown as React.ContextType<typeof locationContext>;
   // test-utils already wraps in a BrowserRouter; drive it through window.location.
   window.history.pushState({}, "", `/sys${search}`);
@@ -94,6 +98,7 @@ const renderHeader = (
   openApiManagementEnabled = true,
   appRuntimeEnabled = true,
   search = "",
+  multiTenantEnabled = false,
 ) => {
   const value = {
     user,
@@ -102,7 +107,7 @@ const renderHeader = (
     setContextOpen: () => {},
   } as unknown as React.ContextType<typeof userContext>;
   const location = {
-    appConfig: { openApiManagementEnabled, appRuntimeEnabled },
+    appConfig: { openApiManagementEnabled, appRuntimeEnabled, multiTenantEnabled },
   } as unknown as React.ContextType<typeof locationContext>;
   window.history.pushState({}, "", `/sys${search}`);
   return render(
@@ -122,6 +127,8 @@ const DOMAIN_ROLES = "sysIa.domain.roles";
 const DOMAIN_SECURITY = "sysIa.domain.security";
 const DOMAIN_ENGINE = "sysIa.domain.engine";
 const DOMAIN_BRAND = "sysIa.domain.brand";
+const DOMAIN_TENANT = "sysIa.domain.tenant";
+const PAGE_TENANT_LIST = "sysIa.page.tenantList";
 const PAGE_ORG = "sysIa.page.organization";
 const PAGE_USER_GROUP = "sysIa.page.userGroup";
 const PAGE_ORG_SYNC = "sysIa.page.orgSync";
@@ -147,7 +154,43 @@ describe("System settings: domain pills in the header and second-level tabs in t
     for (const d of [DOMAIN_ORG, DOMAIN_ROLES, DOMAIN_SECURITY, DOMAIN_ENGINE, DOMAIN_BRAND]) {
       expect(segment(d)).toBeInTheDocument();
     }
+    // a single-tenant deployment has no tenants to manage
+    expect(segment(DOMAIN_TENANT)).toBeNull();
     expect(screen.queryByText(LEGACY)).toBeNull();
+  });
+
+  describe("tenant domain", () => {
+    it("shows up as the 6th domain for a global super admin on a multi-tenant deployment", () => {
+      renderHeader({ role: "admin", user_id: 1 }, true, true, "", true);
+      for (const d of [DOMAIN_ORG, DOMAIN_ROLES, DOMAIN_SECURITY, DOMAIN_ENGINE, DOMAIN_BRAND, DOMAIN_TENANT]) {
+        expect(segment(d)).toBeInTheDocument();
+      }
+    });
+
+    it("opens the tenant list from the deep link and keeps the tab row with its single page", () => {
+      renderWithUser({ role: "admin", user_id: 1 }, true, true, "?tab=tenant&section=tenantList", true);
+      expect(tab(PAGE_TENANT_LIST)).toBeInTheDocument();
+      expect(screen.getByTestId("tenant-management")).toBeInTheDocument();
+    });
+
+    it("is never offered to child admins or department admins, even on a multi-tenant deployment", () => {
+      const child = renderHeader({ role: "user", is_child_admin: true, user_id: 2 }, true, true, "", true);
+      expect(segment(DOMAIN_TENANT)).toBeNull();
+      child.unmount();
+      renderHeader({ role: "user", is_department_admin: true, user_id: 3 }, true, true, "", true);
+      expect(segment(DOMAIN_TENANT)).toBeNull();
+    });
+
+    it("falls back to the first visible page when a child admin deep-links to it", () => {
+      renderWithUser({ role: "user", is_child_admin: true, user_id: 2 }, true, true, "?tab=tenant&section=tenantList", true);
+      expect(screen.queryByTestId("tenant-management")).toBeNull();
+      expect(screen.getByTestId("org")).toBeInTheDocument();
+    });
+
+    it("stays hidden from a super admin when the deployment is single-tenant", () => {
+      renderWithUser({ role: "admin", user_id: 1 }, true, true, "?tab=tenant&section=tenantList", false);
+      expect(screen.queryByTestId("tenant-management")).toBeNull();
+    });
   });
 
   it("lists the second-level pages of the current domain as in-page tabs", () => {

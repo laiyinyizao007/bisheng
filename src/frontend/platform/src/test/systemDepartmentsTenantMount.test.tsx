@@ -1,19 +1,20 @@
-import { useEffect, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { locationContext } from "@/contexts/locationContext";
+import { userContext } from "@/contexts/userContext";
 import Departments from "@/pages/SystemPage/components/Departments";
-import {
-  getDepartmentChildrenApi,
-  getDepartmentPathTreeApi,
-} from "@/controllers/API/department";
-import { showApiError } from "@/controllers/request";
+import { getDepartmentChildrenApi } from "@/controllers/API/department";
 import type { DepartmentTreeNode } from "@/types/api/department";
 import type { LazyDepartmentTree } from "@/components/bs-comp/department/useLazyDepartmentTree";
 
+// Mounting a department as a sub-tenant moved to the tenant domain; the organization chart only
+// links to the tenant, and only for a global super admin on a multi-tenant deployment.
 vi.mock("@/contexts/locationContext", async () => {
   const { createContext } = await import("react");
-  return { locationContext: createContext({ appConfig: { multiTenantEnabled: true } }) };
+  return { locationContext: createContext({ appConfig: {} }) };
 });
 vi.mock("@/contexts/userContext", async () => {
   const { createContext } = await import("react");
@@ -31,9 +32,11 @@ vi.mock("@/pages/DepartmentPage/components/CreateDepartmentDialog", () => ({
 vi.mock("@/pages/DepartmentPage/components/OrganizationSearchPanel", () => ({
   OrganizationSearchPanel: ({ children }: { children: ReactNode }) => children,
 }));
-
-// Keep the real lazy-tree controller so cached and expanded branches participate
-// in the success callback. Only replace its visual presentation.
+vi.mock("@/pages/DepartmentPage/components/MemberTable", () => ({
+  MemberTable: ({ deptId, toolbarActions }: { deptId: string; toolbarActions: ReactNode }) => (
+    <div data-testid="members">{deptId}{toolbarActions}</div>
+  ),
+}));
 vi.mock("@/components/bs-comp/department", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/components/bs-comp/department")>();
   return {
@@ -41,144 +44,65 @@ vi.mock("@/components/bs-comp/department", async (importOriginal) => {
     LazyDepartmentTree: ({ controller, onSelect }: {
       controller: LazyDepartmentTree;
       onSelect: (node: DepartmentTreeNode) => void;
-    }) => (
-      <div>
-        {[1, 95, 96].map((id) => {
-          const node = controller.getNode(id);
-          return node && (
-            <div key={id}>
-              <button onClick={() => onSelect(node)}>select {id}</button>
-              <button onClick={() => controller.toggle(node)}>expand {id}</button>
-            </div>
-          );
-        })}
-      </div>
-    ),
+    }) => {
+      const node = controller.getNode(95);
+      return node ? <button onClick={() => onSelect(node)}>select 95</button> : null;
+    },
   };
 });
-
-const state = vi.hoisted(() => ({
-  mounted: false,
-  rootUnavailable: false,
-  empty: false,
-  memberReads: vi.fn(),
-}));
-vi.mock("@/pages/DepartmentPage/components/MemberTable", () => ({
-  MemberTable: ({ deptId, membersRefreshSignal, toolbarActions }: {
-    deptId: string;
-    membersRefreshSignal: number;
-    toolbarActions: ReactNode;
-  }) => {
-    useEffect(() => {
-      state.memberReads(deptId, state.mounted);
-    }, [deptId, membersRefreshSignal]);
-    return <div data-testid="members">{deptId}{toolbarActions}</div>;
-  },
-}));
 vi.mock("@/pages/DepartmentPage/components/DepartmentSettingsDialog", () => ({
-  DepartmentSettingsDialog: ({ dept, onMarkAsTenant }: {
-    dept: DepartmentTreeNode;
-    onMarkAsTenant: (id: number, name: string) => void;
-  }) => <button onClick={() => onMarkAsTenant(dept.id, dept.name)}>mark tenant</button>,
-}));
-vi.mock("@/pages/DepartmentPage/components/MountTenantDialog", () => ({
-  MountTenantDialog: ({ onMounted, onClose }: { onMounted: () => void; onClose: () => void }) => (
-    <div>
-      <button onClick={() => { state.mounted = true; onMounted(); }}>mount success</button>
-      <button onClick={onClose}>cancel mount</button>
-    </div>
-  ),
+  DepartmentSettingsDialog: ({ onViewTenant }: { onViewTenant?: (tenantId: number) => void }) =>
+    onViewTenant ? <button onClick={() => onViewTenant(7)}>view tenant</button> : <span>no tenant entry</span>,
 }));
 
-function department(id: number, parentId: number | null, hasChildren: boolean): DepartmentTreeNode {
+function department(id: number, parentId: number | null): DepartmentTreeNode {
   return {
     id, dept_id: `BS@${id}`, name: `Department ${id}`, parent_id: parentId,
-    path: id === 1 ? "/1/" : id === 95 ? "/1/95/" : "/1/95/96/",
-    sort_order: 0, source: "local", status: "active", is_tenant_root: false,
-    mounted_tenant_id: null, has_children: hasChildren, children: [],
+    path: id === 1 ? "/1/" : "/1/95/",
+    sort_order: 0, source: "local", status: "active", is_tenant_root: id === 95,
+    mounted_tenant_id: id === 95 ? 7 : null, has_children: id === 1, children: [],
   };
 }
-const root = department(1, null, true);
-const child = department(95, 1, true);
-const descendant = department(96, 95, true);
 
-async function openMountDialog() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  // A previously opened archived view must not retain the now out-of-scope branch.
-  queryClient.setQueryData(["dept:true", "children", 95], [descendant]);
-  render(<QueryClientProvider client={queryClient}><Departments /></QueryClientProvider>);
-  fireEvent.click(await screen.findByRole("button", { name: "expand 95" }));
-  fireEvent.click(await screen.findByRole("button", { name: "expand 96" }));
-  await waitFor(() => expect(getDepartmentChildrenApi).toHaveBeenCalledWith(96, false));
-  fireEvent.click(screen.getByRole("button", { name: "select 95" }));
-  await waitFor(() => expect(screen.getByTestId("members")).toHaveTextContent("BS@95"));
-  fireEvent.click(screen.getByRole("button", { name: "bs:department.settings" }));
-  fireEvent.click(screen.getByRole("button", { name: "mark tenant" }));
-  return queryClient;
+function LocationProbe() {
+  const location = useLocation();
+  return <div data-testid="location">{location.pathname + location.search}</div>;
 }
 
-describe("System department tenant mount refresh", () => {
+async function openSettings(multiTenantEnabled = true) {
+  render(
+    <locationContext.Provider value={{ appConfig: { multiTenantEnabled } } as never}>
+      <userContext.Provider value={{ user: { role: "admin", is_global_super: true } } as never}>
+        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+          <MemoryRouter>
+            <Departments />
+            <LocationProbe />
+          </MemoryRouter>
+        </QueryClientProvider>
+      </userContext.Provider>
+    </locationContext.Provider>,
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "select 95" }, { timeout: 8000 }));
+  await waitFor(() => expect(screen.getByTestId("members")).toHaveTextContent("BS@95"), { timeout: 8000 });
+  fireEvent.click(screen.getByRole("button", { name: "bs:department.settings" }));
+}
+
+describe("System organization chart: link to the sub-tenant", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    state.mounted = false;
-    state.rootUnavailable = false;
-    state.empty = false;
-    vi.mocked(getDepartmentChildrenApi).mockImplementation(async (parentId) => {
-      if (state.mounted && (parentId === 95 || parentId === 96)) {
-        throw new Error("21009: outside Root directory");
-      }
-      if (state.mounted && state.rootUnavailable) throw new Error("directory unavailable");
-      if (state.mounted && state.empty) return [];
-      if (parentId == null) return [root];
-      if (parentId === 1) return state.mounted ? [] : [child];
-      if (parentId === 95) return [descendant];
-      return [];
-    });
-    vi.mocked(getDepartmentPathTreeApi).mockRejectedValue(new Error("21009: stale selection"));
+    vi.mocked(getDepartmentChildrenApi).mockImplementation(async (parentId) =>
+      parentId == null ? [department(1, null)] : parentId === 1 ? [department(95, 1)] : [],
+    );
   });
 
-  it("reloads the Root view without reading the mounted department or its descendants", async () => {
-    const queryClient = await openMountDialog();
-    vi.mocked(getDepartmentChildrenApi).mockClear();
-    fireEvent.click(screen.getByRole("button", { name: "mount success" }));
-
-    await waitFor(() => expect(screen.getByTestId("members")).toHaveTextContent("BS@1"));
-    await waitFor(() => expect(getDepartmentChildrenApi).toHaveBeenCalledWith(1, false));
-    expect(getDepartmentChildrenApi).toHaveBeenCalledWith(null, false);
-    expect(getDepartmentChildrenApi).not.toHaveBeenCalledWith(95, false);
-    expect(getDepartmentChildrenApi).not.toHaveBeenCalledWith(96, false);
-    expect(getDepartmentPathTreeApi).not.toHaveBeenCalled();
-    expect(state.memberReads).not.toHaveBeenCalledWith("BS@95", true);
-    expect(screen.queryByRole("button", { name: "select 95" })).not.toBeInTheDocument();
-    expect(queryClient.getQueryData(["dept:true", "children", 95])).toBeUndefined();
-    expect(showApiError).not.toHaveBeenCalled();
+  it("opens the sub-tenant's detail in the tenant domain", async () => {
+    await openSettings();
+    fireEvent.click(await screen.findByRole("button", { name: "view tenant" }, { timeout: 8000 }));
+    expect(screen.getByTestId("location")).toHaveTextContent("/sys?tab=tenant&section=tenantList&tenant=7");
   });
 
-  it("keeps the current department when mounting is cancelled", async () => {
-    await openMountDialog();
-    vi.mocked(getDepartmentChildrenApi).mockClear();
-    fireEvent.click(screen.getByRole("button", { name: "cancel mount" }));
-    expect(screen.getByTestId("members")).toHaveTextContent("BS@95");
-    expect(getDepartmentChildrenApi).not.toHaveBeenCalled();
-    expect(showApiError).not.toHaveBeenCalled();
-  });
-
-  it("clears the stale selection when the refreshed directory is empty", async () => {
-    await openMountDialog();
-    state.empty = true;
-    fireEvent.click(screen.getByRole("button", { name: "mount success" }));
-    await screen.findByText("bs:department.selectDept");
-    expect(screen.queryByTestId("members")).not.toBeInTheDocument();
-    expect(getDepartmentPathTreeApi).not.toHaveBeenCalled();
-    expect(showApiError).not.toHaveBeenCalled();
-  });
-
-  it("surfaces a real directory refresh failure without restoring stale department data", async () => {
-    await openMountDialog();
-    state.rootUnavailable = true;
-    fireEvent.click(screen.getByRole("button", { name: "mount success" }));
-    await waitFor(() => expect(showApiError).toHaveBeenCalledWith(new Error("directory unavailable")));
-    expect(screen.queryByTestId("members")).not.toBeInTheDocument();
-    expect(getDepartmentPathTreeApi).not.toHaveBeenCalled();
+  it("offers no tenant entry on a single-tenant deployment", async () => {
+    await openSettings(false);
+    expect(await screen.findByText("no tenant entry", {}, { timeout: 8000 })).toBeInTheDocument();
   });
 });

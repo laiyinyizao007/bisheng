@@ -7,6 +7,7 @@
 import { bsConfirm } from "@/components/bs-ui/alertDialog/useConfirm"
 import { locationContext } from "@/contexts/locationContext"
 import { userContext } from "@/contexts/userContext"
+import { isGlobalSuperUser } from "@/pages/ModelPage/manage/permissions"
 import { Outlined } from "bisheng-icons"
 // TODO(bisheng-icons): Replace these fallbacks when security / appearance icons are available.
 import { Bot, KeyRound, Palette, ShieldCheck } from "lucide-react"
@@ -28,6 +29,7 @@ export const DOMAIN_ICONS: Record<SysDomainKey, ReactNode> = {
   security: <ShieldCheck aria-hidden="true" />,
   engine: <Outlined.Layer aria-hidden="true" />,
   brand: <Palette aria-hidden="true" />,
+  tenant: <Outlined.BlocksAndArrows aria-hidden="true" />,
 }
 
 export const PAGE_ICONS: Record<string, ReactNode> = {
@@ -51,6 +53,7 @@ export const PAGE_ICONS: Record<string, ReactNode> = {
   workbenchTheme: <Palette aria-hidden="true" />,
   adminTheme: <Outlined.Dashboard aria-hidden="true" />,
   copy: <Outlined.Write aria-hidden="true" />,
+  tenantList: <Outlined.ViewGridCard aria-hidden="true" />,
 }
 
 /** 身份 → 可见的职责域 */
@@ -60,6 +63,8 @@ export function useSysDomains() {
 
   const visibility: SysVisibility = {
     isSuperAdmin: user?.role === "admin",
+    isGlobalSuper: isGlobalSuperUser(user),
+    multiTenantEnabled: !!appConfig?.multiTenantEnabled,
     isDeptAdmin: !!user?.is_department_admin,
     isChildAdmin: !!user?.is_child_admin,
     canManageUserGroups: !!user?.can_manage_user_groups,
@@ -73,6 +78,8 @@ export function useSysDomains() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       visibility.isSuperAdmin,
+      visibility.isGlobalSuper,
+      visibility.multiTenantEnabled,
       visibility.isDeptAdmin,
       visibility.isChildAdmin,
       visibility.canManageUserGroups,

@@ -30,9 +30,9 @@ import { useTranslation } from "react-i18next";
 interface DepartmentSettingsProps {
   dept: DepartmentTreeNode;
   onChanged: (removedDeptId?: string) => void;
-  /** Open the "mark as Child Tenant" dialog for this department. When undefined
-   * (multi-tenant disabled or root dept), the action button is hidden. */
-  onMarkAsTenant?: (deptId: number, deptName: string) => void;
+  /** Open the sub-tenant's detail in the tenant domain. Undefined when multi-tenant is off
+   * or the viewer is not a global super admin, which hides the entry. */
+  onViewTenant?: (tenantId: number) => void;
 }
 
 function adminsToOptions(admins: DepartmentAdmin[]): DepartmentUserOption[] {
@@ -55,7 +55,7 @@ const FORM_CONTROL_WIDTH = "w-full max-w-md";
 export function useDepartmentSettingsController({
   dept,
   onChanged,
-  onMarkAsTenant,
+  onViewTenant,
 }: DepartmentSettingsProps) {
   const { t } = useTranslation();
   const [name, setName] = useState(dept.name);
@@ -436,7 +436,7 @@ export function useDepartmentSettingsController({
     handlePurge,
     handleGlobalSave,
     saving,
-    onMarkAsTenant,
+    onViewTenant,
     onChanged,
     handleDelete,
     hasUnsavedSettingsChanges,

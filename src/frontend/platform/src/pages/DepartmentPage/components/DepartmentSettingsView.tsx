@@ -1,5 +1,4 @@
-import { Alert, Button, Input, Select, notification } from "@bisheng/ui";
-import { bsConfirm } from "@/components/bs-ui/alertDialog/useConfirm";
+import { Alert, Button, Input, Select } from "@bisheng/ui";
 
 import { Checkbox, Tooltip as SharedTooltip } from "@bisheng/ui";
 import { Outlined } from "bisheng-icons";
@@ -13,7 +12,6 @@ import DepartmentUsersSelect, {
 import { Label } from "@/components/bs-ui/label";
 import { Separator } from "@/components/bs-ui/separator";
 
-import { unmountTenantApi } from "@/controllers/API/department";
 import { handleUiRequest } from "@/controllers/request";
 import { isGuestDepartmentDeptId } from "@/pages/DepartmentPage/constants/systemDepartments";
 
@@ -52,8 +50,7 @@ export function DepartmentSettingsView({
     handlePurge,
     handleGlobalSave,
     saving,
-    onMarkAsTenant,
-    onChanged,
+    onViewTenant,
     handleDelete,
   } = controller;
   const selectLabels = useSelectLabels();
@@ -236,46 +233,15 @@ export function DepartmentSettingsView({
               )}
             </div>
             <div className="min-w-[1rem] flex-1" />
-            {onMarkAsTenant && !isRootDept && !dept.is_tenant_root && (
+            {onViewTenant && dept.is_tenant_root && dept.mounted_tenant_id != null && (
               <Button
                 variant="outlined"
-                onClick={() => onMarkAsTenant(dept.id, dept.name)}
+                onClick={() => onViewTenant(dept.mounted_tenant_id as number)}
                 className="shrink-0"
                 color="default"
               >
                 <Outlined.City className="mr-1.5 h-4 w-4" />
-                {t("bs:tenant.markAsTenant")}
-              </Button>
-            )}
-            {onMarkAsTenant && !isRootDept && dept.is_tenant_root && (
-              <Button
-                variant="outlined"
-                onClick={() => {
-                  bsConfirm({
-                    variant: "default",
-                    title: t("bs:tenant.unmountTitle"),
-                    desc: t("bs:tenant.unmountConfirm"),
-                    okTxt: t("bs:tenant.unmountOk"),
-                    onOk(next) {
-                      return unmountTenantApi(dept.id).then((res) => {
-                        if (res) {
-                          notification.open({
-                            type: "success",
-                            title: String(t("bs:tenant.unmountSuccess") ?? ""),
-                            description: "",
-                          });
-                          onChanged();
-                        }
-                        next();
-                      });
-                    },
-                  });
-                }}
-                className="shrink-0"
-                color="default"
-              >
-                <Outlined.City className="mr-1.5 h-4 w-4" />
-                {t("bs:tenant.unmount")}
+                {t("bs:tenant.goTenant")}
               </Button>
             )}
             {!isSynced &&

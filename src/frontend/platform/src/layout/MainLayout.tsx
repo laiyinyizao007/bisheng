@@ -348,17 +348,6 @@ export default function MainLayout() {
                                     </NavLink>
                                 </>
                             )}
-                            {isSuperAdmin && appConfig.multiTenantEnabled && (
-                                <>
-                                    <NavLink
-                                        to="/tenant"
-                                        className={SIDEBAR_LINK_CLASS}
-                                    >
-                                        <Outlined.City />
-                                        <span>{t("menu.tenant")}</span>
-                                    </NavLink>
-                                </>
-                            )}
                         </nav>
                         {!appConfig.noFace && (
                             <div className="absolute left-0 bottom-0 w-[180px] p-2">

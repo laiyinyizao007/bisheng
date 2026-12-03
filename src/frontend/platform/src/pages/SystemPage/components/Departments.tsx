@@ -1,9 +1,9 @@
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { Button, Checkbox, Tooltip, toast } from "@bisheng/ui";
 import { SplitPane, SplitPaneCreateAction } from "../shell";
 import { Outlined } from "bisheng-icons";
 import { useTranslation } from "react-i18next";
+import { useNavigate } from "react-router-dom";
 import { departmentDisplayName } from "@/components/bs-comp/department/departmentDisplayName";
 import {
   LazyDepartmentTree,
@@ -24,34 +24,15 @@ import {
   MemberTable,
   type MemberLocationRequest,
 } from "@/pages/DepartmentPage/components/MemberTable";
-import { MountTenantDialog } from "@/pages/DepartmentPage/components/MountTenantDialog";
 import { OrganizationSearchPanel } from "@/pages/DepartmentPage/components/OrganizationSearchPanel";
 import type { DepartmentTreeNode } from "@/types/api/department";
 
 export default function Departments() {
-  const queryClient = useQueryClient();
-  const [directoryRevision, setDirectoryRevision] = useState(0);
-  const handleTenantMounted = () => {
-    // Mounting changes the business boundary. Drop both browse caches and all
-    // local selection/search state before loading the directory in its new scope.
-    queryClient.removeQueries(["dept:false"]);
-    queryClient.removeQueries(["dept:true"]);
-    setDirectoryRevision((revision) => revision + 1);
-  };
-
-  return (
-    <DepartmentDirectory
-      key={directoryRevision}
-      onTenantMounted={handleTenantMounted}
-    />
-  );
+  return <DepartmentDirectory />;
 }
 
-interface DepartmentDirectoryProps {
-  onTenantMounted: () => void;
-}
-
-function DepartmentDirectory({ onTenantMounted }: DepartmentDirectoryProps) {
+function DepartmentDirectory() {
+  const navigate = useNavigate();
   const { t } = useTranslation();
   const createDepartmentLabel = t("bs:department.create");
   const createChildDepartmentLabel = t("bs:organization.createChildDepartment");
@@ -76,10 +57,6 @@ function DepartmentDirectory({ onTenantMounted }: DepartmentDirectoryProps) {
   const createTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [settingsTarget, setSettingsTarget] =
     useState<DepartmentTreeNode | null>(null);
-  const [mountTarget, setMountTarget] = useState<{
-    id: number;
-    name: string;
-  } | null>(null);
   const [membersRefreshSignal, setMembersRefreshSignal] = useState(0);
   const [memberFilter, setMemberFilter] = useState("all");
   const [directOnly, setDirectOnly] = useState(false);
@@ -327,19 +304,12 @@ function DepartmentDirectory({ onTenantMounted }: DepartmentDirectoryProps) {
             setSettingsTarget(null);
             void handleTreeChange(removed).catch(showApiError);
           }}
-          onMarkAsTenant={
+          onViewTenant={
             appConfig.multiTenantEnabled && user?.is_global_super
-              ? (id, name) => setMountTarget({ id, name })
+              ? (tenantId) =>
+                  navigate(`/sys?tab=tenant&section=tenantList&tenant=${tenantId}`)
               : undefined
           }
-        />
-      )}
-      {mountTarget && (
-        <MountTenantDialog
-          deptId={mountTarget.id}
-          deptName={mountTarget.name}
-          onClose={() => setMountTarget(null)}
-          onMounted={onTenantMounted}
         />
       )}
     </>

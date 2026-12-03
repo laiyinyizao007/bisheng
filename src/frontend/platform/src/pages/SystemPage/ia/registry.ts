@@ -1,13 +1,17 @@
 /**
- * 系统设置的信息架构：5 个职责域（一级），域内分页（二级）。
+ * 系统设置的信息架构：6 个职责域（一级），域内分页（二级）。
  * 页的可见性由身份布尔量决定（与改造前 11 个 Tab 的判定一一对应），
  * 域内所有页都不可见时整个域隐藏（域级隐藏，不做项级隐藏）。
  * 一级域的切换器在顶栏（HeaderMenu 的胶囊切换器），二级在页内（Tabs 行）。
  */
-export type SysDomainKey = "org" | "roles" | "security" | "engine" | "brand"
+export type SysDomainKey = "org" | "roles" | "security" | "engine" | "brand" | "tenant"
 
 export interface SysVisibility {
   isSuperAdmin: boolean
+  /** Global (root-tenant) super admin; tenant management is theirs alone, child admins never see it. */
+  isGlobalSuper: boolean
+  /** Whether the deployment runs multi-tenant; a single-tenant install has no tenants to manage. */
+  multiTenantEnabled: boolean
   isDeptAdmin: boolean
   isChildAdmin: boolean
   canManageUserGroups: boolean
@@ -35,6 +39,8 @@ export interface SysDomainDef {
 
 const superOnly = (v: SysVisibility) => v.isSuperAdmin
 const anyAdmin = (v: SysVisibility) => v.isSuperAdmin || v.isDeptAdmin || v.isChildAdmin
+/** Tenant management: global super admin only, and only when multi-tenant is on. */
+const tenantOnly = (v: SysVisibility) => v.isGlobalSuper && v.multiTenantEnabled
 const openApi = (v: SysVisibility) =>
   (v.isSuperAdmin || v.isChildAdmin) && v.openApiManagementEnabled
 
@@ -94,6 +100,12 @@ export const SYS_DOMAINS: SysDomainDef[] = [
       { key: "adminTheme", labelKey: "sysIa.page.adminTheme", visible: superOnly },
       { key: "copy", labelKey: "sysIa.page.copy", visible: superOnly, config: true },
     ],
+  },
+  {
+    key: "tenant",
+    labelKey: "sysIa.domain.tenant",
+    // One page to start with: the tenant list (a row opens its detail). Later pages such as sharing policy belong here.
+    pages: [{ key: "tenantList", labelKey: "sysIa.page.tenantList", visible: tenantOnly }],
   },
 ]
 

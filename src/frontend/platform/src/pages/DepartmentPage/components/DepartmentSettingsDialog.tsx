@@ -10,7 +10,6 @@ import {
 } from "@/components/bs-ui/dialog";
 import { bsConfirm } from "@/components/bs-ui/alertDialog/useConfirm";
 import { showApiError } from "@/controllers/request";
-import { unmountTenantApi } from "@/controllers/API/department";
 import { isGuestDepartmentDeptId } from "@/pages/DepartmentPage/constants/systemDepartments";
 import type { DepartmentTreeNode } from "@/types/api/department";
 import { useDepartmentSettingsController } from "./DepartmentSettings";
@@ -25,7 +24,7 @@ interface DepartmentSettingsDialogProps {
   showTrafficControl: boolean;
   onChanged: (removedDeptId?: string) => void;
   onClose: () => void;
-  onMarkAsTenant?: (deptId: number, deptName: string) => void;
+  onViewTenant?: (tenantId: number) => void;
 }
 
 export function DepartmentSettingsDialog({
@@ -33,12 +32,12 @@ export function DepartmentSettingsDialog({
   showTrafficControl,
   onChanged,
   onClose,
-  onMarkAsTenant,
+  onViewTenant,
 }: DepartmentSettingsDialogProps) {
   const settings = useDepartmentSettingsController({
     dept,
     onChanged,
-    onMarkAsTenant,
+    onViewTenant,
   });
   const traffic = useDepartmentTrafficController(
     dept,
@@ -126,7 +125,8 @@ export function DepartmentSettingsDialog({
     !settings.isSynced &&
     dept.parent_id !== null &&
     !isGuestDepartmentDeptId(dept.dept_id);
-  const canMount = onMarkAsTenant && dept.parent_id !== null;
+  const canViewTenant =
+    !!onViewTenant && dept.is_tenant_root && dept.mounted_tenant_id != null;
   return (
     <Dialog
       open
@@ -218,38 +218,19 @@ export function DepartmentSettingsDialog({
               </>
             ) : (
               <>
-                {canMount && (
+                {canViewTenant && (
                   <Button
                     variant="outlined"
                     color="default"
                     disabled={saving}
                     onClick={() =>
                       handleLeave(() => {
-                        if (dept.is_tenant_root) {
-                          bsConfirm({
-                            variant: "default",
-                            title: t("bs:tenant.unmountTitle"),
-                            desc: t("bs:tenant.unmountConfirm"),
-                            okTxt: t("bs:tenant.unmountOk"),
-                            onOk: async (next) => {
-                              await unmountTenantApi(dept.id);
-                              onChanged();
-                              onClose();
-                              next();
-                            },
-                          });
-                        } else {
-                          onClose();
-                          onMarkAsTenant?.(dept.id, dept.name);
-                        }
+                        onClose();
+                        onViewTenant?.(dept.mounted_tenant_id as number);
                       })
                     }
                   >
-                    {t(
-                      dept.is_tenant_root
-                        ? "bs:tenant.unmount"
-                        : "bs:tenant.markAsTenant"
-                    )}
+                    {t("bs:tenant.goTenant")}
                   </Button>
                 )}
               </>

@@ -19,6 +19,7 @@ import { ConfigSearch } from "./config/ConfigSearch"
 import { useSysConfigStore } from "./config/sysConfigStore"
 import { YamlEscapeHatch } from "./config/YamlEscapeHatch"
 import { PAGE_ICONS, useSysNav } from "./ia/sysNav"
+import { TenantManagement } from "./tenant/TenantManagement"
 import { AdminThemePage, BrandCustomPage, WorkbenchThemePage } from "./theme"
 
 /**
@@ -93,6 +94,8 @@ export default function SystemPage() {
         return <ExecutionSafetyPage pageKey="execution" highlightField={highlightField} />
       case "parser":
         return <ParserEnginePage pageKey="parser" highlightField={highlightField} />
+      case "tenantList":
+        return <TenantManagement />
       default:
         return <GenericConfigPage pageKey={target.page.key} highlightField={highlightField} />
     }
