@@ -109,8 +109,8 @@ export const CONFIG_PAGES: Record<string, ConfigPageDef> = {
     groups: [
       {
         key: "default_operator",
-        titleKey: "sysIa.group.guestIdentity",
-        descKey: "sysIa.group.guestDesc",
+        titleKey: "sysIa.group.guestLink",
+        descKey: "sysIa.group.guestLinkDesc",
         fields: [
           { path: "default_operator.enable_guest_access", labelKey: "sysIa.field.enableGuestAccess", type: "switch", confirmKey: "sysIa.confirm.disableGuest", confirmOn: "off" },
           // default_operator.user 由 GuestIdentityPage 用账号下拉单独渲染
@@ -321,13 +321,20 @@ export const CONFIG_PAGES: Record<string, ConfigPageDef> = {
         titleKey: "sysIa.group.env",
         fields: [
           url("env.office_url", "sysIa.field.officeUrl"),
-          { path: "env.uploaded_files_maximum_size", labelKey: "sysIa.field.uploadMaxMb", type: "int", min: 1, max: 10240 },
           { path: "env.show_github_and_help", labelKey: "sysIa.field.showGithubHelp", type: "switch" },
-          { path: "env.enable_media_upload", labelKey: "sysIa.field.enableMediaUpload", type: "switch" },
-          { path: "env.uploaded_media_maximum_size", labelKey: "sysIa.field.mediaMaxMb", type: "int", min: 1, max: 102400 },
           { path: "office_jwt_secret", labelKey: "sysIa.field.officeJwtSecret", type: "password", secret: true, advanced: true },
           { path: "env.workbench_menu_unavailable_message", labelKey: "sysIa.field.menuUnavailableMsg", type: "textarea", advanced: true },
           { path: "dept_id_prefix", labelKey: "sysIa.field.deptIdPrefix", type: "text", advanced: true },
+        ],
+      },
+      {
+        // Upload limits are about what knowledge can take in, so the knowledge page shows this section.
+        key: "upload",
+        titleKey: "sysIa.group.upload",
+        fields: [
+          { path: "env.uploaded_files_maximum_size", labelKey: "sysIa.field.uploadMaxMb", type: "int", min: 1, max: 10240 },
+          { path: "env.enable_media_upload", labelKey: "sysIa.field.enableMediaUpload", type: "switch" },
+          { path: "env.uploaded_media_maximum_size", labelKey: "sysIa.field.mediaMaxMb", type: "int", min: 1, max: 102400 },
         ],
       },
     ],
@@ -369,49 +376,4 @@ export const CONFIG_PAGES: Record<string, ConfigPageDef> = {
       },
     ],
   },
-}
-
-/** Flat index used by the global search box. */
-export interface SearchableField {
-  domain: string
-  page: string
-  group: GroupDef
-  field: FieldDef
-}
-
-const PAGE_DOMAIN: Record<string, string> = {
-  password: "security",
-  guest: "security",
-  execution: "security",
-  parser: "engine",
-  workflow: "engine",
-  assistant: "engine",
-  env: "engine",
-  external: "engine",
-  copy: "brand",
-}
-
-export function allSearchableFields(): SearchableField[] {
-  const out: SearchableField[] = []
-  for (const page of Object.values(CONFIG_PAGES)) {
-    for (const group of page.groups) {
-      for (const field of group.fields) {
-        out.push({ domain: PAGE_DOMAIN[page.key], page: page.key, group, field })
-      }
-    }
-  }
-  // 由专用页面渲染的两个字段也要能搜到
-  out.push({
-    domain: "security",
-    page: "guest",
-    group: CONFIG_PAGES.guest.groups[0],
-    field: { path: "default_operator.user", labelKey: "sysIa.field.guestOperator", type: "select" },
-  })
-  out.push({
-    domain: "engine",
-    page: "parser",
-    group: CONFIG_PAGES.parser.groups[0],
-    field: { path: "knowledges.loader_provider", labelKey: "sysIa.field.loaderProvider", type: "select" },
-  })
-  return out
 }

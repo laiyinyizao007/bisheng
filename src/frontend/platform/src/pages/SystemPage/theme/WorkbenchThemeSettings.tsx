@@ -14,7 +14,7 @@ saveBrandConfigApi,
 import { showApiError } from "@/controllers/request";
 import { useCallback,useEffect,useState } from "react";
 import { useTranslation } from "react-i18next";
-import { SaveBar } from "../shell";
+import { PageSaveBar, SettingsSection } from "../shell";
 
 // Preset accent colors must mirror `.theme-green` / default `--primary` in the
 // client app's style.css, so the preview here matches what the workbench renders.
@@ -103,15 +103,13 @@ export default function WorkbenchThemeSettings() {
     }
 
     return (
-        <section className="border-t pt-6 first:border-t-0 first:pt-0">
-            <div className="mb-4">
-                <div className="flex items-center gap-2">
-                    <h2 className="font-semibold">{t("theme.workbenchThemeSection")}</h2>
-                    {dirty && <Tag size="small" dot color="warning">{t("sysIa.card.unsaved")}</Tag>}
-                </div>
-                <p className="mt-1 text-sm text-muted-foreground">{t("theme.workbenchThemeDesc")}</p>
-            </div>
-
+        <>
+        <SettingsSection
+            headingId="grp-workbench-theme"
+            title={t("theme.workbenchThemeSection")}
+            description={t("theme.workbenchThemeDesc")}
+            badge={dirty && <Tag size="small" dot color="warning">{t("sysIa.card.unsaved")}</Tag>}
+        >
             <div className="flex flex-wrap gap-4">
                 {PRESETS.map((preset) => {
                     const active = selected === preset.value;
@@ -146,7 +144,8 @@ export default function WorkbenchThemeSettings() {
                 })}
             </div>
 
-            <SaveBar dirty={dirty} saving={saving} onSave={() => void handleSave()} onCancel={() => setSelected(savedTheme)} />
-        </section>
+        </SettingsSection>
+        <PageSaveBar dirty={dirty} saving={saving} onSave={() => void handleSave()} onCancel={() => setSelected(savedTheme)} />
+        </>
     );
 }

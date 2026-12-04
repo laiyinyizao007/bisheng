@@ -1,6 +1,6 @@
 import { Button, Input, Pagination, SearchInput, Tag, toast } from "@bisheng/ui"
 import { Outlined } from "bisheng-icons"
-import { useCallback, useEffect, useState } from "react"
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { SubjectSearchStatus } from "@/components/bs-comp/selectComponent/SubjectSearchStatus"
 import { useSubjectTable } from "@/components/bs-comp/selectComponent/useSubjectTable"
@@ -247,7 +247,23 @@ export function AdminsTab({
 }
 
 /** Quota: one dimension today, knowledge-base storage in GB; empty means unlimited. */
-export function QuotaTab({ tenantId, onChanged }: { tenantId: number; onChanged: () => void }) {
+/** What the host dialog needs from the quota block when it saves everything with one button. */
+export interface QuotaHandle {
+  dirty: boolean
+  /** Resolves true when there was nothing to save or the save went through. */
+  save: () => Promise<boolean>
+}
+
+export const QuotaTab = forwardRef<
+  QuotaHandle,
+  {
+    tenantId: number
+    onChanged: () => void
+    /** Hosted in a dialog with one save button: no save row of its own, dirty state goes up instead. */
+    embedded?: boolean
+    onDirtyChange?: (dirty: boolean) => void
+  }
+>(function QuotaTab({ tenantId, onChanged, embedded = false, onDirtyChange }, ref) {
   const { t } = useTranslation("bs")
   const [quota, setQuota] = useState<TenantQuota | null>(null)
   const [saved, setSaved] = useState("")
@@ -278,8 +294,8 @@ export function QuotaTab({ tenantId, onChanged }: { tenantId: number; onChanged:
   const error = validateGbFloat(value, t)
   const dirty = value !== saved
 
-  const save = async () => {
-    if (error) return
+  const save = async (): Promise<boolean> => {
+    if (error) return false
     setSaving(true)
     try {
       // Round to one decimal so trailing zeros never surface a validation error after reload.
@@ -287,12 +303,19 @@ export function QuotaTab({ tenantId, onChanged }: { tenantId: number; onChanged:
       toast.show({ type: "success", message: String(t("updateSuccess")) })
       await load()
       onChanged()
+      return true
     } catch (err) {
       showApiError(err)
+      return false
     } finally {
       setSaving(false)
     }
   }
+
+  useEffect(() => {
+    onDirtyChange?.(dirty)
+  }, [dirty, onDirtyChange])
+  useImperativeHandle(ref, () => ({ dirty, save: async () => (dirty ? save() : true) }))
 
   if (failed) return <LoadFailedAlert onRetry={() => void load()} />
 
@@ -318,7 +341,7 @@ export function QuotaTab({ tenantId, onChanged }: { tenantId: number; onChanged:
         />
         {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
       </div>
-      <SaveBar dirty={dirty} saving={saving} disabled={!!error || !quota} onSave={save} onCancel={() => setValue(saved)} />
+      {!embedded && <SaveBar dirty={dirty} saving={saving} disabled={!!error || !quota} onSave={save} onCancel={() => setValue(saved)} />}
     </section>
   )
-}
+})

@@ -86,9 +86,8 @@ export const SYS_DOMAINS: SysDomainDef[] = [
     key: "engine",
     labelKey: "sysIa.domain.engine",
     pages: [
-      { key: "parser", labelKey: "sysIa.page.parser", visible: superOnly, config: true },
-      { key: "workflow", labelKey: "sysIa.page.workflow", visible: superOnly, config: true },
-      { key: "assistant", labelKey: "sysIa.page.assistant", visible: superOnly, config: true },
+      { key: "knowledge", labelKey: "sysIa.page.knowledge", visible: superOnly, config: true },
+      { key: "flowAssistant", labelKey: "sysIa.page.flowAssistant", visible: superOnly, config: true },
       { key: "platform", labelKey: "sysIa.page.platform", visible: superOnly, config: true },
       { key: "resourceTier", labelKey: "sysIa.page.resourceTier", visible: (v) => v.isSuperAdmin && v.appRuntimeEnabled },
     ],
@@ -97,10 +96,8 @@ export const SYS_DOMAINS: SysDomainDef[] = [
     key: "brand",
     labelKey: "sysIa.domain.brand",
     pages: [
-      { key: "brandCustom", labelKey: "sysIa.page.brandCustom", visible: superOnly },
-      { key: "workbenchTheme", labelKey: "sysIa.page.workbenchTheme", visible: superOnly },
-      { key: "adminTheme", labelKey: "sysIa.page.adminTheme", visible: superOnly },
-      { key: "copy", labelKey: "sysIa.page.copy", visible: superOnly, config: true },
+      { key: "brandCustom", labelKey: "sysIa.page.brandCustom", visible: superOnly, config: true },
+      { key: "theme", labelKey: "sysIa.page.theme", visible: superOnly },
     ],
   },
 ]
@@ -127,13 +124,20 @@ export function resolveSysTarget(
 ): { domain: VisibleDomain; page: SysPageDef } | null {
   if (!domains.length) return null
   const domain = domains.find((d) => d.key === tab) ?? domains[0]
-  const page = domain.pages.find((p) => p.key === section) ?? domain.pages[0]
+  const wanted = section == null ? null : (LEGACY_PAGE_KEYS[section] ?? section)
+  const page = domain.pages.find((p) => p.key === wanted) ?? domain.pages[0]
   return { domain, page }
 }
 
-/** 搜索索引里的旧页键 → 当前页键（字段清单按配置段命名，页面按 IA 命名）。 */
-export const SEARCH_PAGE_ALIAS: Record<string, string> = {
-  password: "login",
-  env: "platform",
-  external: "platform",
+/**
+ * Page keys that existed before the engine and brand domains were regrouped by product object.
+ * Old bookmarks and deep links (`?section=parser&field=...`) land on the page that holds the field now.
+ */
+export const LEGACY_PAGE_KEYS: Record<string, string> = {
+  parser: "knowledge",
+  workflow: "flowAssistant",
+  assistant: "flowAssistant",
+  workbenchTheme: "theme",
+  adminTheme: "theme",
+  copy: "brandCustom",
 }

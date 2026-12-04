@@ -11,8 +11,9 @@ import { getTenantsApi } from "@/controllers/API/tenant";
 import type { DepartmentTreeNode } from "@/types/api/department";
 import type { LazyDepartmentTree } from "@/components/bs-comp/department/useLazyDepartmentTree";
 
-// A sub-tenant is a department upgraded in place: the org page gets a "tenant" tab on the upgraded
-// node and an "upgrade" button on the others, both for a global super admin on a multi-tenant deployment.
+// A sub-tenant is a department upgraded in place: its "department settings" become "tenant settings"
+// (a superset: tenant info with the department info inside it) and the other nodes get an "upgrade" button,
+// both for a global super admin on a multi-tenant deployment.
 vi.mock("@/contexts/locationContext", async () => {
   const { createContext } = await import("react");
   return { locationContext: createContext({ appConfig: {} }) };
@@ -39,15 +40,22 @@ vi.mock("@/pages/DepartmentPage/components/MemberTable", () => ({
     <div data-testid="members">{deptId}{toolbarActions}</div>
   ),
 }));
-vi.mock("@/pages/SystemPage/tenant/TenantPanel", () => ({
-  TenantPanel: ({ tenantId }: { tenantId: number }) => <div data-testid="tenant-panel">tenant {tenantId}</div>,
-}));
+vi.mock("@/pages/SystemPage/tenant/TenantPanel", async () => {
+  const { forwardRef } = await import("react");
+  return {
+    TenantPanel: forwardRef(({ tenantId, children }: { tenantId: number; children?: ReactNode }) => (
+      <div data-testid="tenant-panel">tenant {tenantId}{children}</div>
+    )),
+  };
+});
 vi.mock("@/pages/SystemPage/tenant/UpgradeToTenantDialog", () => ({
   UpgradeToTenantDialog: ({ open, presetDept }: { open: boolean; presetDept?: { name: string } | null }) =>
     open ? <div data-testid="upgrade-dialog">upgrade {presetDept?.name}</div> : null,
 }));
 vi.mock("@/pages/DepartmentPage/components/DepartmentSettingsDialog", () => ({
-  DepartmentSettingsDialog: () => null,
+  DepartmentSettingsDialog: ({ tenantSettings }: { tenantSettings?: { render: (block: ReactNode, ctx: { onNameChange: (name: string) => void }) => ReactNode } }) => (
+    <div data-testid="settings-dialog">{tenantSettings?.render(<div data-testid="department-block" />, { onNameChange: () => {} })}</div>
+  ),
 }));
 
 function department(id: number, parentId: number | null, tenant = false): DepartmentTreeNode {
@@ -110,12 +118,16 @@ describe("System organization chart: a department upgraded to a sub-tenant", () 
     vi.mocked(getTenantsApi).mockResolvedValue({ data: [{ id: 7, status: "disabled" }], total: 1 } as never);
   });
 
-  it("adds a members / tenant tab pair to the upgraded node and shows the tenant tab content on demand", async () => {
+  it("turns the department settings of an upgraded node into tenant settings that carry the tenant tab", async () => {
     await renderOrg();
     await select("tenant");
-    expect(await screen.findByRole("tab", { name: "bs:tenant.tab.members" }, { timeout: 20000 })).toBeInTheDocument();
-    fireEvent.mouseDown(screen.getByRole("tab", { name: "bs:tenant.tab.tenant" }), { button: 0, ctrlKey: false });
+    // no tab pair on the page: the member table stays the page, the tenant lives in the settings
+    expect(screen.queryByRole("tab", { name: "bs:tenant.tab.tenant" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "bs:department.settings" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "bs:tenant.settings" }));
     expect(await screen.findByTestId("tenant-panel", {}, { timeout: 20000 })).toHaveTextContent("tenant 7");
+    // the department's own settings sit inside the tenant page, not on a second tab
+    expect(screen.getByTestId("department-block")).toBeInTheDocument();
     // an upgraded node is not offered the upgrade again
     expect(screen.queryByRole("button", { name: "bs:tenant.upgrade" })).toBeNull();
   });
@@ -123,7 +135,10 @@ describe("System organization chart: a department upgraded to a sub-tenant", () 
   it("offers the upgrade on an ordinary department and opens it with that department fixed", async () => {
     await renderOrg();
     await select("plain");
-    expect(screen.queryByRole("tab", { name: "bs:tenant.tab.tenant" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "bs:tenant.settings" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "bs:department.settings" }));
+    expect(await screen.findByTestId("settings-dialog", {}, { timeout: 20000 })).toBeInTheDocument();
+    expect(screen.queryByTestId("tenant-panel")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "bs:tenant.upgrade" }));
     expect(await screen.findByTestId("upgrade-dialog", {}, { timeout: 20000 })).toHaveTextContent("upgrade Department 96");
   });
@@ -134,19 +149,19 @@ describe("System organization chart: a department upgraded to a sub-tenant", () 
     expect(screen.getByRole("button", { name: "bs:tenant.upgrade" })).toBeDisabled();
   });
 
-  it("shows neither the tab nor the upgrade on a single-tenant deployment", async () => {
+  it("shows neither the tenant settings nor the upgrade on a single-tenant deployment", async () => {
     await renderOrg({ multiTenantEnabled: false });
     await select("tenant");
-    expect(screen.queryByRole("tab", { name: "bs:tenant.tab.tenant" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "bs:tenant.settings" })).toBeNull();
     await select("plain");
     expect(screen.queryByRole("button", { name: "bs:tenant.upgrade" })).toBeNull();
     expect(getTenantsApi).not.toHaveBeenCalled();
   });
 
-  it("shows neither the tab nor the upgrade to someone who is not a global super admin", async () => {
+  it("shows neither the tenant settings nor the upgrade to someone who is not a global super admin", async () => {
     await renderOrg({ isGlobalSuper: false });
     await select("tenant");
-    expect(screen.queryByRole("tab", { name: "bs:tenant.tab.tenant" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "bs:tenant.settings" })).toBeNull();
     await select("plain");
     expect(screen.queryByRole("button", { name: "bs:tenant.upgrade" })).toBeNull();
   });

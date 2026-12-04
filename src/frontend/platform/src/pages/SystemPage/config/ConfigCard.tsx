@@ -2,7 +2,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Tag, toast } from "@bisheng/ui"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import { SaveBar } from "../shell"
+import { SaveBar, SettingsSection } from "../shell"
 import { FieldControl } from "./FieldControl"
 import type { FieldDef, GroupDef } from "./fields"
 import { useSysConfigStore } from "./sysConfigStore"
@@ -16,6 +16,15 @@ interface Props {
   trailing?: ReactNode
   /** 由专用页面接管的路径，也计入本卡脏状态与保存范围 */
   extraPaths?: string[]
+  /**
+   * Keep a save row under the section. Config pages leave it off: they save through the page-level
+   * bar. Only a section embedded in a page with its own save flow (brand copy) needs it.
+   */
+  inlineSave?: boolean
+  /** One column instead of title-left / controls-right, for a section placed inside a page that is already laid out in columns. */
+  stacked?: boolean
+  /** Extra marker after the title (e.g. which engine is in effect). */
+  badge?: ReactNode
 }
 
 export function groupPaths(group: GroupDef, extra: string[] = []) {
@@ -53,11 +62,10 @@ function FieldRuns({ fields, highlightField }: { fields: FieldDef[]; highlightFi
 }
 
 /**
- * 一段配置 = 一个 section。
- * 容器、标题、说明、保存按钮位置沿用 PersonalToken 设置区；
- * 脏状态门控与「取消」沿用 dsh/CreditSettingsPanel；未保存标记沿用看板编辑器的 Tag。
+ * One block of configuration = one settings section: title and a sentence on the left, controls on the
+ * right. Saving is the page's business (see ConfigPageSaveBar); the section only marks its own edits.
  */
-export function ConfigCard({ group, highlightField, children, trailing, extraPaths = [] }: Props) {
+export function ConfigCard({ group, highlightField, children, trailing, extraPaths = [], inlineSave = false, stacked = false, badge }: Props) {
   const { t, i18n } = useTranslation()
   const paths = groupPaths(group, extraPaths)
   const dirty = useSysConfigStore((s) => s.isDirty(paths))
@@ -77,28 +85,32 @@ export function ConfigCard({ group, highlightField, children, trailing, extraPat
     if (ok) toast.show({ type: "success", message: String(t("sysIa.card.saved") ?? "") })
   }
 
-  return (
-    <section data-group={group.key} aria-labelledby={`grp-${group.key}`}>
-      <div className="mb-4">
-        <div className="flex items-center gap-2">
-          <h2 id={`grp-${group.key}`} className="font-semibold">{t(group.titleKey)}</h2>
-          {dirty && <Tag size="small" dot color="warning">{t("sysIa.card.unsaved")}</Tag>}
-        </div>
-        {group.descKey && typeof i18n.exists === "function" && i18n.exists(group.descKey) && (
-          <p className="mt-1 text-sm text-muted-foreground">{t(group.descKey)}</p>
-        )}
-        {group.noteKey && <p className="mt-1 text-sm text-muted-foreground">{t(group.noteKey)}</p>}
-      </div>
+  const hasDesc = group.descKey && typeof i18n.exists === "function" && i18n.exists(group.descKey)
+  const description = [hasDesc ? t(group.descKey!) : null, group.noteKey ? t(group.noteKey) : null].filter(Boolean)
 
+  return (
+    <SettingsSection
+      groupKey={group.key}
+      className={stacked ? "lg:grid-cols-1" : undefined}
+      headingId={`grp-${group.key}`}
+      title={t(group.titleKey)}
+      description={description}
+      badge={
+        <>
+          {badge}
+          {dirty && <Tag size="small" dot color="warning">{t("sysIa.card.unsaved")}</Tag>}
+        </>
+      }
+    >
       {children}
 
       {main.length > 0 && <FieldRuns fields={main} highlightField={highlightField} />}
 
-      {trailing && <div className={main.length ? "mt-4" : undefined}>{trailing}</div>}
+      {trailing && <div>{trailing}</div>}
 
       {advanced.length > 0 && (
         // 平台 UI 库暂无折叠面板，沿用旧组件库的 Accordion（记入方案附录遗留）
-        <Accordion type="single" collapsible defaultValue={advancedOpen ? "adv" : undefined} className="mt-4">
+        <Accordion type="single" collapsible defaultValue={advancedOpen ? "adv" : undefined}>
           <AccordionItem value="adv" className="border-b-0">
             <AccordionTrigger className="py-2 text-sm">
               <span>{t("sysIa.card.advanced", { count: advanced.length })}</span>
@@ -110,14 +122,17 @@ export function ConfigCard({ group, highlightField, children, trailing, extraPat
         </Accordion>
       )}
 
-      <SaveBar
-        dirty={dirty}
-        saving={savingKey === group.key}
-        disabled={saving}
-        onSave={() => void handleSave()}
-        onCancel={() => { revert(paths); clearStatus(group.key) }}
-        error={status?.kind === "error" ? (status.message || t("sysIa.card.saveFailed")) : undefined}
-      />
-    </section>
+      {inlineSave && (
+        <SaveBar
+          className="mt-0"
+          dirty={dirty}
+          saving={savingKey === group.key}
+          disabled={saving}
+          onSave={() => void handleSave()}
+          onCancel={() => { revert(paths); clearStatus(group.key) }}
+          error={status?.kind === "error" ? (status.message || t("sysIa.card.saveFailed")) : undefined}
+        />
+      )}
+    </SettingsSection>
   )
 }

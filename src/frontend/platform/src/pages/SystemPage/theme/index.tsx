@@ -11,7 +11,7 @@ import HSLitem from "./HSLitem";
 
 import { Label } from "@/components/bs-ui/label";
 import { useTranslation } from "react-i18next";
-import { SaveBar } from "../shell";
+import { PageSaveBar, SettingsSection } from "../shell";
 import BrandCustomization from "./BrandCustomization";
 import WorkbenchThemeSettings from "./WorkbenchThemeSettings";
 
@@ -126,24 +126,29 @@ function ThemeColorSettings() {
   const unsavedTag = <Tag size="small" dot color="warning">{t("sysIa.card.unsaved")}</Tag>;
 
   return (
-    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_520px]">
-      <div className="min-w-0 space-y-5">
-        <section className="border-t pt-6 first:border-t-0 first:pt-0">
-          <div className="mb-4 flex items-center gap-2">
-            <h2 className="font-semibold">{t("theme.colorConfig")}</h2>
-            {colorsDirty && unsavedTag}
+    <>
+      <SettingsSection
+        headingId="grp-admin-theme"
+        title={t("theme.adminThemeSection")}
+        description={t("theme.adminThemeDesc")}
+        badge={dirty && unsavedTag}
+      >
+        <div>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h3 className="font-medium">{t("theme.colorConfig")}</h3>
+            <Button type="button" size="small" variant="text" color="default" disabled={saving} onClick={handleReset}>
+              <Outlined.Refresh className="mr-1 size-4" />
+              {t("theme.restoreDefault")}
+            </Button>
           </div>
-          <div className="grid grid-cols-2 gap-2 gap-x-8 md:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-2 gap-x-8 sm:grid-cols-2">
             {Object.keys(theme).map((key) => (
               <HSLitem key={key} label={t(themeKeys[key])} name={key} value={theme[key]} onChange={handleHSLChange} />
             ))}
           </div>
-        </section>
-        <section className="border-t pt-6 first:border-t-0 first:pt-0">
-          <div className="mb-4 flex items-center gap-2">
-            <h2 className="font-semibold">{t("theme.workflowBackgroundConfig")}</h2>
-            {bgDirty && unsavedTag}
-          </div>
+        </div>
+        <div>
+          <h3 className="mb-3 font-medium">{t("theme.workflowBackgroundConfig")}</h3>
           <RadioGroup value={bg} onValueChange={(val) => setBg(val)} className="flex space-x-2">
             <div>
               <Label className="flex justify-center">
@@ -158,23 +163,36 @@ function ThemeColorSettings() {
               </Label>
             </div>
           </RadioGroup>
-        </section>
-        <SaveBar className="mt-0" dirty={dirty} saving={saving} onSave={() => void handleSave()} onCancel={handleCancel}>
-          <Button type="button" variant="outlined" color="default" disabled={saving} onClick={handleReset}>
-            <Outlined.Refresh className="mr-1 size-4" />
-            {t("theme.restoreDefault")}
-          </Button>
-        </SaveBar>
-      </div>
-      <aside className="min-w-0 rounded-lg border p-4 xl:sticky xl:top-5 xl:self-start">
-        <h2 className="mb-4 font-semibold">{t("theme.componentPreview")}</h2>
-        <Example />
-      </aside>
-    </div>
+        </div>
+      </SettingsSection>
+      <PageSaveBar dirty={dirty} saving={saving} onSave={() => void handleSave()} onCancel={handleCancel} />
+    </>
   );
 }
 
-/** 品牌与外观域的三个二级页：由 SystemPage 的页签行切换，这里不再嵌套 Tabs。 */
+/** The component preview that sits beside the admin theme while it is being edited. */
+function ThemePreview() {
+  const { t } = useTranslation();
+  return (
+    <aside className="min-w-0 rounded-lg border p-4 xl:sticky xl:top-5 xl:self-start">
+      <h2 className="mb-4 font-semibold">{t("theme.componentPreview")}</h2>
+      <Example />
+    </aside>
+  );
+}
+
+/** 品牌与外观域的两个二级页：由 SystemPage 的页签行切换，这里不再嵌套 Tabs。 */
 export const BrandCustomPage = BrandCustomization;
-export const WorkbenchThemePage = WorkbenchThemeSettings;
-export const AdminThemePage = ThemeColorSettings;
+
+/** 主题：工作台主题与后台主题是同一类设置，放在一页的两段里。 */
+export function ThemePage() {
+  return (
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,920px)_minmax(0,1fr)]">
+      <div className="min-w-0 space-y-6 [&>section+section]:border-t [&>section+section]:pt-6">
+        <WorkbenchThemeSettings />
+        <ThemeColorSettings />
+      </div>
+      <ThemePreview />
+    </div>
+  );
+}

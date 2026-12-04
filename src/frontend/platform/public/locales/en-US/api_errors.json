@@ -548,7 +548,7 @@
   "21019": "Person ID already exists",
   "21020": "Person ID already belongs to a deleted account. Please restore the original account.",
   "22000": "Org sync config not found",
-  "22001": "A parent department is already mounted as a sub-tenant. Nested sub-tenants are not supported — please pick a department outside any existing sub-tenant.",
+  "22001": "A parent department is already mounted as a tenant. Nested tenants are not supported — please pick a department outside any existing tenant.",
   "22002": "Target department is already a mount point or lies under one",
   "22003": "Root department cannot be mounted as a child tenant",
   "22004": "Invalid parent tenant: parent does not exist or is not root",

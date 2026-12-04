@@ -26,8 +26,7 @@ vi.mock("@/pages/SystemPage/components/RolesAndPermissions", () => ({
 }));
 vi.mock("@/pages/SystemPage/theme", () => ({
   BrandCustomPage: () => <div data-testid="theme" />,
-  WorkbenchThemePage: () => <div data-testid="workbench-theme" />,
-  AdminThemePage: () => <div data-testid="admin-theme" />,
+  ThemePage: () => <div data-testid="theme-page" />,
 }));
 vi.mock("@/pages/SystemPage/components/UserGroup", () => ({
   default: () => <div data-testid="user-group" />,
@@ -52,7 +51,7 @@ vi.mock("@/pages/SystemPage/config/ConfigPages", () => ({
   LoginPage: () => <div data-testid="login-page" />,
   GuestIdentityPage: () => <div data-testid="guest-page" />,
   ExecutionSafetyPage: () => <div data-testid="execution-page" />,
-  ParserEnginePage: () => <div data-testid="parser-page" />,
+  KnowledgePage: () => <div data-testid="knowledge-page" />,
 }));
 vi.mock("@/controllers/API/user", () => ({
   getSysConfigApi: vi.fn().mockResolvedValue(""),
@@ -138,8 +137,7 @@ const PAGE_MENU_ROLES = "sysIa.page.menuRoles";
 const PAGE_ACTION_LEVELS = "sysIa.page.actionLevels";
 const PAGE_PERMISSION_MODELS = "sysIa.page.permissionModels";
 const PAGE_BRAND_CUSTOM = "sysIa.page.brandCustom";
-const PAGE_WORKBENCH_THEME = "sysIa.page.workbenchTheme";
-const PAGE_ADMIN_THEME = "sysIa.page.adminTheme";
+const PAGE_THEME = "sysIa.page.theme";
 const LEGACY = "system.userManagement";
 
 describe("System settings: domain pills in the header and second-level tabs in the page", () => {
@@ -196,7 +194,7 @@ describe("System settings: domain pills in the header and second-level tabs in t
 
   it("engine domain hides the resource-tier section when the app-factory runtime layer is not deployed", () => {
     renderWithUser({ role: "admin", user_id: 1 }, true, false, "?tab=engine");
-    expect(tab("sysIa.page.parser")).toBeInTheDocument();
+    expect(tab("sysIa.page.knowledge")).toBeInTheDocument();
     expect(tab(PAGE_RESOURCE_TIER)).toBeNull();
   });
 
@@ -246,13 +244,22 @@ describe("System settings: domain pills in the header and second-level tabs in t
     expect(screen.getByTestId("roles")).toBeInTheDocument();
   });
 
-  it("brand domain: the three appearance pages are second-level tabs, no nested tabs", () => {
-    renderWithUser({ role: "admin", user_id: 1 }, true, true, "?tab=brand&section=workbenchTheme");
-    for (const p of [PAGE_BRAND_CUSTOM, PAGE_WORKBENCH_THEME, PAGE_ADMIN_THEME, "sysIa.page.copy"]) {
+  it("brand domain: brand and theme are second-level tabs, no nested tabs; interface copy lives on the brand page", () => {
+    renderWithUser({ role: "admin", user_id: 1 }, true, true, "?tab=brand&section=theme");
+    for (const p of [PAGE_BRAND_CUSTOM, PAGE_THEME]) {
       expect(tab(p)).toBeInTheDocument();
     }
-    expect(screen.getByTestId("workbench-theme")).toBeInTheDocument();
+    expect(tab("sysIa.page.copy")).toBeNull();
+    expect(screen.getByTestId("theme-page")).toBeInTheDocument();
     expect(screen.getAllByRole("tablist")).toHaveLength(1);
+  });
+
+  it("old page keys from before the regrouping still land on the page that holds the setting", () => {
+    const first = renderWithUser({ role: "admin", user_id: 1 }, true, true, "?tab=engine&section=parser");
+    expect(screen.getByTestId("knowledge-page")).toBeInTheDocument();
+    first.unmount();
+    renderWithUser({ role: "admin", user_id: 1 }, true, true, "?tab=brand&section=adminTheme");
+    expect(screen.getByTestId("theme-page")).toBeInTheDocument();
   });
 
   it("deep link ?tab=roles&section=actionLevels opens the action levels page", () => {

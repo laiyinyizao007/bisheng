@@ -2,6 +2,7 @@ import { bsConfirm } from "@/components/bs-ui/alertDialog/useConfirm"
 import { Button, Input, InputNumber, PasswordInput, Select, Switch, Tag, Textarea, cn } from "@bisheng/ui"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
+import { InfoHint } from "../shell"
 import type { FieldDef } from "./fields"
 import { useSysConfigStore, type ConfigValue } from "./sysConfigStore"
 
@@ -150,14 +151,12 @@ export function FieldControl({ field, highlighted }: Props) {
       setValue(field.path, next)
     }
     return (
-      <div ref={ref as React.RefObject<HTMLDivElement>} data-field={field.path} className={cn("flex items-center justify-between gap-6 py-3", hl)}>
+      <div ref={ref as React.RefObject<HTMLDivElement>} data-field={field.path} className={cn("-mx-2 flex items-center justify-between gap-6 rounded-md px-2 py-3 hover:bg-muted/40", hl)}>
         <div className="min-w-0">
-          <label htmlFor={id} className="text-sm">{label}</label>
-          {field.stateKeys ? (
-            <p className="text-xs text-muted-foreground">{t(checked ? field.stateKeys.on : field.stateKeys.off)}</p>
-          ) : (
-            help && <p className="text-xs text-muted-foreground">{help}</p>
-          )}
+          <div className="flex items-center gap-1.5">
+            <label htmlFor={id} className="text-sm">{label}</label>
+            <InfoHint lines={[help, field.stateKeys ? t(checked ? field.stateKeys.on : field.stateKeys.off) : null].filter(Boolean) as string[]} />
+          </div>
           {field.readonlyNoteKey && <p className="text-xs text-muted-foreground">{t(field.readonlyNoteKey)}</p>}
           {confirming !== null && (
             <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
@@ -168,9 +167,9 @@ export function FieldControl({ field, highlighted }: Props) {
           )}
         </div>
         {field.readonlyNoteKey ? (
-          <Switch id={id} checked={checked} disabled />
+          <Switch id={id} className="shrink-0" checked={checked} disabled />
         ) : (
-          <Switch id={id} checked={checked} onCheckedChange={onChange} />
+          <Switch id={id} className="shrink-0" checked={checked} onCheckedChange={onChange} />
         )}
       </div>
     )
@@ -178,14 +177,16 @@ export function FieldControl({ field, highlighted }: Props) {
 
 
   // 排版同 dsh/CreditSettingsPanel：标题、控件、说明各占一行，说明在控件下方。
-  const block = (control: React.ReactNode, width = "w-48") => (
+  const block = (control: React.ReactNode, width = "w-48", hints: ReactNode[] = []) => (
     <div ref={ref as React.RefObject<HTMLDivElement>} data-field={field.path} className={cn("space-y-1 text-sm", width, hl)}>
-      <label htmlFor={id}>
-        {label}
-        {field.required && <span className="ml-0.5 text-destructive">*</span>}
-      </label>
+      <div className="flex items-center gap-1.5">
+        <label htmlFor={id}>
+          {label}
+          {field.required && <span className="ml-0.5 text-destructive">*</span>}
+        </label>
+        <InfoHint lines={help ? [help, ...hints] : hints} />
+      </div>
       {control}
-      {help && <p className="text-xs text-muted-foreground">{help}</p>}
     </div>
   )
 
@@ -194,9 +195,11 @@ export function FieldControl({ field, highlighted }: Props) {
     case "float": {
       const num = value === undefined || value === null ? null : Number(value)
       const zero = field.zeroMeansKey && num === 0
+      const hints: ReactNode[] = []
+      if (zero) hints.push(t(field.zeroMeansKey!))
+      else if (field.min !== undefined && field.max !== undefined) hints.push(`${field.min}–${field.max}`)
       return block(
-        <div className="space-y-1">
-          <InputNumber
+        <InputNumber
             id={id}
             min={field.min}
             max={field.max}
@@ -204,14 +207,9 @@ export function FieldControl({ field, highlighted }: Props) {
             precision={field.type === "float" ? 2 : 0}
             value={num}
             onChange={(v) => setValue(field.path, v)}
-          />
-          {/* 范围 / 零值语义与帮助文案并列，不互相挤掉 */}
-          {(zero || (field.min !== undefined && field.max !== undefined)) && (
-            <p className="text-xs text-muted-foreground">
-              {zero ? t(field.zeroMeansKey!) : `${field.min}–${field.max}`}
-            </p>
-          )}
-        </div>,
+          />,
+        "w-48",
+        hints,
       )
     }
     case "text":
@@ -236,11 +234,9 @@ export function FieldControl({ field, highlighted }: Props) {
     case "password": {
       const hasStored = Boolean(value)
       return block(
-        <div className="space-y-1">
-          <PasswordInput id={id} value={String(value ?? "")} placeholder={hasStored ? t("sysIa.secret.set") : t("sysIa.secret.placeholder")} onChange={(e) => setValue(field.path, e.target.value)} />
-          {!help && <p className="text-xs text-muted-foreground">{t("sysIa.secret.hint")}</p>}
-        </div>,
+        <PasswordInput id={id} value={String(value ?? "")} placeholder={hasStored ? t("sysIa.secret.set") : t("sysIa.secret.placeholder")} onChange={(e) => setValue(field.path, e.target.value)} />,
         "w-72",
+        help ? [] : [t("sysIa.secret.hint")],
       )
     }
     case "select":
@@ -256,9 +252,8 @@ export function FieldControl({ field, highlighted }: Props) {
     case "kv":
       return (
         <div ref={ref as React.RefObject<HTMLDivElement>} data-field={field.path} className={cn("space-y-1 text-sm", hl)}>
-          <span className="block">{label}</span>
+          <div className="flex items-center gap-1.5"><span>{label}</span><InfoHint lines={help ? [help] : []} /></div>
           <KeyValueTable field={field} />
-          {help && <p className="text-xs text-muted-foreground">{help}</p>}
         </div>
       )
     default:
@@ -284,9 +279,11 @@ export function FieldBlock({ path, label, help, highlighted, width = "w-72", chi
   const id = `cfg-${path.replace(/\./g, "-")}`
   return (
     <div ref={ref} data-field={path} className={cn("space-y-1 text-sm", width, highlighted && "rounded-md ring-2 ring-primary/40 ring-offset-2")}>
-      <label htmlFor={id}>{label}</label>
+      <div className="flex items-center gap-1.5">
+        <label htmlFor={id}>{label}</label>
+        <InfoHint lines={help ? [help] : []} />
+      </div>
       <div id={id}>{children}</div>
-      {help && <p className="text-xs text-muted-foreground">{help}</p>}
     </div>
   )
 }

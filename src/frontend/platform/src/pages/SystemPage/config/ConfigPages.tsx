@@ -1,14 +1,16 @@
 import { LoadingState } from "@/components/bs-icons/loading/LoadingState"
 import { getUsersApi } from "@/controllers/API/user"
 import type { User } from "@/types/api/user"
-import { Alert, RadioCard, RadioGroup, Select, Tag } from "@bisheng/ui"
-import { useEffect, useState } from "react"
+import { Alert, RadioCard, RadioGroup, Select, Tag, Tooltip } from "@bisheng/ui"
+import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { InviteCodeTab } from "../components/InviteCodeTab"
+import { toast } from "@bisheng/ui"
+import { PageSaveBar, SettingsSection } from "../shell"
 import { ConfigCard } from "./ConfigCard"
 import { FieldBlock } from "./FieldControl"
 import { CONFIG_PAGES, type GroupDef } from "./fields"
-import { PAGE_GROUPS } from "./pageGroups"
+import { PAGE_EXTRA_PATHS, PAGE_GROUPS } from "./pageGroups"
 import { useSysConfigStore } from "./sysConfigStore"
 
 interface PageProps {
@@ -17,7 +19,7 @@ interface PageProps {
 }
 
 /** 页面骨架：读取态 / 失败态，内容区纵向滚动（同 PersonalToken 页）。 */
-function ConfigPageFrame({ pageKey, children }: { pageKey: string; children: React.ReactNode }) {
+export function ConfigPageFrame({ pageKey, children }: { pageKey: string; children: React.ReactNode }) {
   const { t } = useTranslation()
   const loaded = useSysConfigStore((s) => s.loaded)
   const loading = useSysConfigStore((s) => s.loading)
@@ -45,7 +47,39 @@ function ConfigPageFrame({ pageKey, children }: { pageKey: string; children: Rea
   return (
     <div className="space-y-6 [&>section+section]:border-t [&>section+section]:pt-6" data-config-page={pageKey}>
       {children}
+      <ConfigPageSaveBar pageKey={pageKey} />
     </div>
+  )
+}
+
+/**
+ * The page's only save control. The config document is written as one file, so a save is one request
+ * for everything edited on the page: it either lands whole or fails whole and the bar says why.
+ */
+export function ConfigPageSaveBar({ pageKey }: { pageKey: string }) {
+  const { t } = useTranslation()
+  const paths = useMemo(
+    () => [...(PAGE_GROUPS[pageKey] ?? []).flatMap((g) => g.fields.map((f) => f.path)), ...(PAGE_EXTRA_PATHS[pageKey] ?? [])],
+    [pageKey],
+  )
+  const dirty = useSysConfigStore((s) => s.isDirty(paths))
+  const saving = useSysConfigStore((s) => s.saving)
+  const status = useSysConfigStore((s) => s.status[pageKey])
+  const saveGroups = useSysConfigStore((s) => s.saveGroups)
+  const revert = useSysConfigStore((s) => s.revert)
+  const clearStatus = useSysConfigStore((s) => s.clearStatus)
+  return (
+    <PageSaveBar
+      dirty={dirty}
+      saving={saving}
+      error={status?.kind === "error" ? (status.message || t("sysIa.card.saveFailed")) : undefined}
+      onCancel={() => { revert(paths); clearStatus(pageKey) }}
+      onSave={() =>
+        void saveGroups([{ key: pageKey, paths }]).then((ok) => {
+          if (ok) toast.show({ type: "success", message: String(t("sysIa.card.saved") ?? "") })
+        })
+      }
+    />
   )
 }
 
@@ -69,13 +103,14 @@ export function LoginPage({ highlightField }: PageProps) {
       {PAGE_GROUPS.login.map((g) => (
         <ConfigCard key={g.key} group={g} highlightField={highlightField} />
       ))}
-      <section aria-labelledby="grp-invite">
-        <div className="mb-4">
-          <h2 id="grp-invite" className="font-semibold">{t("system.inviteCode.tab")}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{t("sysIa.group.inviteCodeDesc")}</p>
-        </div>
+      <SettingsSection
+        headingId="grp-invite"
+        title={t("system.inviteCode.tab")}
+        description={t("sysIa.group.inviteCodeDesc")}
+        className="lg:grid-cols-[240px_minmax(0,1fr)]"
+      >
         <InviteCodeTab />
-      </section>
+      </SettingsSection>
     </ConfigPageFrame>
   )
 }
@@ -92,6 +127,7 @@ export function GuestIdentityPage({ highlightField }: PageProps) {
   const PATH = "default_operator.user"
   const value = useSysConfigStore((s) => s.value(PATH))
   const setValue = useSysConfigStore((s) => s.set)
+  const operatorDirty = useSysConfigStore((s) => s.isDirty([PATH]))
   const [users, setUsers] = useState<User[]>([])
   useEffect(() => {
     getUsersApi({ name: "", page: 1, pageSize: 200, simple: true })
@@ -111,31 +147,32 @@ export function GuestIdentityPage({ highlightField }: PageProps) {
 
   return (
     <ConfigPageFrame pageKey="guest">
-      {/* 总开关先于它控制的账号下拉；下拉是专用控件，外壳与通用字段一致 */}
-      <ConfigCard
-        group={group}
-        highlightField={highlightField}
-        extraPaths={[PATH]}
-        trailing={
-          <div className="space-y-2">
-            <FieldBlock path={PATH} label={t("sysIa.field.guestOperator")} highlighted={highlightField === PATH} help={t("sysIa.field.guestOperatorHelp")}>
-              <Select
-                aria-label={t("sysIa.field.guestOperator")}
-                status={currentIsHigh ? "error" : undefined}
-                placeholder={t("sysIa.guest.pickUser")}
-                value={value === undefined || value === null ? null : String(value)}
-                options={options}
-                onChange={(v) => v !== null && setValue(PATH, Number(v))}
-              />
-            </FieldBlock>
-            <p className="text-xs text-muted-foreground">{t("sysIa.guest.filteredHint", { count: users.length - candidates.length })}</p>
-          </div>
-        }
+      {/* 总开关先于它控制的账号：两段各管一件事；下拉是专用控件，外壳与通用字段一致 */}
+      <ConfigCard group={group} highlightField={highlightField} />
+      <SettingsSection
+        groupKey="guest_operator"
+        headingId="grp-guest-operator"
+        title={t("sysIa.group.guestOperator")}
+        description={t("sysIa.group.guestDesc")}
+        badge={operatorDirty && <Tag size="small" dot color="warning">{t("sysIa.card.unsaved")}</Tag>}
       >
         {currentIsHigh && (
-          <Alert type="error" className="mb-4" title={t("sysIa.guest.warnTitle")} description={t("sysIa.guest.warnBody")} />
+          <Alert type="error" title={t("sysIa.guest.warnTitle")} description={t("sysIa.guest.warnBody")} />
         )}
-      </ConfigCard>
+        <div className="space-y-2">
+          <FieldBlock path={PATH} label={t("sysIa.field.guestOperator")} highlighted={highlightField === PATH} help={t("sysIa.field.guestOperatorHelp")}>
+            <Select
+              aria-label={t("sysIa.field.guestOperator")}
+              status={currentIsHigh ? "error" : undefined}
+              placeholder={t("sysIa.guest.pickUser")}
+              value={value === undefined || value === null ? null : String(value)}
+              options={options}
+              onChange={(v) => v !== null && setValue(PATH, Number(v))}
+            />
+          </FieldBlock>
+          <p className="text-xs text-muted-foreground">{t("sysIa.guest.filteredHint", { count: users.length - candidates.length })}</p>
+        </div>
+      </SettingsSection>
     </ConfigPageFrame>
   )
 }
@@ -170,7 +207,8 @@ const PROVIDERS = [
   { value: "minicpm_ocr", group: "knowledges.minicpm_ocr", urlKey: "base_url", labelKey: "sysIa.engine.minicpmOcr", descKey: "sysIa.engine.minicpmOcrDesc" },
 ] as const
 
-export function ParserEnginePage({ highlightField }: PageProps) {
+/** 知识库：解析引擎、文档版本、知识空间、文件上传 */
+export function KnowledgePage({ highlightField }: PageProps) {
   const { t } = useTranslation()
   const def = CONFIG_PAGES.parser
   const PATH = "knowledges.loader_provider"
@@ -194,24 +232,25 @@ export function ParserEnginePage({ highlightField }: PageProps) {
   const allEnginePaths = PROVIDERS.flatMap((p) => def.groups.find((g) => g.key === p.group)!.fields.map((f) => f.path)).filter((p) => !selectedGroup.fields.some((f) => f.path === p))
 
   return (
-    <ConfigPageFrame pageKey="parser">
+    <ConfigPageFrame pageKey="knowledge">
       {/* 引擎选择与选中引擎的参数在同一张卡里：选哪个、就只显示哪个的字段 */}
-      <ConfigCard key={selectedGroup.key} group={{ ...selectedGroup, titleKey: "sysIa.engine.pickTitle", descKey: "sysIa.engine.pickHelp" }} highlightField={highlightField} extraPaths={[PATH, ...allEnginePaths]}>
-        <div className="mb-4 space-y-3">
+      <ConfigCard key={selectedGroup.key} group={{ ...selectedGroup, titleKey: "sysIa.engine.pickTitle", descKey: "sysIa.engine.pickHelp" }} highlightField={highlightField} extraPaths={[PATH, ...allEnginePaths]} badge={<Tag size="small" dot color={url ? "success" : "warning"}>{t("sysIa.engine.effectiveLabel")}：{effective}</Tag>}>
+        <div className="space-y-3">
           <RadioGroup
             aria-label={t("sysIa.field.loaderProvider")}
             value={shown.value}
             onValueChange={(v) => { setViewProvider(null); setValue(PATH, v) }}
-            className="grid grid-cols-2 gap-2 xl:grid-cols-5"
+            className="flex flex-wrap gap-2"
           >
             {PROVIDERS.map((p) => (
-              <RadioCard key={p.value} value={p.value} aria-label={t(p.labelKey)} label={t(p.labelKey)} description={t(p.descKey)} />
+              // What each engine is sits in the bubble, so the cards stay one short line each.
+              <Tooltip key={p.value} side="top" align="center" content={t(p.descKey)}>
+                <div className="min-w-0">
+                  <RadioCard value={p.value} aria-label={t(p.labelKey)} label={t(p.labelKey)} />
+                </div>
+              </Tooltip>
             ))}
           </RadioGroup>
-          <div className="flex items-center gap-2 text-sm">
-            <span className="text-muted-foreground">{t("sysIa.engine.effectiveLabel")}</span>
-            <Tag size="small" dot color={url ? "success" : "warning"}>{effective}</Tag>
-          </div>
           {!url && <Alert type="warning" className="mt-3" description={t("sysIa.engine.urlMissing", { name: t(selected.labelKey) })} />}
           {viewProvider && viewProvider !== provider && (
             <p className="text-xs text-muted-foreground">{t("sysIa.engine.viewingOther", { name: t(shown.labelKey) })}</p>
@@ -219,6 +258,9 @@ export function ParserEnginePage({ highlightField }: PageProps) {
         </div>
       </ConfigCard>
       <ConfigCard group={versionGroup} highlightField={highlightField} />
+      {PAGE_GROUPS.knowledge.slice(-2).map((g) => (
+        <ConfigCard key={g.key} group={g} highlightField={highlightField} />
+      ))}
     </ConfigPageFrame>
   )
 }

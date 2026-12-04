@@ -17,6 +17,9 @@ import { Outlined } from "bisheng-icons";
 import { ChangeEvent,useCallback,useContext,useEffect,useMemo,useRef,useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SaveBar } from "../shell";
+import { ConfigCard } from "../config/ConfigCard";
+import { ConfigPageFrame } from "../config/ConfigPages";
+import { CONFIG_PAGES } from "../config/fields";
 import BrandAssetUpload from "./BrandAssetUpload";
 import BrandPreviewPanel from "./BrandPreviewPanel";
 import { BrandAssetKey,BrandPreviewTarget,BrandTextKey,buildDefaultAssetOptions,cloneBrandConfig,DEFAULT_BRAND_CONFIG } from "./brandTypes";
@@ -186,7 +189,7 @@ function BrandTextField({
     );
 }
 
-export default function BrandCustomization() {
+export default function BrandCustomization({ highlightField }: { highlightField?: string | null } = {}) {
     const { t } = useTranslation();
     const selectLabels = useSelectLabels();
 
@@ -572,6 +575,12 @@ export default function BrandCustomization() {
                             </Button>
                         </div>
                     </section>
+                    {/* Interface copy lives in the YAML config, not the brand object: its own save bar floats up when it is edited. */}
+                    <div className="border-t pt-6">
+                        <ConfigPageFrame pageKey="brandCustom">
+                            <ConfigCard group={CONFIG_PAGES.copy.groups[0]} highlightField={highlightField} stacked />
+                        </ConfigPageFrame>
+                    </div>
                     {/* One save for the three cards (they are one config object); restore-default only edits the form and still needs a save. */}
                     <SaveBar
                         className="mt-0"

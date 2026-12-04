@@ -1,8 +1,7 @@
 import { Select } from "@bisheng/ui"
 import { useEffect, useMemo } from "react"
 import { useTranslation } from "react-i18next"
-import { SEARCH_PAGE_ALIAS } from "../ia/registry"
-import { allSearchableFields } from "./fields"
+import { allSearchableFields } from "./pageGroups"
 import { useSysConfigStore } from "./sysConfigStore"
 
 interface Props {
@@ -27,9 +26,7 @@ export function ConfigSearch({ visiblePages, onPick }: Props) {
 
   const index = useMemo(
     () =>
-      allSearchableFields()
-        .map((f) => ({ ...f, page: SEARCH_PAGE_ALIAS[f.page] ?? f.page }))
-        .filter((f) => visiblePages.has(f.page)),
+      allSearchableFields().filter((f) => visiblePages.has(f.page)),
     [visiblePages],
   )
 

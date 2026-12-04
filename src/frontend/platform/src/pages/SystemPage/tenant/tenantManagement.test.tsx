@@ -178,7 +178,7 @@ describe("tenant tab: overview and danger zone", () => {
     expect(screen.getByRole("textbox", { name: "tenant.code" })).toBeDisabled()
     await userEvent.clear(name)
     await userEvent.type(name, "Engineering Two")
-    await userEvent.click(sectionOf("tenant.tab.overview").getByRole("button", { name: "save" }))
+    await userEvent.click(sectionOf("tenant.info").getByRole("button", { name: "save" }))
     await waitFor(() => expect(api.updateTenantApi).toHaveBeenCalledWith(2, { tenant_name: "Engineering Two" }))
   })
 

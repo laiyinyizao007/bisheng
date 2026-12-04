@@ -43,15 +43,12 @@ export const PAGE_ICONS: Record<string, ReactNode> = {
   serviceAccount: <Outlined.ApiApp aria-hidden="true" />,
   personalToken: <Bot aria-hidden="true" />,
   execution: <ShieldCheck aria-hidden="true" />,
-  parser: <Outlined.FileSearch aria-hidden="true" />,
-  workflow: <Outlined.Book aria-hidden="true" />,
-  assistant: <Outlined.Bulb aria-hidden="true" />,
+  knowledge: <Outlined.FileSearch aria-hidden="true" />,
+  flowAssistant: <Outlined.Bulb aria-hidden="true" />,
   platform: <Outlined.Setting aria-hidden="true" />,
   resourceTier: <Outlined.Layer aria-hidden="true" />,
   brandCustom: <Outlined.FileImage aria-hidden="true" />,
-  workbenchTheme: <Palette aria-hidden="true" />,
-  adminTheme: <Outlined.Dashboard aria-hidden="true" />,
-  copy: <Outlined.Write aria-hidden="true" />,
+  theme: <Palette aria-hidden="true" />,
   tenantList: <Outlined.ViewGridCard aria-hidden="true" />,
 }
 

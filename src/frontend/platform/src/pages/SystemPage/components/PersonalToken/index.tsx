@@ -31,7 +31,7 @@ import { locationContext } from "@/contexts/locationContext";
 import { useTranslation } from "react-i18next";
 import { ColumnResizeHandle, useResizableColumns, type ResizableColumnDef } from "@/components/bs-ui/table/useResizableColumns";
 import { cname } from "@/components/bs-ui/utils";
-import { EmptyRow, ListPager, LoadFailedAlert, LoadingRow, SaveBar } from "../../shell";
+import { EmptyRow, ListPager, LoadFailedAlert, LoadingRow, PageSaveBar, SettingsSection } from "../../shell";
 
 function formatDate(value: string | null): string {
   return value ? new Date(value).toLocaleString() : "-"
@@ -167,25 +167,24 @@ export function PersonalToken() {
 
   return (
     <div className="space-y-5">
-      <section className="border-t pt-6 first:border-t-0 first:pt-0">
-        <div className="mb-4">
-          <h2 className="flex items-center gap-2 font-semibold">{t(settingsTitleKey)}{dirty && <Tag size="small" dot color="warning">{t("sysIa.card.unsaved")}</Tag>}</h2>
-          {!setting?.deployment_enabled ? (
-            <p className="mt-1 text-sm text-muted-foreground">{t("openApiManagement.personalToken.deploymentDisabled")}</p>
-          ) : null}
+      <SettingsSection
+        headingId="grp-personal-token"
+        title={t(settingsTitleKey)}
+        badge={dirty && <Tag size="small" dot color="warning">{t("sysIa.card.unsaved")}</Tag>}
+        description={!setting?.deployment_enabled ? t("openApiManagement.personalToken.deploymentDisabled") : undefined}
+      >
+        <div className="-mx-2 flex items-center justify-between gap-6 rounded-md px-2 py-3 hover:bg-muted/40">
+          <label htmlFor="personal-token-enabled" className="text-sm">{t("openApiManagement.personalToken.tenantEnabled")}</label>
+          <Switch id="personal-token-enabled" className="shrink-0" checked={enabled} disabled={!setting?.deployment_enabled || saving} onCheckedChange={setEnabled} />
         </div>
-        <div className="flex flex-wrap items-end gap-6">
-          <label className="flex items-center gap-2 text-sm">
-            <Switch checked={enabled} disabled={!setting?.deployment_enabled || saving} onCheckedChange={setEnabled} />
-            {t("openApiManagement.personalToken.tenantEnabled")}
-          </label>
-          <label className="w-48 space-y-1 text-sm">
+        <div>
+          <label className="block w-48 space-y-1 text-sm">
             <span>{t("openApiManagement.personalToken.ttlDays")}</span>
             <Input type="number" min={1} max={365} value={ttlDays} disabled={saving} onChange={(event) => { if (!isNumberDraftWithinBounds(event.currentTarget.value, { min: 1, max: 365 })) return; return setTtlDays(Number(event.target.value)); }} />
           </label>
         </div>
-        <div className="mt-4 space-y-2 text-sm">
-          <p className="text-muted-foreground">{t("openApiManagement.personalToken.scopeModeLabel")}</p>
+        <div className="space-y-2 text-sm">
+          <p>{t("openApiManagement.personalToken.scopeModeLabel")}</p>
           <RadioGroup
             value={dataScope}
             disabled={saving}
@@ -205,14 +204,9 @@ export function PersonalToken() {
             </label>
           </RadioGroup>
         </div>
-        <SaveBar
-          dirty={dirty}
-          saving={saving}
-          disabled={(String((ttlDays) ?? '') !== '' && (!Number.isFinite(Number(ttlDays)) || Number(ttlDays) < 1 || Number(ttlDays) > 365)) || !setting?.deployment_enabled || ttlDays < 1 || ttlDays > 365}
-          onSave={handleSave}
-          onCancel={handleCancel}
-        />
-      </section>
+      </SettingsSection>
+      <section className="space-y-4 border-t pt-6">
+      <h2 className="font-semibold">{t("openApiManagement.personalToken.tokenList")}</h2>
       {listFailed && <LoadFailedAlert onRetry={() => void loadList(page)} />}
       <Table noScroll className="!w-auto min-w-full" style={{ tableLayout: "fixed", width: rc.totalWidth }}>
         <TableHeader><TableRow>
@@ -271,6 +265,14 @@ export function PersonalToken() {
         </TableBody>
       </Table>
       <ListPager current={page} pageSize={PAGE_SIZE} total={total} disabled={listLoading} onChange={(nextPage) => void loadList(nextPage)} />
+      </section>
+      <PageSaveBar
+        dirty={dirty}
+        saving={saving}
+        saveDisabled={(String((ttlDays) ?? '') !== '' && (!Number.isFinite(Number(ttlDays)) || Number(ttlDays) < 1 || Number(ttlDays) > 365)) || !setting?.deployment_enabled || ttlDays < 1 || ttlDays > 365}
+        onSave={handleSave}
+        onCancel={handleCancel}
+      />
     </div>
   )
 }

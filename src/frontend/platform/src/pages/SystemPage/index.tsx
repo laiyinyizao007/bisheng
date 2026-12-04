@@ -13,14 +13,14 @@ import {
   GenericConfigPage,
   GuestIdentityPage,
   LoginPage,
-  ParserEnginePage,
+  KnowledgePage,
 } from "./config/ConfigPages"
 import { ConfigSearch } from "./config/ConfigSearch"
 import { useSysConfigStore } from "./config/sysConfigStore"
 import { YamlEscapeHatch } from "./config/YamlEscapeHatch"
 import { PAGE_ICONS, useSysNav } from "./ia/sysNav"
 import { TenantManagement } from "./tenant/TenantManagement"
-import { AdminThemePage, BrandCustomPage, WorkbenchThemePage } from "./theme"
+import { BrandCustomPage, ThemePage } from "./theme"
 
 /**
  * 系统设置：一级职责域的切换器在顶栏的胶囊切换器（同"构建"页的应用/工具/客户端），
@@ -81,19 +81,17 @@ export default function SystemPage() {
       case "resourceTier":
         return <ResourceTierTab />
       case "brandCustom":
-        return <BrandCustomPage />
-      case "workbenchTheme":
-        return <WorkbenchThemePage />
-      case "adminTheme":
-        return <AdminThemePage />
+        return <BrandCustomPage highlightField={highlightField} />
+      case "theme":
+        return <ThemePage />
       case "login":
         return <LoginPage pageKey="login" highlightField={highlightField} />
       case "guest":
         return <GuestIdentityPage pageKey="guest" highlightField={highlightField} />
       case "execution":
         return <ExecutionSafetyPage pageKey="execution" highlightField={highlightField} />
-      case "parser":
-        return <ParserEnginePage pageKey="parser" highlightField={highlightField} />
+      case "knowledge":
+        return <KnowledgePage pageKey="knowledge" highlightField={highlightField} />
       case "tenantList":
         return <TenantManagement />
       default:

@@ -1,5 +1,5 @@
 import { Alert, Button, Input, Tag, toast } from "@bisheng/ui"
-import { useCallback, useEffect, useState, type ReactNode } from "react"
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { LoadingState } from "@/components/bs-icons/loading/LoadingState"
 import { bsConfirm } from "@/components/bs-ui/alertDialog/useConfirm"
@@ -8,9 +8,9 @@ import { getTenantApi, updateTenantApi, updateTenantStatusApi } from "@/controll
 import { showApiError } from "@/controllers/request"
 import type { TenantDetail as TenantDetailData } from "@/types/api/tenant"
 import { formatIsoDateTime } from "@/util/utils"
-import { LoadFailedAlert, SaveBar } from "../shell"
+import { InfoHint, LoadFailedAlert, SaveBar } from "../shell"
 import { DeleteTenantDialog } from "./DeleteTenantDialog"
-import { AdminsTab, QuotaTab } from "./TenantTabs"
+import { AdminsTab, QuotaTab, type QuotaHandle } from "./TenantTabs"
 import { isRootTenant, TENANT_STATUS_COLORS } from "./tenantShared"
 
 interface Props {
@@ -19,6 +19,21 @@ interface Props {
   onChanged: () => void
   /** The department stopped being a sub-tenant (unmounted or deleted): leave the tenant panel. */
   onGone: () => void
+  /**
+   * Hosted in the tenant settings dialog, which has one save button for everything: the name and quota
+   * save rows go away, and the dialog asks this panel to save through the handle.
+   */
+  embedded?: boolean
+  onDirtyChange?: (dirty: boolean) => void
+  /** Called as the name is edited, so the host can keep the department name in step. */
+  onNameChange?: (name: string) => void
+  /** The department's own settings, shown right after the tenant info: a tenant is a department, one page. */
+  children?: ReactNode
+}
+
+export interface TenantPanelHandle {
+  dirty: boolean
+  save: () => Promise<boolean>
 }
 
 function DangerRow({ title, desc, action }: { title: ReactNode; desc: ReactNode; action: ReactNode }) {
@@ -34,17 +49,22 @@ function DangerRow({ title, desc, action }: { title: ReactNode; desc: ReactNode;
 }
 
 /**
- * The "tenant" face of a department that was upgraded to a sub-tenant: overview, admins, quota and
- * the danger zone, stacked flat on one page. Members are not repeated here: they are exactly the
- * department's own member table on the sibling tab.
+ * The tenant tab of the "tenant settings" dialog of a department upgraded to a sub-tenant: overview,
+ * admins, quota and the danger zone, stacked flat. Members are not repeated here: they are exactly
+ * the department's own member table on the page behind the dialog.
  */
-export function TenantPanel({ tenantId, onChanged, onGone }: Props) {
+export const TenantPanel = forwardRef<TenantPanelHandle, Props>(function TenantPanel(
+  { tenantId, onChanged, onGone, embedded = false, onDirtyChange, onNameChange, children },
+  ref,
+) {
   const { t } = useTranslation("bs")
   const [detail, setDetail] = useState<TenantDetailData | null>(null)
   const [failed, setFailed] = useState(false)
   const [name, setName] = useState("")
   const [saving, setSaving] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
+  const quotaRef = useRef<QuotaHandle>(null)
+  const [quotaDirty, setQuotaDirty] = useState(false)
 
   const reload = useCallback(async () => {
     try {
@@ -68,6 +88,14 @@ export function TenantPanel({ tenantId, onChanged, onGone }: Props) {
     onChanged()
   }
 
+  const nameDirty = detail != null && name !== detail.tenant_name
+  const dirty = nameDirty || quotaDirty
+  const saveAllRef = useRef<() => Promise<boolean>>(async () => true)
+  useEffect(() => {
+    onDirtyChange?.(dirty)
+  }, [dirty, onDirtyChange])
+  useImperativeHandle(ref, () => ({ dirty, save: () => saveAllRef.current() }))
+
   if (failed) return <LoadFailedAlert onRetry={() => void reload()} text={t("tenant.notFound")} />
   if (!detail) return <LoadingState label={t("sysIa.common.loading")} />
 
@@ -75,19 +103,26 @@ export function TenantPanel({ tenantId, onChanged, onGone }: Props) {
   const archived = detail.status === "archived"
   const active = detail.status === "active"
 
-  const saveName = async () => {
-    if (!name.trim()) return
+  const saveName = async (): Promise<boolean> => {
+    if (!name.trim()) return false
     setSaving(true)
     try {
       // Only the name is editable here; logo and contact fields have no place in this screen.
       await updateTenantApi(detail.id, { tenant_name: name.trim() })
       toast.show({ type: "success", message: String(t("updateSuccess")) })
       refreshAll()
+      return true
     } catch (error) {
       showApiError(error)
+      return false
     } finally {
       setSaving(false)
     }
+  }
+  saveAllRef.current = async () => {
+    if (nameDirty && !(await saveName())) return false
+    if (quotaDirty) return quotaRef.current ? quotaRef.current.save() : true
+    return true
   }
 
   const toggleStatus = () => {
@@ -135,14 +170,14 @@ export function TenantPanel({ tenantId, onChanged, onGone }: Props) {
 
   return (
     <div className="space-y-6 [&>section+section]:border-t [&>section+section]:pt-6" data-tenant-panel>
-      <section className="max-w-xl">
+      <section>
         <div className="mb-4 flex items-center gap-2">
-          <h2 className="font-semibold">{t("tenant.tab.overview")}</h2>
+          <h2 className="font-semibold">{t("tenant.info")}</h2>
           <Tag size="small" dot color={TENANT_STATUS_COLORS[detail.status] ?? "default"}>
             {t(`tenant.status.${detail.status}`)}
           </Tag>
         </div>
-        <div className="space-y-4">
+        <div className="max-w-xl space-y-4">
           <div>
             <label htmlFor="tenant-name" className="text-sm font-medium">
               {t("tenant.name")} <span className="text-red-500">*</span>
@@ -151,24 +186,29 @@ export function TenantPanel({ tenantId, onChanged, onGone }: Props) {
               id="tenant-name"
               className="mt-1"
               value={name}
-              maxLength={128}
+              maxLength={embedded ? 50 : 128}
               showCount
               disabled={archived}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value)
+                onNameChange?.(e.target.value)
+              }}
             />
           </div>
           <div>
-            <label htmlFor="tenant-code" className="text-sm font-medium">
-              {t("tenant.code")}
-            </label>
+            <div className="flex items-center gap-1.5">
+              <label htmlFor="tenant-code" className="text-sm font-medium">
+                {t("tenant.code")}
+              </label>
+              <InfoHint lines={[t("tenant.overviewHint")]} />
+            </div>
             <Input id="tenant-code" className="mt-1" value={detail.tenant_code} disabled />
-            <p className="mt-1 text-xs text-muted-foreground">{t("tenant.overviewHint")}</p>
           </div>
           <div className="text-sm text-muted-foreground">
             {t("tenant.createdAt")}：{detail.create_time ? formatIsoDateTime(detail.create_time) : "-"}
           </div>
         </div>
-        {!archived && (
+        {!archived && !embedded && (
           <SaveBar
             dirty={name !== detail.tenant_name}
             saving={saving}
@@ -179,18 +219,22 @@ export function TenantPanel({ tenantId, onChanged, onGone }: Props) {
         )}
       </section>
 
+      {children}
+
       <section>
         <h2 className="mb-2 font-semibold">{t("tenant.tab.admins")}</h2>
         <AdminsTab tenantId={detail.id} root={root} readonly={archived} onChanged={onChanged} />
       </section>
 
-      <section className="max-w-xl">
+      <section>
         <h2 className="mb-4 font-semibold">{t("tenant.tab.quota")}</h2>
-        <QuotaTab tenantId={detail.id} onChanged={onChanged} />
+        <div className="max-w-xl">
+          <QuotaTab ref={quotaRef} tenantId={detail.id} onChanged={onChanged} embedded={embedded} onDirtyChange={setQuotaDirty} />
+        </div>
       </section>
 
       {/* The only boxed section on the page: it needs to stand apart from ordinary settings. */}
-      <section className="max-w-xl rounded-lg border border-destructive/30 p-4">
+      <section className="rounded-lg border border-destructive/30 p-4">
         <h2 className="font-semibold text-destructive">{t("tenant.dangerZone")}</h2>
         <div className="mt-4">
           {root && <Alert type="info" description={t("tenant.rootProtected")} />}
@@ -242,4 +286,4 @@ export function TenantPanel({ tenantId, onChanged, onGone }: Props) {
       />
     </div>
   )
-}
+})

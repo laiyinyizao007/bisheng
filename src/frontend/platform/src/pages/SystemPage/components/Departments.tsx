@@ -1,5 +1,5 @@
-import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Button, Checkbox, Tabs, Tooltip, toast } from "@bisheng/ui";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { Button, Checkbox, Tooltip, toast } from "@bisheng/ui";
 import { SplitPane, SplitPaneCreateAction } from "../shell";
 import { Outlined } from "bisheng-icons";
 import { useTranslation } from "react-i18next";
@@ -27,7 +27,7 @@ import {
 } from "@/pages/DepartmentPage/components/MemberTable";
 import { OrganizationSearchPanel } from "@/pages/DepartmentPage/components/OrganizationSearchPanel";
 import type { DepartmentTreeNode } from "@/types/api/department";
-import { TenantPanel } from "../tenant/TenantPanel";
+import { TenantPanel, type TenantPanelHandle } from "../tenant/TenantPanel";
 import { UpgradeToTenantDialog } from "../tenant/UpgradeToTenantDialog";
 
 export default function Departments() {
@@ -68,7 +68,8 @@ function DepartmentDirectory() {
   const [memberLocation, setMemberLocation] = useState<MemberLocationRequest>();
   const locateSequence = useRef(0);
   const [treeRevealKey, setTreeRevealKey] = useState(0);
-  const [panel, setPanel] = useState<"members" | "tenant">("members");
+  const tenantRef = useRef<TenantPanelHandle>(null);
+  const [tenantDirty, setTenantDirty] = useState(false);
   const [upgradeTarget, setUpgradeTarget] = useState<DepartmentTreeNode | null>(null);
   const [tenantStatusById, setTenantStatusById] = useState<Record<number, string>>({});
   // Deep link from the sub-tenant overview: ?dept=<department id>&panel=tenant
@@ -92,7 +93,6 @@ function DepartmentDirectory() {
     selectedIdRef.current = node.id;
     setSelectedSnapshot(node);
     setMemberLocation(undefined);
-    setPanel("members");
   }, []);
 
   useEffect(() => {
@@ -157,7 +157,7 @@ function DepartmentDirectory() {
     void revealDepartment(deepLinkDept)
       .then((node) => {
         selectNode(node);
-        if (deepLinkPanel === "tenant") setPanel("tenant");
+        if (deepLinkPanel === "tenant") setSettingsTarget(node);
         setTreeRevealKey((value) => value + 1);
       })
       .catch(showApiError)
@@ -231,37 +231,12 @@ function DepartmentDirectory() {
   const refreshTenantViews = async () => {
     await Promise.all([tree.refreshAll(), loadTenantStatuses()]);
   };
-  const wrapPane = (members: ReactNode) =>
-    !isTenantNode || !selectedDept ? (
-      members
-    ) : (
-      <div className="flex h-full min-h-0 flex-col">
-        <Tabs
-          aria-label={t("bs:tenant.tab.tenant")}
-          activeKey={panel}
-          onChange={(key) => setPanel(key === "tenant" ? "tenant" : "members")}
-          className="shrink-0"
-          items={[
-            { key: "members", label: t("bs:tenant.tab.members") },
-            { key: "tenant", label: t("bs:tenant.tab.tenant"), icon: <Outlined.Home aria-hidden="true" /> },
-          ]}
-        />
-        {panel === "tenant" ? (
-          <div className="min-h-0 flex-1 overflow-y-auto pb-8 pt-4">
-            <TenantPanel
-              tenantId={selectedDept.mounted_tenant_id as number}
-              onChanged={() => void refreshTenantViews().catch(showApiError)}
-              onGone={() => {
-                setPanel("members");
-                void refreshTenantViews().catch(showApiError);
-              }}
-            />
-          </div>
-        ) : (
-          <div className="min-h-0 flex-1 pt-2">{members}</div>
-        )}
-      </div>
-    );
+  const tenantOf = (dept: DepartmentTreeNode | null) =>
+    canManageTenants && !!dept?.is_tenant_root && dept.mounted_tenant_id != null ? (dept.mounted_tenant_id as number) : null;
+  const closeSettings = () => {
+    setSettingsTarget(null);
+    setTenantDirty(false);
+  };
 
   const paneActions = (
     <>
@@ -299,7 +274,7 @@ function DepartmentDirectory() {
     <SplitPane
       title={t("bs:department.tree")}
       actions={paneActions}
-      content={selectedDept ? wrapPane(
+      content={selectedDept ? (
         <MemberTable
           deptId={selectedDept.dept_id}
           deptName={departmentDisplayName(
@@ -345,7 +320,7 @@ function DepartmentDirectory() {
                 color="default"
                 onClick={() => setSettingsTarget(selectedDept)}
               >
-                {t("bs:department.settings")}
+                {isTenantNode ? t("bs:tenant.settings") : t("bs:department.settings")}
               </Button>
             </>
           }
@@ -409,12 +384,36 @@ function DepartmentDirectory() {
         <DepartmentSettingsDialog
           dept={settingsTarget}
           showTrafficControl={user?.role === "admin" && !!appConfig.isPro}
-          onClose={() => setSettingsTarget(null)}
+          onClose={closeSettings}
           onChanged={(removed) => {
-            setSettingsTarget(null);
+            closeSettings();
             void handleTreeChange(removed).catch(showApiError);
           }}
-          tenantAdminsOnTab={isTenantNode}
+          tenantAdminsOnTab={tenantOf(settingsTarget) != null}
+          tenantSettings={
+            tenantOf(settingsTarget) != null
+              ? {
+                  dirty: tenantDirty,
+                  save: async () => (tenantRef.current ? tenantRef.current.save() : true),
+                  render: (departmentBlock, { onNameChange }) => (
+                    <TenantPanel
+                      ref={tenantRef}
+                      embedded
+                      tenantId={tenantOf(settingsTarget) as number}
+                      onDirtyChange={setTenantDirty}
+                      onNameChange={onNameChange}
+                      onChanged={() => void refreshTenantViews().catch(showApiError)}
+                      onGone={() => {
+                        closeSettings();
+                        void refreshTenantViews().catch(showApiError);
+                      }}
+                    >
+                      {departmentBlock}
+                    </TenantPanel>
+                  ),
+                }
+              : undefined
+          }
         />
       )}
       <UpgradeToTenantDialog
@@ -422,10 +421,12 @@ function DepartmentDirectory() {
         onOpenChange={(open) => !open && setUpgradeTarget(null)}
         presetDept={upgradeTarget}
         onSettled={(createdId) => {
+          const upgradedId = upgradeTarget?.id;
           setUpgradeTarget(null);
           void refreshTenantViews()
             .then(() => {
-              if (createdId) setPanel("tenant");
+              const node = upgradedId == null ? null : treeRef.current.getNode(upgradedId);
+              if (createdId && node) setSettingsTarget(node);
             })
             .catch(showApiError);
         }}
