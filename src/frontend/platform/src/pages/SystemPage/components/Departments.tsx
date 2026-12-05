@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { Button, Checkbox, Tooltip, toast } from "@bisheng/ui";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/bs-ui/popover";
 import { SplitPane, SplitPaneCreateAction } from "../shell";
 import { Outlined } from "bisheng-icons";
 import { useTranslation } from "react-i18next";
@@ -44,8 +45,12 @@ function DepartmentDirectory() {
   // A sub-tenant is a department upgraded in place: only the global super admin manages that face of it.
   const canManageTenants = !!appConfig.multiTenantEnabled && !!user?.is_global_super;
   const [includeArchived, setIncludeArchived] = useState(false);
+  // Tenants are hidden from the organisation tree by default. A deep link into a tenant (from the tenant
+  // overview) opens them straight away, because the department it points at lives under a tenant root.
+  const [includeTenants, setIncludeTenants] = useState(() => searchParams.get("dept") != null);
   const tree = useLazyDepartmentTree({
     includeArchived,
+    excludeTenants: !includeTenants,
     autoExpandRoots: true,
   });
   const treeRef = useRef(tree);
@@ -101,6 +106,27 @@ function DepartmentDirectory() {
       if (first) selectNode(first);
     }
   }, [tree, selectedId, selectNode, deepLinkDept]);
+
+  /** Turning tenants off while a department inside one is selected moves the selection above the tenant. */
+  const applyTenantScope = (include: boolean) => {
+    if (!include && selectedDept) {
+      let node: DepartmentTreeNode | undefined = selectedDept;
+      let tenantRoot: DepartmentTreeNode | null = null;
+      while (node) {
+        if (node.is_tenant_root) tenantRoot = node;
+        node = node.parent_id == null ? undefined : tree.getNode(node.parent_id);
+      }
+      if (tenantRoot) {
+        const parent = tenantRoot.parent_id == null ? undefined : tree.getNode(tenantRoot.parent_id);
+        if (parent) selectNode(parent);
+        else {
+          setSelectedId(null);
+          setSelectedSnapshot(null);
+        }
+      }
+    }
+    setIncludeTenants(include);
+  };
 
   const handleCreateClick = (trigger: HTMLButtonElement, parentId: number | null = null) => {
     createTriggerRef.current = trigger;
@@ -238,9 +264,19 @@ function DepartmentDirectory() {
     setTenantDirty(false);
   };
 
+  const activeFilterCount = (includeArchived ? 1 : 0) + (includeTenants ? 1 : 0);
   const paneActions = (
     <>
-      <Checkbox
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button variant="outlined" color="default">
+            <Outlined.Filter className="size-4" aria-hidden="true" />
+            {t("bs:organization.filter")}
+            {activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="w-52 space-y-3 p-3">
+          <Checkbox
             label={t("bs:organization.showArchived")}
             wrapperClassName="whitespace-nowrap"
             checked={includeArchived}
@@ -265,6 +301,14 @@ function DepartmentDirectory() {
               setIncludeArchived(include);
             }}
           />
+          <Checkbox
+            label={t("bs:organization.showTenants")}
+            wrapperClassName="whitespace-nowrap"
+            checked={includeTenants}
+            onCheckedChange={(checked) => applyTenantScope(checked === true)}
+          />
+        </PopoverContent>
+      </Popover>
       <SplitPaneCreateAction label={createDepartmentLabel} onClick={(trigger) => handleCreateClick(trigger)} />
     </>
   );

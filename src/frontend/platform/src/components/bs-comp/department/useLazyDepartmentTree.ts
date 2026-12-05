@@ -33,6 +33,8 @@ export interface UseLazyDepartmentTreeOptions {
    *  department" picker to forbid selecting the moving dept or its descendants
    *  as the new parent (path prefix = the moving dept's own path). */
   excludeSubtreePath?: string
+  /** Hide tenant roots and everything under them: the tree shows the organisation, tenants are opt-in. */
+  excludeTenants?: boolean
   // Data source (default: the platform department APIs). The authorization pickers
   // pass the grant-subject endpoints — same node shape, different (auth) scope.
   // Provide all three together; pass them memoized (stable identity) to avoid
@@ -85,6 +87,13 @@ function collectMatched(roots: DepartmentTreeNode[], out: Set<number>) {
 }
 
 /** Recursively drop nodes inside an excluded materialized-path subtree. */
+/** Drop tenant roots (and, since they are never reached, their subtrees) from a search result. */
+function pruneTenants(nodes: DepartmentTreeNode[]): DepartmentTreeNode[] {
+  return nodes
+    .filter((n) => !n.is_tenant_root)
+    .map((n) => (n.children?.length ? { ...n, children: pruneTenants(n.children) } : n))
+}
+
 function pruneExcluded(nodes: DepartmentTreeNode[], excludePath?: string): DepartmentTreeNode[] {
   if (!excludePath) return nodes
   return nodes
@@ -107,7 +116,7 @@ function chainOf(roots: DepartmentTreeNode[]): number[] {
 export function useLazyDepartmentTree(
   options: UseLazyDepartmentTreeOptions = {}
 ): LazyDepartmentTree {
-  const { includeArchived = false, autoLoad = true, autoExpandRoots = false, excludeSubtreePath } = options
+  const { includeArchived = false, autoLoad = true, autoExpandRoots = false, excludeSubtreePath, excludeTenants = false } = options
   const queryClient = useQueryClient()
   const [managementTenant, setManagementTenant] = useState<number | null>(() => managementRequestScope())
   useEffect(() => {
@@ -117,7 +126,7 @@ export function useLazyDepartmentTree(
   }, [])
   // The department APIs follow the selected management view. A shared cache key
   // would keep showing the previous tenant's departments after switching to Root.
-  const cacheKey = options.cacheKey ?? `dept:${includeArchived}:${managementTenant ?? "home"}`
+  const cacheKey = options.cacheKey ?? `dept:${includeArchived}:${excludeTenants ? "no-tenant" : "tenant"}:${managementTenant ?? "home"}`
 
   // Effective data source, kept in a ref so the fetch callbacks stay stable even
   // if the caller passes inline (non-memoized) fetchers. Defaults to the platform
@@ -177,9 +186,9 @@ export function useLazyDepartmentTree(
     (parentId: number | null, layer: DepartmentTreeNode[]) => {
       if (activeKeyRef.current !== cacheKey) return
       const key = parentId ?? ROOT_KEY
-      const visible = excludeSubtreePath
-        ? layer.filter((n) => !(n.path && n.path.startsWith(excludeSubtreePath)))
-        : layer
+      const visible = layer
+        .filter((n) => !excludeTenants || !n.is_tenant_root)
+        .filter((n) => !excludeSubtreePath || !(n.path && n.path.startsWith(excludeSubtreePath)))
       setNodeMap((prev) => {
         const next = { ...prev }
         for (const n of visible) next[n.id] = { ...n, children: [] }
@@ -187,7 +196,7 @@ export function useLazyDepartmentTree(
       })
       setChildIds((prev) => ({ ...prev, [key]: visible.map((n) => n.id) }))
     },
-    [cacheKey, excludeSubtreePath]
+    [cacheKey, excludeSubtreePath, excludeTenants]
   )
 
   const loadChildren = useCallback(
@@ -340,7 +349,7 @@ export function useLazyDepartmentTree(
     keyword,
     setKeyword,
     searchMode: !!search.normalized,
-    searchRoots: pruneExcluded(searchResult?.roots ?? [], excludeSubtreePath),
+    searchRoots: pruneExcluded(excludeTenants ? pruneTenants(searchResult?.roots ?? []) : searchResult?.roots ?? [], excludeSubtreePath),
     searching,
     searchFailed: search.failed,
     searchTooLong: search.tooLong,

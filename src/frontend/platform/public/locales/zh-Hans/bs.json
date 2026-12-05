@@ -4744,6 +4744,8 @@
   "organization.departments": "部门",
   "organization.secondarySuffix": "（兼职部门）",
   "organization.showArchived": "显示已归档",
+  "organization.filter": "筛选",
+  "organization.showTenants": "显示租户",
   "organization.loadingSettings": "正在加载部门设置",
   "organization.expandDepartment": "展开 {{name}}",
   "organization.collapseDepartment": "收起 {{name}}",

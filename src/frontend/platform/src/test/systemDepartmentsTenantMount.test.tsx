@@ -145,6 +145,10 @@ describe("System organization chart: a department upgraded to a sub-tenant", () 
 
   it("greys the upgrade out below a sub-tenant: only two levels exist", async () => {
     await renderOrg();
+    // tenants are hidden from the tree by default; the nested node is only reachable with them shown
+    fireEvent.click(screen.getByRole("button", { name: /bs:organization.filter/ }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "bs:organization.showTenants" }));
+    await select("tenant");
     await select("nested");
     expect(screen.getByRole("button", { name: "bs:tenant.upgrade" })).toBeDisabled();
   });
