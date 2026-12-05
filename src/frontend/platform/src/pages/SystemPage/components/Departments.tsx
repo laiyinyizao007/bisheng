@@ -1,6 +1,6 @@
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
-import { Button, Checkbox, Tooltip, toast } from "@bisheng/ui";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/bs-ui/popover";
+import { Button, Tooltip, toast } from "@bisheng/ui";
+import { CheckboxFilterPopover } from "@/components/bs-comp/checkboxFilter/CheckboxFilterPopover";
 import { SplitPane, SplitPaneCreateAction } from "../shell";
 import { Outlined } from "bisheng-icons";
 import { useTranslation } from "react-i18next";
@@ -31,6 +31,8 @@ import type { DepartmentTreeNode } from "@/types/api/department";
 import { TenantPanel, type TenantPanelHandle } from "../tenant/TenantPanel";
 import { UpgradeToTenantDialog } from "../tenant/UpgradeToTenantDialog";
 
+type ScopeValue = "archived" | "tenants";
+
 export default function Departments() {
   return <DepartmentDirectory />;
 }
@@ -48,6 +50,8 @@ function DepartmentDirectory() {
   // Tenants are hidden from the organisation tree by default. A deep link into a tenant (from the tenant
   // overview) opens them straight away, because the department it points at lives under a tenant root.
   const [includeTenants, setIncludeTenants] = useState(() => searchParams.get("dept") != null);
+  const [scopeOpen, setScopeOpen] = useState(false);
+  const [scopeDraft, setScopeDraft] = useState<ScopeValue[]>([]);
   const tree = useLazyDepartmentTree({
     includeArchived,
     excludeTenants: !includeTenants,
@@ -264,51 +268,66 @@ function DepartmentDirectory() {
     setTenantDirty(false);
   };
 
-  const activeFilterCount = (includeArchived ? 1 : 0) + (includeTenants ? 1 : 0);
+  const scopeSelected: ScopeValue[] = [
+    ...(includeArchived ? ["archived" as const] : []),
+    ...(includeTenants ? ["tenants" as const] : []),
+  ];
+  /** Commit the filter popover: tenants first, so a selection moved out of a tenant is judged on the current tree. */
+  const applyScope = (values: ScopeValue[]) => {
+    const nextTenants = values.includes("tenants");
+    const nextArchived = values.includes("archived");
+    if (nextTenants !== includeTenants) applyTenantScope(nextTenants);
+    if (nextArchived !== includeArchived) applyIncludeArchived(nextArchived);
+  };
+  const applyIncludeArchived = (include: boolean) => {
+    if (!include && selectedDept?.status === "archived") {
+      let parent =
+        selectedDept.parent_id == null
+          ? undefined
+          : tree.getNode(selectedDept.parent_id);
+      while (parent?.status === "archived")
+        parent =
+          parent.parent_id == null
+            ? undefined
+            : tree.getNode(parent.parent_id);
+      if (parent) selectNode(parent);
+      else {
+        setSelectedId(null);
+        setSelectedSnapshot(null);
+      }
+    }
+    setIncludeArchived(include);
+  };
   const paneActions = (
     <>
-      <Popover>
-        <PopoverTrigger asChild>
+      <CheckboxFilterPopover<ScopeValue>
+        open={scopeOpen}
+        onOpenChange={(open) => {
+          if (open) setScopeDraft(scopeSelected);
+          setScopeOpen(open);
+        }}
+        options={[
+          { value: "archived", label: t("bs:organization.showArchived") },
+          { value: "tenants", label: t("bs:organization.showTenants") },
+        ]}
+        selected={scopeSelected}
+        draft={scopeDraft}
+        onDraftChange={setScopeDraft}
+        onApply={() => {
+          setScopeOpen(false);
+          applyScope(scopeDraft);
+        }}
+        onReset={() => setScopeDraft([])}
+        resetLabel={t("bs:organization.filterReset")}
+        confirmLabel={t("bs:confirm")}
+        trigger={
           <Button variant="outlined" color="default">
             <Outlined.Filter className="size-4" aria-hidden="true" />
             {t("bs:organization.filter")}
-            {activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
+            {scopeSelected.length > 0 ? ` (${scopeSelected.length})` : ""}
           </Button>
-        </PopoverTrigger>
-        <PopoverContent align="end" className="w-52 space-y-3 p-3">
-          <Checkbox
-            label={t("bs:organization.showArchived")}
-            wrapperClassName="whitespace-nowrap"
-            checked={includeArchived}
-            onCheckedChange={(checked) => {
-              const include = checked === true;
-              if (!include && selectedDept?.status === "archived") {
-                let parent =
-                  selectedDept.parent_id == null
-                    ? undefined
-                    : tree.getNode(selectedDept.parent_id);
-                while (parent?.status === "archived")
-                  parent =
-                    parent.parent_id == null
-                      ? undefined
-                      : tree.getNode(parent.parent_id);
-                if (parent) selectNode(parent);
-                else {
-                  setSelectedId(null);
-                  setSelectedSnapshot(null);
-                }
-              }
-              setIncludeArchived(include);
-            }}
-          />
-          <Checkbox
-            label={t("bs:organization.showTenants")}
-            wrapperClassName="whitespace-nowrap"
-            checked={includeTenants}
-            onCheckedChange={(checked) => applyTenantScope(checked === true)}
-          />
-        </PopoverContent>
-      </Popover>
+        }
+      />
       <SplitPaneCreateAction label={createDepartmentLabel} onClick={(trigger) => handleCreateClick(trigger)} />
     </>
   );

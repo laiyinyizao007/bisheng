@@ -4801,6 +4801,7 @@
   "organization.showArchived": "Show archived",
   "organization.filter": "Filter",
   "organization.showTenants": "Show tenants",
+  "organization.filterReset": "Reset",
   "organization.loadingSettings": "Loading department settings",
   "organization.expandDepartment": "Expand {{name}}",
   "organization.collapseDepartment": "Collapse {{name}}",
