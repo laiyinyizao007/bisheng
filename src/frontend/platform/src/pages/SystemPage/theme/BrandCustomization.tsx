@@ -16,7 +16,8 @@ import { Outlined } from "bisheng-icons";
 
 import { ChangeEvent,useCallback,useContext,useEffect,useMemo,useRef,useState } from "react";
 import { useTranslation } from "react-i18next";
-import { SaveBar } from "../shell";
+import { InfoHint, PageSaveBar, SettingsSection } from "../shell";
+import { useSysConfigStore } from "../config/sysConfigStore";
 import { ConfigCard } from "../config/ConfigCard";
 import { ConfigPageFrame } from "../config/ConfigPages";
 import { CONFIG_PAGES } from "../config/fields";
@@ -174,17 +175,19 @@ function BrandTextField({
     };
 
     return (
-        <div className="grid grid-cols-1 items-center gap-3 lg:contents">
-            <div className="space-y-1">
+        <div className="space-y-1.5">
+            <div className="flex items-center gap-1.5">
                 <Label className="text-sm text-foreground">{label}</Label>
-                <p className="text-xs leading-5 text-muted-foreground">{description}</p>
+                <InfoHint lines={[description]} />
             </div>
-            <Input value={value.zh} maxLength={20} placeholder={t("theme.brandZhPlaceholder")} onChange={handleChange("zh")} showCount />
-            <Input value={value.en} maxLength={20} placeholder={t("theme.brandEnPlaceholder")} onChange={handleChange("en")} showCount />
-            <Button type="button" size="small" variant={previewActive ? "default" : "outline"} className="w-fit justify-self-start" onClick={onPreview}>
-                <Outlined.Eye className="mr-1 size-3.5" />
-                {t("theme.brandPreviewButton")}
-            </Button>
+            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2">
+                <Input value={value.zh} maxLength={20} placeholder={t("theme.brandZhPlaceholder")} onChange={handleChange("zh")} showCount />
+                <Input value={value.en} maxLength={20} placeholder={t("theme.brandEnPlaceholder")} onChange={handleChange("en")} showCount />
+                <Button type="button" size="small" variant={previewActive ? "default" : "outline"} onClick={onPreview}>
+                    <Outlined.Eye className="mr-1 size-3.5" />
+                    {t("theme.brandPreviewButton")}
+                </Button>
+            </div>
         </div>
     );
 }
@@ -448,11 +451,11 @@ export default function BrandCustomization({ highlightField }: { highlightField?
         }
     };
 
-    const handleSave = async () => {
-        if (config.brandName.zh.length > 20 || config.brandName.en.length > 20) return;
+    const handleSave = async (): Promise<boolean> => {
+        if (config.brandName.zh.length > 20 || config.brandName.en.length > 20) return false;
         if (hasInvalidBrandText(config.brandName)) {
             toast.show({ type: "warning", message: String(t("theme.brandNameInvalidCharacters") ?? '') });
-            return;
+            return false;
         }
 
         setSaving(true);
@@ -462,11 +465,30 @@ export default function BrandCustomization({ highlightField }: { highlightField?
         setSavedSnapshot(JSON.stringify(saved));
         applyRuntimeBrandConfig(saved);
         toast.show({ type: "success", message: String(t("theme.brandSaveSuccess") ?? '') });
+        return true;
         } catch (error) {
             showApiError(error);
+            return false;
         } finally {
             setSaving(false);
         }
+    };
+
+    // Interface copy lives in the YAML config, not in the brand object. The page still has one save bar:
+    // it saves the brand object and the copy together, and cancel rolls both back.
+    const copyPaths = useMemo(() => CONFIG_PAGES.copy.groups.flatMap((g) => g.fields.map((f) => f.path)), []);
+    const copyDirty = useSysConfigStore((s) => s.isDirty(copyPaths));
+    const saveGroups = useSysConfigStore((s) => s.saveGroups);
+    const revertConfig = useSysConfigStore((s) => s.revert);
+    const handleSaveAll = async () => {
+        if (dirty && !(await handleSave())) return;
+        if (copyDirty && (await saveGroups([{ key: "brandCustom", paths: copyPaths }]))) {
+            toast.show({ type: "success", message: String(t("sysIa.card.saved") ?? "") });
+        }
+    };
+    const handleCancelAll = async () => {
+        if (copyDirty) revertConfig(copyPaths);
+        if (dirty) await handleCancel();
     };
 
     return (
@@ -485,18 +507,11 @@ export default function BrandCustomization({ highlightField }: { highlightField?
                     <LoadingState label={t("loading", { ns: "bs" })} />
                 </p>
             ) : (
-            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_520px]">
-                <div className="min-w-0 space-y-5">
+            <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,920px)_minmax(0,1fr)]">
+                <div className="min-w-0 space-y-6 [&>section+section]:border-t [&>section+section]:pt-6">
 
-                    <section className="space-y-3 border-t pt-6 first:border-t-0 first:pt-0">
-                        <h2 className="flex items-center gap-2 font-semibold">{t("theme.brandTextSection")}{textDirty && unsavedTag}</h2>
-                        <div className="space-y-3 lg:grid lg:grid-cols-[180px_minmax(0,1fr)_minmax(0,1fr)_max-content] lg:items-center lg:gap-3 lg:space-y-0">
-                            <div className="hidden lg:contents">
-                                <span />
-                                <span className="text-xs font-medium text-muted-foreground">{t("theme.brandChineseColumn")}</span>
-                                <span className="text-xs font-medium text-muted-foreground">{t("theme.brandEnglishColumn")}</span>
-                                <span />
-                            </div>
+                    <SettingsSection headingId="grp-brand-text" title={t("theme.brandTextSection")} badge={textDirty && unsavedTag}>
+                        <div className="space-y-4">
                             {TEXT_ROWS.map(({ key, labelKey, descKey }) => (
                                 <BrandTextField
                                     key={key}
@@ -508,12 +523,15 @@ export default function BrandCustomization({ highlightField }: { highlightField?
                                     onPreview={() => setPreviewTarget(key)}
                                 />
                             ))}
+                            <Button type="button" size="small" variant="text" color="default" disabled={saving} onClick={handleReset}>
+                                <Outlined.Refresh className="mr-1 size-4" />
+                                {t("theme.brandResetDefault")}
+                            </Button>
                         </div>
-                    </section>
+                    </SettingsSection>
 
-                    <section className="space-y-3 border-t pt-6 first:border-t-0 first:pt-0">
-                        <h2 className="flex items-center gap-2 font-semibold">{t("theme.brandAssetsSection")}{assetsDirty && unsavedTag}</h2>
-                        <div className="grid gap-3">
+                    <SettingsSection headingId="grp-brand-assets" title={t("theme.brandAssetsSection")} badge={assetsDirty && unsavedTag}>
+                        <div className="grid">
                             {ASSET_ROWS.map(({ key, labelKey, specKey }) => (
                                 <BrandAssetUpload
                                     key={key}
@@ -533,10 +551,9 @@ export default function BrandCustomization({ highlightField }: { highlightField?
                                 />
                             ))}
                         </div>
-                    </section>
+                    </SettingsSection>
 
-                    <section className="space-y-3 border-t pt-6 first:border-t-0 first:pt-0">
-                        <h2 className="flex items-center gap-2 font-semibold">{t("theme.brandLoadingSection")}{loadingDirty && unsavedTag}</h2>
+                    <SettingsSection headingId="grp-brand-loading" title={t("theme.brandLoadingSection")} badge={loadingDirty && unsavedTag}>
                         <BrandAssetUpload
                             label={t("theme.brandLoadingIcon")}
                             spec={t("theme.brandLoadingIconSpec")}
@@ -574,33 +591,24 @@ export default function BrandCustomization({ highlightField }: { highlightField?
                                 {t("theme.brandPreviewButton")}
                             </Button>
                         </div>
-                    </section>
-                    {/* Interface copy lives in the YAML config, not the brand object: its own save bar floats up when it is edited. */}
-                    <div className="border-t pt-6">
-                        <ConfigPageFrame pageKey="brandCustom">
-                            <ConfigCard group={CONFIG_PAGES.copy.groups[0]} highlightField={highlightField} stacked />
-                        </ConfigPageFrame>
-                    </div>
-                    {/* One save for the three cards (they are one config object); restore-default only edits the form and still needs a save. */}
-                    <SaveBar
-                        className="mt-0"
-                        dirty={dirty}
-                        saving={saving}
-                        disabled={loadFailed || canceling}
-                        onSave={() => void handleSave()}
-                        onCancel={() => void handleCancel()}
-                        saveLabel={t("theme.brandSave")}
-                    >
-                        <Button type="button" variant="outlined" onClick={handleReset} disabled={saving} color="default">
-                            <Outlined.Refresh className="mr-1 size-4" />
-                            {t("theme.brandResetDefault")}
-                        </Button>
-                    </SaveBar>
+                    </SettingsSection>
+
+                    {/* Interface copy lives in the YAML config; the page's single save bar below saves it with the brand object. */}
+                    <ConfigPageFrame pageKey="brandCustom" withSaveBar={false}>
+                        <ConfigCard group={CONFIG_PAGES.copy.groups[0]} highlightField={highlightField} />
+                    </ConfigPageFrame>
                 </div>
 
                 <BrandPreviewPanel config={config} target={previewTarget} dark={Boolean(dark)} />
             </div>
             )}
+            <PageSaveBar
+                dirty={dirty || copyDirty}
+                saving={saving}
+                saveDisabled={loadFailed || canceling}
+                onSave={() => void handleSaveAll()}
+                onCancel={() => void handleCancelAll()}
+            />
         </div>
     );
 }

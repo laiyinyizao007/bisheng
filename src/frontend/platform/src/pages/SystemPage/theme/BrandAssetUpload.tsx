@@ -330,7 +330,7 @@ export default function BrandAssetUpload({
 
     return (
         <>
-            <div className="grid grid-cols-1 gap-4 rounded-md border border-border bg-background px-4 py-3 sm:grid-cols-[112px_minmax(0,1fr)]">
+            <div className="grid grid-cols-1 gap-4 border-b border-border py-4 first:pt-0 sm:grid-cols-[112px_minmax(0,1fr)]">
             <div className="flex h-[88px] w-[112px] items-center justify-center overflow-hidden rounded border border-dashed bg-muted">
                 {previewUrl ? (
                     <img src={previewUrl} alt={label} className="max-h-full max-w-full object-contain" />

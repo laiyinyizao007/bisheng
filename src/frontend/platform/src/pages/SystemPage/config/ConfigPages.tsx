@@ -19,7 +19,7 @@ interface PageProps {
 }
 
 /** 页面骨架：读取态 / 失败态，内容区纵向滚动（同 PersonalToken 页）。 */
-export function ConfigPageFrame({ pageKey, children }: { pageKey: string; children: React.ReactNode }) {
+export function ConfigPageFrame({ pageKey, children, withSaveBar = true }: { pageKey: string; children: React.ReactNode; withSaveBar?: boolean }) {
   const { t } = useTranslation()
   const loaded = useSysConfigStore((s) => s.loaded)
   const loading = useSysConfigStore((s) => s.loading)
@@ -47,7 +47,7 @@ export function ConfigPageFrame({ pageKey, children }: { pageKey: string; childr
   return (
     <div className="space-y-6 [&>section+section]:border-t [&>section+section]:pt-6" data-config-page={pageKey}>
       {children}
-      <ConfigPageSaveBar pageKey={pageKey} />
+      {withSaveBar && <ConfigPageSaveBar pageKey={pageKey} />}
     </div>
   )
 }
