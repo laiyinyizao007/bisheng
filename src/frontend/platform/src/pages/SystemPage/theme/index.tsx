@@ -1,17 +1,19 @@
 // @ts-strict-ignore
-import { Button, Tag, toast } from '@bisheng/ui';
+import { Button, toast } from '@bisheng/ui';
 
 import { saveThemeApi } from "@/controllers/API";
+import { showApiError } from "@/controllers/request";
 import { RadioGroup, Radio as RadioGroupItem } from "@bisheng/ui";
 import { Outlined } from "bisheng-icons";
 
-import { useMemo, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import Example from "./Example";
 import HSLitem from "./HSLitem";
 
 import { Label } from "@/components/bs-ui/label";
 import { useTranslation } from "react-i18next";
 import { PageSaveBar, SettingsSection } from "../shell";
+import type { ThemeSectionHandle } from "./WorkbenchThemeSettings";
 import BrandCustomization from "./BrandCustomization";
 import WorkbenchThemeSettings from "./WorkbenchThemeSettings";
 
@@ -77,9 +79,9 @@ const previewTheme = (theme) => {
 
 /**
  * 后台主题 — colour variables and the workflow canvas background.
- * Edits only preview; they land on save and are rolled back on cancel, like every other card.
+ * Edits only preview; they land on save and are rolled back on cancel. The page's one save bar drives it.
  */
-function ThemeColorSettings() {
+const ThemeColorSettings = forwardRef<ThemeSectionHandle, { onDirtyChange?: (dirty: boolean) => void }>(function ThemeColorSettings({ onDirtyChange }, ref) {
   const { t } = useTranslation();
   const initialTheme = Object.keys(window.ThemeStyle.comp).length ? window.ThemeStyle.comp : { ...defaultTheme };
   const initialBg = window.ThemeStyle.bg || "logo";
@@ -110,65 +112,69 @@ function ThemeColorSettings() {
     previewTheme(saved.theme);
   };
 
-  const handleSave = async () => {
-    if (saving || !dirty) return;
+  const handleSave = async (): Promise<boolean> => {
+    if (saving || !dirty) return true;
     setSaving(true);
     try {
       await saveThemeApi(JSON.stringify({ comp: theme, bg }));
       window.ThemeStyle = { comp: theme, bg };
       setSaved({ theme, bg });
-      toast.show({ type: "success", message: String(t("saved") ?? "") });
+      return true;
+    } catch (error) {
+      showApiError(error);
+      return false;
     } finally {
       setSaving(false);
     }
   };
 
-  const unsavedTag = <Tag size="small" dot color="warning">{t("sysIa.card.unsaved")}</Tag>;
+  const latest = useRef<ThemeSectionHandle>({ save: handleSave, cancel: handleCancel });
+  latest.current = { save: handleSave, cancel: handleCancel };
+  useImperativeHandle(ref, () => ({ save: () => latest.current.save(), cancel: () => latest.current.cancel() }), []);
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
 
   return (
-    <>
-      <SettingsSection
-        headingId="grp-admin-theme"
-        title={t("theme.adminThemeSection")}
-        description={t("theme.adminThemeDesc")}
-        badge={dirty && unsavedTag}
-      >
-        <div>
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h3 className="font-medium">{t("theme.colorConfig")}</h3>
-            <Button type="button" size="small" variant="text" color="default" disabled={saving} onClick={handleReset}>
-              <Outlined.Refresh className="mr-1 size-4" />
-              {t("theme.restoreDefault")}
-            </Button>
-          </div>
-          <div className="grid grid-cols-1 gap-2 gap-x-8 sm:grid-cols-2">
-            {Object.keys(theme).map((key) => (
-              <HSLitem key={key} label={t(themeKeys[key])} name={key} value={theme[key]} onChange={handleHSLChange} />
-            ))}
-          </div>
+    <SettingsSection
+      headingId="grp-admin-theme"
+      title={t("theme.adminThemeSection")}
+      description={t("theme.adminThemeDesc")}
+    >
+      <div>
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h3 className="font-medium">{t("theme.colorConfig")}</h3>
+          <Button type="button" size="small" variant="text" color="default" disabled={saving} onClick={handleReset}>
+            <Outlined.Refresh className="mr-1 size-4" />
+            {t("theme.restoreDefault")}
+          </Button>
         </div>
-        <div>
-          <h3 className="mb-3 font-medium">{t("theme.workflowBackgroundConfig")}</h3>
-          <RadioGroup value={bg} onValueChange={(val) => setBg(val)} className="flex space-x-2">
-            <div>
-              <Label className="flex justify-center">
-                <RadioGroupItem className="mr-2" value="logo" />
-                {t("theme.bishengLogo")}
-              </Label>
-            </div>
-            <div>
-              <Label className="flex justify-center">
-                <RadioGroupItem className="mr-2" value="gradient" />
-                {t("theme.themeColorGradientEffect")}
-              </Label>
-            </div>
-          </RadioGroup>
+        <div className="grid grid-cols-1 gap-2 gap-x-8 sm:grid-cols-2">
+          {Object.keys(theme).map((key) => (
+            <HSLitem key={key} label={t(themeKeys[key])} name={key} value={theme[key]} onChange={handleHSLChange} />
+          ))}
         </div>
-      </SettingsSection>
-      <PageSaveBar dirty={dirty} saving={saving} onSave={() => void handleSave()} onCancel={handleCancel} />
-    </>
+      </div>
+      <div>
+        <h3 className="mb-3 font-medium">{t("theme.workflowBackgroundConfig")}</h3>
+        <RadioGroup value={bg} onValueChange={(val) => setBg(val)} className="flex space-x-2">
+          <div>
+            <Label className="flex justify-center">
+              <RadioGroupItem className="mr-2" value="logo" />
+              {t("theme.bishengLogo")}
+            </Label>
+          </div>
+          <div>
+            <Label className="flex justify-center">
+              <RadioGroupItem className="mr-2" value="gradient" />
+              {t("theme.themeColorGradientEffect")}
+            </Label>
+          </div>
+        </RadioGroup>
+      </div>
+    </SettingsSection>
   );
-}
+});
 
 /** The component preview that sits beside the admin theme while it is being edited. */
 function ThemePreview() {
@@ -184,15 +190,45 @@ function ThemePreview() {
 /** 品牌与外观域的两个二级页：由 SystemPage 的页签行切换，这里不再嵌套 Tabs。 */
 export const BrandCustomPage = BrandCustomization;
 
-/** 主题：工作台主题与后台主题是同一类设置，放在一页的两段里。 */
+/**
+ * 主题：工作台主题与后台主题是同一页的两段，一个保存条管两段。
+ * 两段各自存各自的（品牌配置与后台主题是两个接口），保存时依次提交，取消时同时回滚。
+ */
 export function ThemePage() {
+  const { t } = useTranslation();
+  const workbenchRef = useRef<ThemeSectionHandle>(null);
+  const adminRef = useRef<ThemeSectionHandle>(null);
+  const [workbenchDirty, setWorkbenchDirty] = useState(false);
+  const [adminDirty, setAdminDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const dirty = workbenchDirty || adminDirty;
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      if (workbenchDirty && !(await workbenchRef.current?.save())) return;
+      if (adminDirty) await adminRef.current?.save();
+      toast.show({ type: "success", message: String(t("saved") ?? "") });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCancel = () => {
+    workbenchRef.current?.cancel();
+    adminRef.current?.cancel();
+  };
+
   return (
-    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,920px)_minmax(0,1fr)]">
-      <div className="min-w-0 space-y-6 [&>section+section]:border-t [&>section+section]:pt-6">
-        <WorkbenchThemeSettings />
-        <ThemeColorSettings />
+    <>
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,920px)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-6 [&>section+section]:border-t [&>section+section]:pt-6">
+          <WorkbenchThemeSettings ref={workbenchRef} onDirtyChange={setWorkbenchDirty} />
+          <ThemeColorSettings ref={adminRef} onDirtyChange={setAdminDirty} />
+        </div>
+        <ThemePreview />
       </div>
-      <ThemePreview />
-    </div>
+      <PageSaveBar dirty={dirty} saving={saving} onSave={() => void handleSave()} onCancel={handleCancel} />
+    </>
   );
 }

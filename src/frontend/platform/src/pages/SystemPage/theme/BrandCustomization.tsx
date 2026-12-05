@@ -1,5 +1,5 @@
 // @ts-strict-ignore
-import { Alert, Button, Input, Select, Tag, toast } from '@bisheng/ui';
+import { Alert, Button, Input, Select, toast } from '@bisheng/ui';
 import { LoadingState } from "@/components/bs-icons/loading/LoadingState";
 import BuiltinLoadingIcon from "@/components/bs-icons/loading/Loading.svg?react";
 
@@ -211,13 +211,6 @@ export default function BrandCustomization({ highlightField }: { highlightField?
     // 以最近一次读取 / 保存的结果为基线，判断有没有未保存改动（同配置卡的脏态）
     const [savedSnapshot, setSavedSnapshot] = useState<string>("");
     const dirty = savedSnapshot !== "" && JSON.stringify(config) !== savedSnapshot;
-    // Each card carries its own unsaved tag, even though the three share one save (one config object).
-    const saved = useMemo<BrandConfig | null>(() => (savedSnapshot ? JSON.parse(savedSnapshot) as BrandConfig : null), [savedSnapshot]);
-    const changed = (pick: (c: BrandConfig) => unknown) => !!saved && JSON.stringify(pick(config)) !== JSON.stringify(pick(saved));
-    const textDirty = changed((c) => TEXT_ROWS.map(({ key }) => c[key]));
-    const assetsDirty = changed((c) => c.assets);
-    const loadingDirty = changed((c) => [c.loading, c.URLLoadingIcon]);
-    const unsavedTag = <Tag size="small" dot color="warning">{t("sysIa.card.unsaved")}</Tag>;
 
     const loadBrandData = useCallback(async () => {
         try {
@@ -510,7 +503,7 @@ export default function BrandCustomization({ highlightField }: { highlightField?
             <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,920px)_minmax(0,1fr)]">
                 <div className="min-w-0 space-y-6 [&>section+section]:border-t [&>section+section]:pt-6">
 
-                    <SettingsSection headingId="grp-brand-text" title={t("theme.brandTextSection")} badge={textDirty && unsavedTag}>
+                    <SettingsSection headingId="grp-brand-text" title={t("theme.brandTextSection")}>
                         <div className="space-y-4">
                             {TEXT_ROWS.map(({ key, labelKey, descKey }) => (
                                 <BrandTextField
@@ -530,7 +523,7 @@ export default function BrandCustomization({ highlightField }: { highlightField?
                         </div>
                     </SettingsSection>
 
-                    <SettingsSection headingId="grp-brand-assets" title={t("theme.brandAssetsSection")} badge={assetsDirty && unsavedTag}>
+                    <SettingsSection headingId="grp-brand-assets" title={t("theme.brandAssetsSection")}>
                         <div className="grid">
                             {ASSET_ROWS.map(({ key, labelKey, specKey }) => (
                                 <BrandAssetUpload
@@ -553,7 +546,7 @@ export default function BrandCustomization({ highlightField }: { highlightField?
                         </div>
                     </SettingsSection>
 
-                    <SettingsSection headingId="grp-brand-loading" title={t("theme.brandLoadingSection")} badge={loadingDirty && unsavedTag}>
+                    <SettingsSection headingId="grp-brand-loading" title={t("theme.brandLoadingSection")}>
                         <BrandAssetUpload
                             label={t("theme.brandLoadingIcon")}
                             spec={t("theme.brandLoadingIconSpec")}

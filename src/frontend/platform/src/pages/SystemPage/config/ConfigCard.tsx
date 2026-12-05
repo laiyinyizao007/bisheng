@@ -1,5 +1,5 @@
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/bs-ui/accordion"
-import { Tag, toast } from "@bisheng/ui"
+import { toast } from "@bisheng/ui"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { SaveBar, SettingsSection } from "../shell"
@@ -95,12 +95,7 @@ export function ConfigCard({ group, highlightField, children, trailing, extraPat
       headingId={`grp-${group.key}`}
       title={t(group.titleKey)}
       description={description}
-      badge={
-        <>
-          {badge}
-          {dirty && <Tag size="small" dot color="warning">{t("sysIa.card.unsaved")}</Tag>}
-        </>
-      }
+      badge={badge}
     >
       {children}
 

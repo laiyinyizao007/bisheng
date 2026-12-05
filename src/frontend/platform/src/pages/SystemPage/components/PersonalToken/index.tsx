@@ -170,7 +170,6 @@ export function PersonalToken() {
       <SettingsSection
         headingId="grp-personal-token"
         title={t(settingsTitleKey)}
-        badge={dirty && <Tag size="small" dot color="warning">{t("sysIa.card.unsaved")}</Tag>}
         description={!setting?.deployment_enabled ? t("openApiManagement.personalToken.deploymentDisabled") : undefined}
       >
         <div className="-mx-2 flex items-center justify-between gap-6 rounded-md px-2 py-3 hover:bg-muted/40">

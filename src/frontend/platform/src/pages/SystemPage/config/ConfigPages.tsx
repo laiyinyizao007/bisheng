@@ -127,7 +127,6 @@ export function GuestIdentityPage({ highlightField }: PageProps) {
   const PATH = "default_operator.user"
   const value = useSysConfigStore((s) => s.value(PATH))
   const setValue = useSysConfigStore((s) => s.set)
-  const operatorDirty = useSysConfigStore((s) => s.isDirty([PATH]))
   const [users, setUsers] = useState<User[]>([])
   useEffect(() => {
     getUsersApi({ name: "", page: 1, pageSize: 200, simple: true })
@@ -154,7 +153,6 @@ export function GuestIdentityPage({ highlightField }: PageProps) {
         headingId="grp-guest-operator"
         title={t("sysIa.group.guestOperator")}
         description={t("sysIa.group.guestDesc")}
-        badge={operatorDirty && <Tag size="small" dot color="warning">{t("sysIa.card.unsaved")}</Tag>}
       >
         {currentIsHigh && (
           <Alert type="error" title={t("sysIa.guest.warnTitle")} description={t("sysIa.guest.warnBody")} />

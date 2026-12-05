@@ -1,4 +1,4 @@
-import { Alert, Tag, toast } from '@bisheng/ui';
+import { Alert, toast } from '@bisheng/ui';
 import { Outlined } from "bisheng-icons";
 
 import { LoadingState } from "@/components/bs-icons/loading/LoadingState";
@@ -12,9 +12,9 @@ getBrandConfigApi,
 saveBrandConfigApi,
 } from "@/controllers/API";
 import { showApiError } from "@/controllers/request";
-import { useCallback,useEffect,useState } from "react";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { PageSaveBar, SettingsSection } from "../shell";
+import { SettingsSection } from "../shell";
 
 // Preset accent colors must mirror `.theme-green` / default `--primary` in the
 // client app's style.css, so the preview here matches what the workbench renders.
@@ -35,7 +35,18 @@ function toUpdatePayload(config: BrandConfig, workbenchTheme: WorkbenchTheme) {
  * via brand-runtime.js, and its loading spinner follows the resulting --primary.
  * Picking a tile only edits the form; the change lands on save, like every other card.
  */
-export default function WorkbenchThemeSettings() {
+
+/** What a settings section exposes to its page: one save bar on the page drives every section. */
+export interface ThemeSectionHandle {
+    save: () => Promise<boolean>;
+    cancel: () => void;
+}
+
+export interface WorkbenchThemeSettingsProps {
+    onDirtyChange?: (dirty: boolean) => void;
+}
+
+const WorkbenchThemeSettings = forwardRef<ThemeSectionHandle, WorkbenchThemeSettingsProps>(function WorkbenchThemeSettings({ onDirtyChange }, ref) {
     const { t } = useTranslation();
 
     const [config, setConfig] = useState<BrandConfig | null>(null);
@@ -68,20 +79,31 @@ export default function WorkbenchThemeSettings() {
         void load();
     }, [load]);
 
-    const handleSave = async () => {
-        if (saving || !config || !dirty) return;
+    const handleSave = async (): Promise<boolean> => {
+        if (saving || !config || !dirty) return true;
         setSaving(true);
         try {
             const saved = await saveBrandConfigApi(toUpdatePayload(config, selected));
             setConfig(saved);
             setSavedTheme(selected);
             toast.show({ type: "success", message: String(t("theme.workbenchThemeSaved") ?? '') });
+            return true;
         } catch (error) {
             showApiError(error);
+            return false;
         } finally {
             setSaving(false);
         }
     };
+
+    const handleCancel = () => setSelected(savedTheme);
+    // The page's one save bar calls through this handle; keep it pointing at the latest state.
+    const latest = useRef<ThemeSectionHandle>({ save: handleSave, cancel: handleCancel });
+    latest.current = { save: handleSave, cancel: handleCancel };
+    useImperativeHandle(ref, () => ({ save: () => latest.current.save(), cancel: () => latest.current.cancel() }), []);
+    useEffect(() => {
+        onDirtyChange?.(dirty);
+    }, [dirty, onDirtyChange]);
 
     if (loadFailed) {
         return (
@@ -103,12 +125,10 @@ export default function WorkbenchThemeSettings() {
     }
 
     return (
-        <>
         <SettingsSection
             headingId="grp-workbench-theme"
             title={t("theme.workbenchThemeSection")}
             description={t("theme.workbenchThemeDesc")}
-            badge={dirty && <Tag size="small" dot color="warning">{t("sysIa.card.unsaved")}</Tag>}
         >
             <div className="flex flex-wrap gap-4">
                 {PRESETS.map((preset) => {
@@ -145,7 +165,7 @@ export default function WorkbenchThemeSettings() {
             </div>
 
         </SettingsSection>
-        <PageSaveBar dirty={dirty} saving={saving} onSave={() => void handleSave()} onCancel={() => setSelected(savedTheme)} />
-        </>
     );
-}
+});
+
+export default WorkbenchThemeSettings;
