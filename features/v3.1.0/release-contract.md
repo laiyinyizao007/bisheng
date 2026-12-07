@@ -19,7 +19,7 @@
 | 积分与计费全局总开关 | F001-credit-billing-extension | 取代原 `dsh.enabled` 对积分/计费的耦合门控；桌面端基础接入常驻可用，总开关仅控制积分、计费与额度拦截 |
 | 模型调用扣费来源标记（应用/工作流/托管应用/调试/免登录） | F001-credit-billing-extension（继承自 F062 / F016） | 扩展模型调用明细来源标注及助手/工作流/托管应用计费准入与开放 API 免计费分流 |
 | 免登录「运行身份」成员配置 | 原免登录配置模块（非 F001） | F001 仅读取运行身份并按本租户成员计费，不在积分底座绕过租户成员校验 |
-| 桌面端「对话」场景的记忆会话与轮次记录 | F004-dsh-desktop-memory | 桌面端对话的记忆会话登记、轮次开始/结束与整理触发；记忆条目对象仍由 F132（`features/v3.0.0/132-long-term-memory/`）持有，F004 只新增场景归属与轮次，不另建条目模型 |
+| 桌面端「工作」模式的记忆轮次（`memory_dsh_round`）与场景 `dsh_work` | F004-dsh-desktop-memory | 「工作」模式主会话请求的记忆注入、轮次记录与整理；记忆条目对象仍由 F132（`features/v3.0.0/132-long-term-memory/`）持有，F004 只新增场景与轮次表，不另建条目模型 |
 
 **规则**：
 - 非 Owner Feature 的 AC 中不得出现其他对象的「创建/修改/删除」行为，只能「读取」或「调用」Owner 的 Service。
@@ -51,7 +51,7 @@
 |---------|-----------------|------|
 | F003-offline-bundle-deploy | 现有 Docker/凭据安装器、发行镜像与 CI Secret | 同一 deploy.sh 下载并离线安装；Gateway 复用凭据安装器及许可校验 |
 | F001-credit-billing-extension | `v3.1.0-beta1/016-credit-pricing`（F016）、F062 统一额度账本、F051 模型网关、F054/F055 托管应用访问人令牌 | 复用 F016 租户积分设置、模型真实单价、微积分精度、`26121` 与 `ChatErrorCard`；复用 F051/F054 访问人令牌校验 |
-| F004-dsh-desktop-memory | F132 长期记忆底座（`features/v3.0.0/132-long-term-memory/`）、DSH 桌面端接入（`src/backend/bisheng/dsh/`） | 新增桌面端「对话」场景的记忆会话与轮次；复用既有记忆条目、常驻块、裁决与守卫逻辑，不改既有四个场景行为 |
+| F004-dsh-desktop-memory | F132 长期记忆底座（`features/v3.0.0/132-long-term-memory/`）、DSH 桌面端接入（`src/backend/bisheng/dsh/`） | 新增桌面端「工作」模式场景与轮次；复用既有记忆条目、常驻块、检索、整理、裁决与守卫逻辑，不改既有四个场景行为 |
 
 ---
 
