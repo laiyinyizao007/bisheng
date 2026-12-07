@@ -34,6 +34,12 @@ describe("memorySourceLabel", () => {
     );
   });
 
+  it("labels items from the desktop Work mode (F004)", () => {
+    expect(memorySourceLabel(source({ scene: "dsh_work", chat_id: null, origin: "auto" }), localize)).toBe(
+      'memory.source.auto({"source":"memory.source.dsh_work"})',
+    );
+  });
+
   it("falls back to manual when the source is missing", () => {
     expect(memorySourceLabel(null, localize)).toBe("memory.source.manual");
   });

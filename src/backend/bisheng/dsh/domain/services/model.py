@@ -28,6 +28,7 @@ from bisheng.dsh.domain.schemas.pricing import CreditSettingState, PricingSnapsh
 from bisheng.dsh.domain.schemas.responses import DshResponsesRequest
 from bisheng.dsh.domain.schemas.unified_policy import UNLIMITED_TOKEN_LIMIT
 from bisheng.dsh.domain.schemas.usage import INT64_MAX, UsageEvent
+from bisheng.dsh.domain.services import work_memory as dsh_work_memory
 from bisheng.dsh.domain.services.access import DshPrincipal, principal_scope
 from bisheng.dsh.domain.services.model_display import model_display_name
 from bisheng.dsh.domain.services.model_metadata import model_metadata
@@ -119,6 +120,7 @@ class DshModelService:
         hint_context_reader=None,
         visible_models_reader=None,
         billing_enabled: bool | None = None,
+        work_memory=None,
     ):
         self.policy_reader, self.model_loader, self.llm_builder = policy_reader, model_loader, llm_builder
         self.capabilities_for, self.usage, self.now = capabilities_for, usage, now
@@ -132,6 +134,8 @@ class DshModelService:
         self.hint_context_reader = hint_context_reader
         self.visible_models_reader = visible_models_reader
         self.billing_enabled = billing_enabled
+        # F004: long-term memory of the desktop Work mode (None = off, e.g. in tests).
+        self.work_memory = work_memory
 
     def _is_billing_enabled(self) -> bool:
         if self.billing_enabled is not None:
@@ -260,6 +264,11 @@ class DshModelService:
                 execution.parameters["extra_headers"] = headers
                 if native or capabilities.prompt_cache_key:
                     execution.parameters["prompt_cache_key"] = headers["session_id"]
+            # F004: only what goes upstream changes; the audited request stays as sent (design decision 1).
+            # Before quota admission: a call cancelled while memory is read leaves no admitted usage behind.
+            execution._dsh_memory_turn = await dsh_work_memory.begin(
+                self.work_memory, principal, request, audit_context, execution, native
+            )
             started = self.now()
             started = started.replace(tzinfo=UTC) if started.tzinfo is None else started
             event = UsageEvent(
@@ -331,7 +340,10 @@ class DshModelService:
                 raise self._public_error(error) from error
             await self._settle(event, execution, getattr(execution, "status", "SUCCEEDED"))
             if native:
+                dsh_work_memory.finish(execution._dsh_memory_turn, dsh_work_memory.responses_answer(result))
                 return result
+            if result.get("finish_reason") == "stop":
+                dsh_work_memory.finish(execution._dsh_memory_turn, (result.get("message") or {}).get("content"))
             return {
                 "id": "chatcmpl-" + event.request_id,
                 "object": "chat.completion",
@@ -442,8 +454,11 @@ class DshModelService:
             "model": request.model,
         }
         first = True
+        answer = []
         try:
             async for delta in source:
+                if delta.get("content"):
+                    answer.append(delta["content"])
                 if first:
                     delta = {"role": "assistant", **delta}
                     first = False
@@ -467,6 +482,8 @@ class DshModelService:
         except DshUsageUnavailableError as error:
             yield "event: error\n" + sse(error_response(error, event.request_id))
             return
+        if execution.finish_reason == "stop":
+            dsh_work_memory.finish(getattr(execution, "_dsh_memory_turn", None), "".join(answer))
         yield sse({**common, "choices": [{"index": 0, "delta": {}, "finish_reason": execution.finish_reason}]})
         if request.stream_options is not None:
             yield sse({**common, "choices": [], "usage": usage_response(execution.usage)})
@@ -499,6 +516,10 @@ class DshModelService:
         except DshUsageUnavailableError as error:
             yield "event: error\n" + sse({"type": "error", **error_response(error, event.request_id)})
             return
+        if terminal["type"] == "response.completed":
+            dsh_work_memory.finish(
+                getattr(execution, "_dsh_memory_turn", None), dsh_work_memory.responses_answer(terminal.get("response"))
+            )
         yield "event: " + terminal["type"] + "\n" + sse(terminal)
 
 

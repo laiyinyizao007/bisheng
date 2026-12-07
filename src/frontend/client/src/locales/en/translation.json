@@ -3288,6 +3288,7 @@
       "linsight": "Deep research",
       "assistant": "Assistant",
       "workflow": "Workflow",
+      "dsh_work": "Desktop Work",
       "unknown": "Chat",
       "auto": "{{source}} (organized automatically)"
     },

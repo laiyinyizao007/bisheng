@@ -198,7 +198,15 @@ async def get_model_runtime(runtime) -> ModelRuntime:
         display_names_reader=read_display_names,
         credit_setting_reader=read_credit_setting,
         hint_context_reader=read_hint_context,
+        # F004: long-term memory of the desktop Work mode.
+        work_memory=_work_memory(),
     )
     result = ModelRuntime(model, usage, quota, config, audit=audit)
     runtime.models = result
     return result
+
+
+def _work_memory():
+    from bisheng.memory.domain.services.dsh_work import DshWorkMemory
+
+    return DshWorkMemory()

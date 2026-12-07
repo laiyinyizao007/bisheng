@@ -50,6 +50,27 @@ LINSIGHT_INSTRUCTIONS = """你负责把一次深度研究任务整理成用户�
 经验类条目不会每轮带入，pinned 一律填 false。
 """
 
+# F004: the desktop "Work" mode. Its rounds are one user question and the final answer of
+# a local agent that worked on files, code or a general task: not a research report, and
+# not a two-way chat either.
+DSH_WORK_INSTRUCTIONS = """你负责把桌面端「工作」里的一轮任务（用户的问题 + agent 最终的回答）整理成用户的长期记忆条目。
+
+优先记录：
+- 用户对产出的固定要求（语言、格式、结构、详略、必须包含的部分、代码风格），type 记为 preference；
+- 用户在任务里陈述的身份与工作情况，type 记为 fact；
+- 用户纠正过的做法、用户认可的做事口径，以及这次任务里已经验证有效或无效的做法，type 记为 experience；
+- 用户反复用到的项目、系统、文件等专有称呼和它们之间的关系。
+
+不要记录：
+- 这一轮任务本身的处理过程、一次性的结论和中间步骤；
+- 工具执行的过程细节、代码片段、文件内容本身、检索到的资料内容；
+- agent 自己提出、用户没有表态的做法；
+- 密码、密钥、令牌、证件号、银行卡号。
+
+每条条目的 content 只写一句结论，200 字以内，脱离这次任务也能读懂；步骤、口径、清单等具体内容写进 detail（Markdown 列表），没有就填空字符串；时间写成具体日期（YYYY-MM-DD），不要写相对时间。
+经验类条目不会每轮带入，pinned 一律填 false。
+"""
+
 OUTPUT_FORMAT = """输出一个 JSON 对象，不要输出其它文字：
 {"candidates": [{"content": "...", "detail": "", "type": "fact", "event_time": null, "duplicate_of": null, "contradicts": null, "pinned": false}],
  "pin_changes": [{"id": "...", "pinned": true}]}
@@ -73,7 +94,10 @@ def build_prompt(
     if pinned_count is None:
         pinned_count = sum(1 for item in existing if item["pinned"])
     lines = [
-        LINSIGHT_INSTRUCTIONS if mode == "linsight" else CHAT_INSTRUCTIONS,
+        {
+            "linsight": LINSIGHT_INSTRUCTIONS,
+            "dsh_work": DSH_WORK_INSTRUCTIONS,
+        }.get(mode, CHAT_INSTRUCTIONS),
         f"用户时区下今天是 {today}。",
         "",
         "## 已有的有效条目",

@@ -3212,6 +3212,7 @@
       "linsight": "ディープリサーチ",
       "assistant": "アシスタント",
       "workflow": "ワークフロー",
+      "dsh_work": "デスクトップ版ワーク",
       "unknown": "チャット",
       "auto": "{{source}}（自動整理）"
     },

@@ -5,7 +5,8 @@ type Localize = (key: string, options?: Record<string, unknown>) => string;
 
 export const MEMORY_ITEM_TYPES = ["fact", "preference", "experience"] as const;
 
-const SCENES = new Set(["daily", "linsight", "assistant", "workflow"]);
+// dsh_work: the desktop Work mode (F004).
+const SCENES = new Set(["daily", "linsight", "assistant", "workflow", "dsh_work"]);
 
 export function memoryTypeLabel(type: string, localize: Localize): string {
   return (MEMORY_ITEM_TYPES as readonly string[]).includes(type) ? localize(`memory.type.${type}`) : type;

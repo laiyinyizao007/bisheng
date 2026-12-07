@@ -17,7 +17,9 @@ SCENE_LINSIGHT = "linsight"
 SCENE_ASSISTANT = "assistant"
 SCENE_WORKFLOW = "workflow"
 SCENE_MANUAL = "manual"
-SCENES = (SCENE_DAILY, SCENE_LINSIGHT, SCENE_ASSISTANT, SCENE_WORKFLOW)
+# F004: the desktop "Work" mode (local Harness agent calling /api/v1/dsh/*).
+SCENE_DSH_WORK = "dsh_work"
+SCENES = (SCENE_DAILY, SCENE_LINSIGHT, SCENE_ASSISTANT, SCENE_WORKFLOW, SCENE_DSH_WORK)
 
 
 @dataclass

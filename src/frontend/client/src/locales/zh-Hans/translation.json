@@ -3217,6 +3217,7 @@
       "linsight": "深度研究",
       "assistant": "助手",
       "workflow": "工作流",
+      "dsh_work": "桌面端工作",
       "unknown": "对话",
       "auto": "{{source}}（自动整理）"
     },

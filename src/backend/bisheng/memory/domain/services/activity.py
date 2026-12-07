@@ -32,4 +32,9 @@ class MemoryActivity:
 
     @classmethod
     async def due_users(cls, now: datetime, quiet: timedelta, lock_ttl: timedelta) -> list[tuple[int, int]]:
-        return await CursorRepository.list_due_users(now, quiet, lock_ttl)
+        from bisheng.memory.domain.repositories.dsh_round_repository import DshRoundRepository
+
+        users = await CursorRepository.list_due_users(now, quiet, lock_ttl)
+        # F004: users with a quiet desktop Work conversation (no session cursor there).
+        extra = await DshRoundRepository.list_due_users(now, quiet)
+        return users + [u for u in extra if u not in set(users)]

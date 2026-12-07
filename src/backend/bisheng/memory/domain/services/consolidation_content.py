@@ -19,7 +19,7 @@ from sqlmodel import select
 from bisheng.common.errcode.base import BaseErrorCode
 from bisheng.memory.domain.config import aget_memory_config
 from bisheng.memory.domain.models.memory_item import ITEM_TYPES
-from bisheng.memory.domain.ports import SCENE_LINSIGHT, MemoryContext
+from bisheng.memory.domain.ports import SCENE_DSH_WORK, SCENE_LINSIGHT, MemoryContext
 from bisheng.memory.domain.repositories import _db
 from bisheng.memory.domain.repositories.item_repository import ItemRepository
 from bisheng.memory.domain.services.consolidation_prompt import build_prompt
@@ -162,7 +162,9 @@ class ConsolidationContent:
         existing = existing[:MAX_EXISTING_IN_PROMPT]
         existing_view = [{"id": i.id, "type": i.type, "content": i.content, "pinned": i.pinned} for i in existing]
         today = local_today(ctx.timezone, config.default_timezone).strftime("%Y-%m-%d")
-        mode = "linsight" if ctx.scene == SCENE_LINSIGHT else "chat"
+        # F004: the desktop Work scene has its own instructions (a local agent's round is
+        # neither a research report nor a two-way chat).
+        mode = "dsh_work" if ctx.scene == SCENE_DSH_WORK else ("linsight" if ctx.scene == SCENE_LINSIGHT else "chat")
         prompt = build_prompt(
             today, messages, existing_view, config.resident_max_items, mode=mode, pinned_count=pinned_count
         )

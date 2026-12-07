@@ -74,10 +74,14 @@ async def flush_metrics(metrics) -> None:
 
 
 async def cleanup_turn_records() -> int:
+    from bisheng.memory.domain.repositories.dsh_round_repository import DshRoundRepository
     from bisheng.memory.domain.services.turn_record import TurnRecordService
 
     with bypass_tenant_filter():
-        return await TurnRecordService.cleanup_orphans()
+        removed = await TurnRecordService.cleanup_orphans()
+        # F004: rounds hold plain question and answer text; keep them for a week at most.
+        await DshRoundRepository.purge_older_than(datetime.now() - timedelta(days=7))
+        return removed
 
 
 @bisheng_celery.task(name="bisheng.worker.memory.tasks.scan_memory_sessions")

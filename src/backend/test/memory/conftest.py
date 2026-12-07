@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from sqlmodel import Session, SQLModel, create_engine
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from bisheng.memory.domain.models.memory_dsh_round import MemoryDshRound
 from bisheng.memory.domain.models.memory_item import MemoryItem
 from bisheng.memory.domain.models.memory_metric_daily import MemoryMetricDaily
 from bisheng.memory.domain.models.memory_resident_snapshot import MemoryResidentSnapshot
@@ -34,6 +35,7 @@ MEMORY_TABLES = [
     MemoryTurnRecord.__table__,
     MemoryResidentSnapshot.__table__,
     MemoryMetricDaily.__table__,
+    MemoryDshRound.__table__,
 ]
 
 TENANT_A = 1

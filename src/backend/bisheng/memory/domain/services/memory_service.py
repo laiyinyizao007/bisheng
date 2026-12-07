@@ -318,6 +318,10 @@ class MemoryService:
         await self.details.delete_user(ctx)
         async with _db.async_session() as s:
             await TurnRecordService.delete_user(ctx, session=s)
+            # F004: desktop Work rounds still waiting for consolidation (AC-14).
+            from bisheng.memory.domain.repositories.dsh_round_repository import DshRoundRepository
+
+            await DshRoundRepository.delete_user(ctx.tenant_id, ctx.user_id, session=s)
             removed = await ItemRepository.delete_all(s, ctx)
             await SettingRepository.bump_rev(s, ctx)
             await s.commit()

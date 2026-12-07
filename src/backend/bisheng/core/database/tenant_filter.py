@@ -82,6 +82,7 @@ _TENANT_AWARE_MODEL_MODULES = (
     "bisheng.memory.domain.models.memory_turn_record",
     "bisheng.memory.domain.models.memory_resident_snapshot",
     "bisheng.memory.domain.models.memory_metric_daily",
+    "bisheng.memory.domain.models.memory_dsh_round",
     # Previously *not* on any auto-imported chain — silent tenant-id leaks.
     "bisheng.database.models.failed_tuple",
     "bisheng.database.models.flow_version",
