@@ -13,7 +13,7 @@ import {
 import { locationContext } from "@/contexts/locationContext";
 import { userContext } from "@/contexts/userContext";
 import { getDepartmentChildrenApi } from "@/controllers/API/department";
-import { getTenantsApi } from "@/controllers/API/tenant";
+import { getTenantApi, getTenantsApi, updateTenantApi } from "@/controllers/API/tenant";
 import {
   locateOrganizationMemberApi,
   type OrganizationDepartmentResult,
@@ -28,7 +28,7 @@ import {
 } from "@/pages/DepartmentPage/components/MemberTable";
 import { OrganizationSearchPanel } from "@/pages/DepartmentPage/components/OrganizationSearchPanel";
 import type { DepartmentTreeNode } from "@/types/api/department";
-import { TenantPanel, type TenantPanelHandle } from "../tenant/TenantPanel";
+import { TenantSettingsDialog } from "../tenant/TenantSettingsDialog";
 import { UpgradeToTenantDialog } from "../tenant/UpgradeToTenantDialog";
 
 type ScopeValue = "archived" | "tenants";
@@ -77,8 +77,7 @@ function DepartmentDirectory() {
   const [memberLocation, setMemberLocation] = useState<MemberLocationRequest>();
   const locateSequence = useRef(0);
   const [treeRevealKey, setTreeRevealKey] = useState(0);
-  const tenantRef = useRef<TenantPanelHandle>(null);
-  const [tenantDirty, setTenantDirty] = useState(false);
+  const [tenantTarget, setTenantTarget] = useState<DepartmentTreeNode | null>(null);
   const [upgradeTarget, setUpgradeTarget] = useState<DepartmentTreeNode | null>(null);
   const [tenantStatusById, setTenantStatusById] = useState<Record<number, string>>({});
   // Deep link from the sub-tenant overview: ?dept=<department id>&panel=tenant
@@ -187,7 +186,7 @@ function DepartmentDirectory() {
     void revealDepartment(deepLinkDept)
       .then((node) => {
         selectNode(node);
-        if (deepLinkPanel === "tenant") setSettingsTarget(node);
+        if (deepLinkPanel === "tenant") setTenantTarget(node);
         setTreeRevealKey((value) => value + 1);
       })
       .catch(showApiError)
@@ -263,9 +262,17 @@ function DepartmentDirectory() {
   };
   const tenantOf = (dept: DepartmentTreeNode | null) =>
     canManageTenants && !!dept?.is_tenant_root && dept.mounted_tenant_id != null ? (dept.mounted_tenant_id as number) : null;
-  const closeSettings = () => {
-    setSettingsTarget(null);
-    setTenantDirty(false);
+  const closeSettings = () => setSettingsTarget(null);
+  // A tenant is named after its root department and the name is edited only in the department settings, so
+  // after a save the tenant record follows.
+  const syncTenantName = async (dept: DepartmentTreeNode) => {
+    const tenantId = tenantOf(dept);
+    const name = treeRef.current.getNode(dept.id)?.name;
+    if (tenantId == null || !name) return;
+    const tenant = await getTenantApi(tenantId);
+    if (tenant.tenant_name === name) return;
+    await updateTenantApi(tenantId, { tenant_name: name });
+    await refreshTenantViews();
   };
 
   const scopeSelected: ScopeValue[] = [
@@ -383,8 +390,17 @@ function DepartmentDirectory() {
                 color="default"
                 onClick={() => setSettingsTarget(selectedDept)}
               >
-                {isTenantNode ? t("bs:tenant.settings") : t("bs:department.settings")}
+                {t("bs:department.settings")}
               </Button>
+              {isTenantNode && (
+                <Button
+                  variant="outlined"
+                  color="default"
+                  onClick={() => setTenantTarget(selectedDept)}
+                >
+                  {t("bs:tenant.settings")}
+                </Button>
+              )}
             </>
           }
         />
@@ -449,34 +465,25 @@ function DepartmentDirectory() {
           showTrafficControl={user?.role === "admin" && !!appConfig.isPro}
           onClose={closeSettings}
           onChanged={(removed) => {
+            const target = settingsTarget;
             closeSettings();
-            void handleTreeChange(removed).catch(showApiError);
+            void handleTreeChange(removed)
+              .then(() => (removed ? undefined : syncTenantName(target)))
+              .catch(showApiError);
           }}
           tenantAdminsOnTab={tenantOf(settingsTarget) != null}
-          tenantSettings={
-            tenantOf(settingsTarget) != null
-              ? {
-                  dirty: tenantDirty,
-                  save: async () => (tenantRef.current ? tenantRef.current.save() : true),
-                  render: (departmentBlock, { onNameChange }) => (
-                    <TenantPanel
-                      ref={tenantRef}
-                      embedded
-                      tenantId={tenantOf(settingsTarget) as number}
-                      onDirtyChange={setTenantDirty}
-                      onNameChange={onNameChange}
-                      onChanged={() => void refreshTenantViews().catch(showApiError)}
-                      onGone={() => {
-                        closeSettings();
-                        void refreshTenantViews().catch(showApiError);
-                      }}
-                    >
-                      {departmentBlock}
-                    </TenantPanel>
-                  ),
-                }
-              : undefined
-          }
+        />
+      )}
+      {tenantTarget && tenantOf(tenantTarget) != null && (
+        <TenantSettingsDialog
+          tenantId={tenantOf(tenantTarget) as number}
+          deptName={tenantTarget.name}
+          onClose={() => setTenantTarget(null)}
+          onChanged={() => void refreshTenantViews().catch(showApiError)}
+          onGone={() => {
+            setTenantTarget(null);
+            void refreshTenantViews().catch(showApiError);
+          }}
         />
       )}
       <UpgradeToTenantDialog
@@ -489,7 +496,7 @@ function DepartmentDirectory() {
           void refreshTenantViews()
             .then(() => {
               const node = upgradedId == null ? null : treeRef.current.getNode(upgradedId);
-              if (createdId && node) setSettingsTarget(node);
+              if (createdId && node) setTenantTarget(node);
             })
             .catch(showApiError);
         }}

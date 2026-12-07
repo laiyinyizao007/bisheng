@@ -5045,7 +5045,7 @@
   "tenant.upgradeHint": "把这个部门升级为租户：数据、配额与权限独立，部门子树里的用户就是租户成员",
   "tenant.upgradeDisabledNested": "该部门已在租户内，最多支持两层，不能再升级",
   "tenant.info": "租户信息",
-  "tenant.deptInfo": "部门信息",
+  "tenant.nameFromDept": "在上游部门设置里修改",
   "tenant.settings": "租户设置",
   "tenant.manage": "管理",
   "tenant.listHint": "租户由部门升级而来，这里用来比较各租户的状态、管理员与存储用量。点“管理”进入该部门的“租户”页签；根租户受系统保护，不能停用、删除或修改编码。",

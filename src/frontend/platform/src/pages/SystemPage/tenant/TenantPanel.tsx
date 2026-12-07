@@ -25,9 +25,14 @@ interface Props {
    */
   embedded?: boolean
   onDirtyChange?: (dirty: boolean) => void
-  /** Called as the name is edited, so the host can keep the department name in step. */
+  /**
+   * The tenant name is the name of its root department and is edited only there. When set, the name is shown
+   * read-only with this text under it.
+   */
+  nameReadonlyHint?: ReactNode
+  /** Called as the name is edited. */
   onNameChange?: (name: string) => void
-  /** The department's own settings, shown right after the tenant info: a tenant is a department, one page. */
+  /** Extra sections shown right after the tenant info. */
   children?: ReactNode
 }
 
@@ -54,7 +59,7 @@ function DangerRow({ title, desc, action }: { title: ReactNode; desc: ReactNode;
  * the department's own member table on the page behind the dialog.
  */
 export const TenantPanel = forwardRef<TenantPanelHandle, Props>(function TenantPanel(
-  { tenantId, onChanged, onGone, embedded = false, onDirtyChange, onNameChange, children },
+  { tenantId, onChanged, onGone, embedded = false, onDirtyChange, nameReadonlyHint, onNameChange, children },
   ref,
 ) {
   const { t } = useTranslation("bs")
@@ -180,7 +185,7 @@ export const TenantPanel = forwardRef<TenantPanelHandle, Props>(function TenantP
         <div className="max-w-xl space-y-4">
           <div>
             <label htmlFor="tenant-name" className="text-sm font-medium">
-              {t("tenant.name")} <span className="text-red-500">*</span>
+              {t("tenant.name")} {!nameReadonlyHint && <span className="text-red-500">*</span>}
             </label>
             <Input
               id="tenant-name"
@@ -188,12 +193,13 @@ export const TenantPanel = forwardRef<TenantPanelHandle, Props>(function TenantP
               value={name}
               maxLength={embedded ? 50 : 128}
               showCount
-              disabled={archived}
+              disabled={archived || !!nameReadonlyHint}
               onChange={(e) => {
                 setName(e.target.value)
                 onNameChange?.(e.target.value)
               }}
             />
+            {nameReadonlyHint && <p className="mt-1 text-xs text-muted-foreground">{nameReadonlyHint}</p>}
           </div>
           <div>
             <div className="flex items-center gap-1.5">

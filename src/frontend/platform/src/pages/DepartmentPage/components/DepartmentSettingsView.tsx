@@ -73,8 +73,7 @@ export function DepartmentSettingsView({
             <Separator />
           </div>
         )}
-        {/* A tenant has one name, kept in its tenant info; the department follows it. */}
-        {!(tenantAdminsOnTab && dept.is_tenant_root) && (
+        {/* The one place a name is edited: a tenant is named after its root department. */}
         <div className="space-y-1.5">
           <Label className="block leading-[var(--line-height-3)]">{t("bs:department.name")}</Label>
           {isSynced || isArchived ? (
@@ -89,7 +88,6 @@ export function DepartmentSettingsView({
             />
           )}
         </div>
-        )}
         {!isRootDept && (
           <div className="space-y-1.5">
             <Label>{t("bs:department.parentDept")}</Label>
@@ -124,7 +122,7 @@ export function DepartmentSettingsView({
               <Separator />
             </div>
           )}
-          {tenantAdminsOnTab && dept.is_tenant_root ? // The tenant's admins are managed in its own section of the same page.
+          {tenantAdminsOnTab && dept.is_tenant_root ? // The tenant's admins are managed in the tenant settings (the same authorization).
           null : (
           <div className="space-y-1.5">
             <Label>{t("bs:department.admins")}</Label>

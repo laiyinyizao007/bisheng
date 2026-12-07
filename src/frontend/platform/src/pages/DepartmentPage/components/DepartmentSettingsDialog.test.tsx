@@ -243,8 +243,7 @@ it("keeps the admin field for a department that is not a tenant", async () => {
   expect(screen.getByText("bs:department.admins")).toBeInTheDocument();
 });
 
-it("is one page for a tenant: tenant and department sections together, no tabs, one save for both", async () => {
-  const saveTenant = vi.fn().mockResolvedValue(true);
+it("is the ordinary department dialog for a tenant node: the tenant's own settings are a separate dialog", async () => {
   render(
     <DepartmentSettingsDialog
       dept={{ ...department, is_tenant_root: true, mounted_tenant_id: 7 }}
@@ -252,52 +251,13 @@ it("is one page for a tenant: tenant and department sections together, no tabs, 
       onChanged={vi.fn()}
       onClose={vi.fn()}
       tenantAdminsOnTab
-      tenantSettings={{
-        dirty: true,
-        save: saveTenant,
-        render: (departmentBlock) => (
-          <>
-            <section data-testid="tenant-info">tenant info</section>
-            {departmentBlock}
-          </>
-        ),
-      }}
     />
   );
-  expect(await screen.findByText("bs:tenant.settings")).toBeInTheDocument();
-  expect(screen.queryByRole("tab")).toBeNull();
-  expect(screen.getByTestId("tenant-info")).toBeInTheDocument();
-  expect(screen.getByText("bs:tenant.deptInfo")).toBeInTheDocument();
-  expect(screen.getByText("bs:department.trafficControl")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "save" }));
-  await waitFor(() => expect(saveTenant).toHaveBeenCalledTimes(1));
-});
-
-it("shows one name for a tenant: no department name field, and the department follows the tenant name", async () => {
-  const onChanged = vi.fn();
-  render(
-    <DepartmentSettingsDialog
-      dept={{ ...department, is_tenant_root: true, mounted_tenant_id: 7 }}
-      showTrafficControl={false}
-      onChanged={onChanged}
-      onClose={vi.fn()}
-      tenantAdminsOnTab
-      tenantSettings={{
-        dirty: false,
-        save: vi.fn().mockResolvedValue(true),
-        render: (departmentBlock, { onNameChange }) => (
-          <>
-            <button onClick={() => onNameChange("Renamed")}>rename tenant</button>
-            {departmentBlock}
-          </>
-        ),
-      }}
-    />
-  );
-  await screen.findByText("bs:tenant.deptInfo");
-  expect(screen.queryByText("bs:department.name")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "rename tenant" }));
-  // the department draft changed, so leaving now asks about unsaved changes
-  fireEvent.click(screen.getByRole("button", { name: "cancel" }));
-  await waitFor(() => expect(mocks.confirm).toHaveBeenCalled());
+  expect(await screen.findByText("bs:department.settings")).toBeInTheDocument();
+  expect(screen.queryByText("bs:tenant.settings")).toBeNull();
+  expect(screen.queryByText("bs:tenant.deptInfo")).toBeNull();
+  // name stays editable here: it is the one place a tenant is renamed
+  expect(screen.getByText("bs:department.name")).toBeInTheDocument();
+  // traffic control is a department field and keeps its tab
+  expect(screen.getAllByRole("tab")).toHaveLength(2);
 });

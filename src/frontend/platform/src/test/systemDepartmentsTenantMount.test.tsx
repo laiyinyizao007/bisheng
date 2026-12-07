@@ -40,22 +40,17 @@ vi.mock("@/pages/DepartmentPage/components/MemberTable", () => ({
     <div data-testid="members">{deptId}{toolbarActions}</div>
   ),
 }));
-vi.mock("@/pages/SystemPage/tenant/TenantPanel", async () => {
-  const { forwardRef } = await import("react");
-  return {
-    TenantPanel: forwardRef(({ tenantId, children }: { tenantId: number; children?: ReactNode }) => (
-      <div data-testid="tenant-panel">tenant {tenantId}{children}</div>
-    )),
-  };
-});
+vi.mock("@/pages/SystemPage/tenant/TenantSettingsDialog", () => ({
+  TenantSettingsDialog: ({ tenantId }: { tenantId: number }) => (
+    <div data-testid="tenant-dialog">tenant {tenantId}</div>
+  ),
+}));
 vi.mock("@/pages/SystemPage/tenant/UpgradeToTenantDialog", () => ({
   UpgradeToTenantDialog: ({ open, presetDept }: { open: boolean; presetDept?: { name: string } | null }) =>
     open ? <div data-testid="upgrade-dialog">upgrade {presetDept?.name}</div> : null,
 }));
 vi.mock("@/pages/DepartmentPage/components/DepartmentSettingsDialog", () => ({
-  DepartmentSettingsDialog: ({ tenantSettings }: { tenantSettings?: { render: (block: ReactNode, ctx: { onNameChange: (name: string) => void }) => ReactNode } }) => (
-    <div data-testid="settings-dialog">{tenantSettings?.render(<div data-testid="department-block" />, { onNameChange: () => {} })}</div>
-  ),
+  DepartmentSettingsDialog: () => <div data-testid="settings-dialog" />,
 }));
 
 function department(id: number, parentId: number | null, tenant = false): DepartmentTreeNode {
@@ -118,16 +113,16 @@ describe("System organization chart: a department upgraded to a sub-tenant", () 
     vi.mocked(getTenantsApi).mockResolvedValue({ data: [{ id: 7, status: "disabled" }], total: 1 } as never);
   });
 
-  it("turns the department settings of an upgraded node into tenant settings that carry the tenant tab", async () => {
+  it("gives an upgraded node two settings: the department's own and the tenant's", async () => {
     await renderOrg();
     await select("tenant");
     // no tab pair on the page: the member table stays the page, the tenant lives in the settings
     expect(screen.queryByRole("tab", { name: "bs:tenant.tab.tenant" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "bs:department.settings" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "bs:department.settings" }));
+    expect(await screen.findByTestId("settings-dialog", {}, { timeout: 20000 })).toBeInTheDocument();
+    expect(screen.queryByTestId("tenant-dialog")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "bs:tenant.settings" }));
-    expect(await screen.findByTestId("tenant-panel", {}, { timeout: 20000 })).toHaveTextContent("tenant 7");
-    // the department's own settings sit inside the tenant page, not on a second tab
-    expect(screen.getByTestId("department-block")).toBeInTheDocument();
+    expect(await screen.findByTestId("tenant-dialog", {}, { timeout: 20000 })).toHaveTextContent("tenant 7");
     // an upgraded node is not offered the upgrade again
     expect(screen.queryByRole("button", { name: "bs:tenant.upgrade" })).toBeNull();
   });
@@ -138,7 +133,7 @@ describe("System organization chart: a department upgraded to a sub-tenant", () 
     expect(screen.queryByRole("button", { name: "bs:tenant.settings" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "bs:department.settings" }));
     expect(await screen.findByTestId("settings-dialog", {}, { timeout: 20000 })).toBeInTheDocument();
-    expect(screen.queryByTestId("tenant-panel")).toBeNull();
+    expect(screen.queryByTestId("tenant-dialog")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "bs:tenant.upgrade" }));
     expect(await screen.findByTestId("upgrade-dialog", {}, { timeout: 20000 })).toHaveTextContent("upgrade Department 96");
   });

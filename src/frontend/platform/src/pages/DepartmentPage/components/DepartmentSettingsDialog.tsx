@@ -25,23 +25,6 @@ interface DepartmentSettingsDialogProps {
   onChanged: (removedDeptId?: string) => void;
   onClose: () => void;
   tenantAdminsOnTab?: boolean;
-  /**
-   * Set for a department that was upgraded to a tenant: the dialog becomes "tenant settings", one page
-   * with no tabs. The tenant's own sections wrap the department's (`render` gets them as one block), and the
-   * single Save button saves both through `save`.
-   */
-  tenantSettings?: TenantSettingsSlot;
-}
-
-export interface TenantSettingsSlot {
-  /**
-   * `onNameChange` keeps the department name equal to the tenant name: a tenant is a department, so the page
-   * shows one name field and the department follows it (unless a third-party sync owns the department name).
-   */
-  render: (departmentBlock: ReactNode, ctx: { onNameChange: (name: string) => void }) => ReactNode;
-  dirty: boolean;
-  /** Resolves true when there was nothing to save or the save went through. */
-  save: () => Promise<boolean>;
 }
 
 export function DepartmentSettingsDialog({
@@ -50,7 +33,6 @@ export function DepartmentSettingsDialog({
   onChanged,
   onClose,
   tenantAdminsOnTab,
-  tenantSettings,
 }: DepartmentSettingsDialogProps) {
   const settings = useDepartmentSettingsController({
     dept,
@@ -62,7 +44,6 @@ export function DepartmentSettingsDialog({
     showTrafficControl && dept.status !== "archived"
   );
   const { t, isArchived } = settings;
-  const isTenant = tenantSettings != null;
   const [tab, setTab] = useState<string>("basic");
   const fieldsRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -76,7 +57,7 @@ export function DepartmentSettingsDialog({
   };
   const [saving, setSaving] = useState(false);
   const [partiallySaved, setPartiallySaved] = useState(false);
-  const dirty = settings.hasUnsavedSettingsChanges() || traffic.dirty || !!tenantSettings?.dirty;
+  const dirty = settings.hasUnsavedSettingsChanges() || traffic.dirty;
   const handleLeave = (leave = onClose) => {
     if (saving) return;
     const finishLeave = () => {
@@ -100,7 +81,6 @@ export function DepartmentSettingsDialog({
     });
   };
   const handleSave = async () => {
-    // Only the department tabs belong to this dialog's save; the tenant tab saves itself.
     const invalidInput = fieldsRef.current?.querySelector<HTMLInputElement>("input:invalid");
     if (invalidInput) {
       handleTabChange("traffic");
@@ -124,10 +104,6 @@ export function DepartmentSettingsDialog({
         setPartiallySaved(true);
         return;
       }
-      if (tenantSettings && !(await tenantSettings.save())) {
-        setPartiallySaved(true);
-        return;
-      }
       notification.open({
         type: "success",
         title: t("prompt"),
@@ -147,7 +123,6 @@ export function DepartmentSettingsDialog({
   };
   const canArchive =
     !isArchived &&
-    !isTenant &&
     !settings.isSynced &&
     dept.parent_id !== null &&
     !isGuestDepartmentDeptId(dept.dept_id);
@@ -161,14 +136,14 @@ export function DepartmentSettingsDialog({
       <DialogContent
         ref={contentRef}
         style={{ height: contentHeight }}
-        className={`flex max-h-[85vh] flex-col gap-0 ${isTenant ? "max-w-3xl" : ""}`}
+        className="flex max-h-[85vh] flex-col gap-0"
         onPointerDownOutside={(event) => event.preventDefault()}
       >
         <DialogHeader className="shrink-0 pb-4">
-          <DialogTitle>{isTenant ? t("bs:tenant.settings") : t("bs:department.settings")}</DialogTitle>
+          <DialogTitle>{t("bs:department.settings")}</DialogTitle>
           <DialogDescription className="sr-only">{dept.name}</DialogDescription>
         </DialogHeader>
-        {!isTenant && showTrafficControl && !isArchived && (
+        {showTrafficControl && !isArchived && (
           <Tabs
             activeKey={tab}
             onChange={handleTabChange}
@@ -209,32 +184,6 @@ export function DepartmentSettingsDialog({
               </p>
             )
           )}
-          {tenantSettings ? (
-            <div ref={fieldsRef} className="space-y-6 [&>section+section]:border-t [&>section+section]:pt-6">
-              {tenantSettings.render(
-                <>
-                  <section>
-                    <h2 className="mb-4 font-semibold">{t("bs:tenant.deptInfo")}</h2>
-                    <DepartmentSettingsView
-                      controller={{ ...settings, FORM_CONTROL_WIDTH: "w-full" }}
-                      hideActions
-                    />
-                  </section>
-                  {showTrafficControl && !isArchived && (
-                    <section>
-                      <h2 className="mb-4 font-semibold">{t("bs:department.trafficControl")}</h2>
-                      <DepartmentTrafficView controller={traffic} />
-                    </section>
-                  )}
-                </>,
-                {
-                  onNameChange: (name) => {
-                    if (!settings.isSynced && !isArchived) settings.setName(name);
-                  },
-                },
-              )}
-            </div>
-          ) : (
             <div ref={fieldsRef}>
               <div hidden={tab !== "basic"}>
                 <DepartmentSettingsView
@@ -248,7 +197,6 @@ export function DepartmentSettingsDialog({
                 </div>
               )}
             </div>
-          )}
           </div>
         </fieldset>
         <DialogFooter className="mt-4 flex-wrap items-center gap-2 border-t pt-4 sm:justify-between">

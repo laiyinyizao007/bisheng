@@ -5100,7 +5100,7 @@
   "tenant.upgradeHint": "Upgrade this department to a tenant: data, quotas and permissions become independent, and users in the department subtree are its members",
   "tenant.upgradeDisabledNested": "This department is already inside a tenant. Only two levels are supported, so it cannot be upgraded.",
   "tenant.info": "Tenant information",
-  "tenant.deptInfo": "Department information",
+  "tenant.nameFromDept": "Edit it in the upstream department settings",
   "tenant.settings": "Tenant Settings",
   "tenant.manage": "Manage",
   "tenant.listHint": "Tenants are departments upgraded in place. Compare status, admins and storage here; “Manage” opens the department’s Tenant tab. The root tenant is protected and cannot be disabled, deleted or have its code changed.",

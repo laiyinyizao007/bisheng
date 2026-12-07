@@ -53,7 +53,7 @@ function seed(): MockTenant[] {
     },
     {
       id: 2,
-      tenant_name: "研发中心",
+      tenant_name: "演示·研发中心",
       tenant_code: "t2",
       logo: null,
       status: "active",
@@ -69,7 +69,7 @@ function seed(): MockTenant[] {
     },
     {
       id: 3,
-      tenant_name: "产品事业部",
+      tenant_name: "演示·产品部",
       tenant_code: "t3",
       logo: null,
       status: "active",
