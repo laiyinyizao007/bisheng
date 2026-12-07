@@ -317,14 +317,15 @@ describe("upgrade a department to a sub-tenant", () => {
     renderDialog()
     expect(confirm()).toBeDisabled()
     await userEvent.click(screen.getByRole("button", { name: "pick-dept" }))
-    // the name defaults to the department's; the admin is still missing
+    // the tenant takes the department's name and cannot be renamed here; the admin is still missing
     expect(screen.getByRole("textbox")).toHaveValue("Engineering")
+    expect(screen.getByRole("textbox")).toBeDisabled()
     expect(confirm()).toBeDisabled()
     await userEvent.click(screen.getByRole("button", { name: "pick-admin" }))
     expect(confirm()).toBeEnabled()
   })
 
-  it("fixes the department when upgrading from a department node and defaults the name to it", async () => {
+  it("fixes the department when upgrading from a department node and takes its name", async () => {
     const onSettled = vi.fn()
     render(
       <UpgradeToTenantDialog

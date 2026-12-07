@@ -28,7 +28,6 @@ export function UpgradeToTenantDialog({ open, onOpenChange, presetDept, onSettle
   const { t } = useTranslation("bs")
   const [deptId, setDeptId] = useState<number | null>(null)
   const [dept, setDept] = useState<DepartmentTreeNode | null>(null)
-  const [tenantName, setTenantName] = useState("")
   const [admins, setAdmins] = useState<DepartmentUserOption[]>([])
   const [submitting, setSubmitting] = useState(false)
 
@@ -36,17 +35,17 @@ export function UpgradeToTenantDialog({ open, onOpenChange, presetDept, onSettle
     if (open && presetDept) {
       setDeptId(presetDept.id)
       setDept(presetDept)
-      setTenantName(presetDept.name)
       return
     }
     if (open) return
     setDeptId(null)
     setDept(null)
-    setTenantName("")
     setAdmins([])
     setSubmitting(false)
   }, [open, presetDept])
 
+  // The tenant is named after its root department, so the name is read from it and edited only there.
+  const tenantName = dept?.name ?? ""
   // The root department and departments that already are a tenant mount point cannot be chosen.
   const deptInvalid = !!dept && (dept.parent_id == null || dept.is_tenant_root)
   const canSubmit = !!deptId && !deptInvalid && tenantName.trim().length > 0 && admins.length > 0 && !submitting
@@ -117,7 +116,6 @@ export function UpgradeToTenantDialog({ open, onOpenChange, presetDept, onSettle
                 setDeptId(id)
                 setDept(node)
                 setAdmins([])
-                if (node && !tenantName.trim()) setTenantName(node.name)
               }}
             />
             <p className={deptInvalid ? "mt-1 text-xs text-destructive" : "mt-1 text-xs text-muted-foreground"}>
@@ -128,16 +126,10 @@ export function UpgradeToTenantDialog({ open, onOpenChange, presetDept, onSettle
 
           <div>
             <Label htmlFor="sub-tenant-name" className="text-sm">
-              {t("tenant.name")} <span className="text-red-500">*</span>
+              {t("tenant.name")}
             </Label>
-            <Input
-              id="sub-tenant-name"
-              className="mt-1"
-              value={tenantName}
-              maxLength={128}
-              showCount
-              onChange={(e) => setTenantName(e.target.value)}
-            />
+            <Input id="sub-tenant-name" className="mt-1" value={tenantName} disabled />
+            <p className="mt-1 text-xs text-muted-foreground">{t("tenant.nameFromDept")}</p>
           </div>
 
           <div>
